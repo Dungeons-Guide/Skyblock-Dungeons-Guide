@@ -296,7 +296,7 @@ public class CommandDgDebug {
     @DGCommand("dgdebug scoreboard")
     public void scoreboardCommand() {
         for (Score score : ScoreboardManager.INSTANCE.getSidebarObjective().getScores()) {
-            ChatTransmitter.addToQueue("LINE: " + score.getVisibleName() + ": " + score.getScore());
+            ChatTransmitter.addToQueue(Component.literal("LINE: ").append(score.getLine().copy()).append(": " + score.getScore()));
         }
         captureSidebar();
     }
@@ -304,7 +304,7 @@ public class CommandDgDebug {
     @DGCommand("dgdebug scoreboardclean")
     public void scoreboardCleanCommand() {
         for (Score score : ScoreboardManager.INSTANCE.getSidebarObjective().getScores()) {
-            ChatTransmitter.addToQueue("LINE: " + score.getJustTeam() + ": " + score.getScore());
+            ChatTransmitter.addToQueue("LINE: " + TextUtils.getVisibleText(score.getLine()) + ": " + score.getScore());
         }
         captureSidebar();
     }

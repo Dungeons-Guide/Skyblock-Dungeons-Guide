@@ -20,7 +20,6 @@ package kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard;
 
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.teams.Team;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.teams.TeamManager;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.AccessLevel;
 import lombok.Data;
 import lombok.Getter;
@@ -59,20 +58,5 @@ public class Score {
             lineVersion = team == null ? 0 : team.getVersion();
         }
         return line;
-    }
-
-    public String getVisibleName() {
-        Team team =  TeamManager.INSTANCE.getPlayerTeam(playerName);
-        if (team != null) {
-            return TextUtils.getFormattedText(team.getPrefix()) + playerName + TextUtils.getFormattedText(team.getSuffix());
-        }
-        return playerName;
-    }
-    public String getJustTeam() {
-        Team team =  TeamManager.INSTANCE.getPlayerTeam(playerName);
-        if (team != null) {
-            return TextUtils.getFormattedText(team.getPrefix())+ TextUtils.getFormattedText(team.getSuffix());
-        }
-        return playerName;
     }
 }
