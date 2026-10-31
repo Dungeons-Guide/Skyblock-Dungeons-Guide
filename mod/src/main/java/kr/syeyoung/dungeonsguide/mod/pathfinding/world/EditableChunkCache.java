@@ -61,16 +61,15 @@ public class EditableChunkCache {
         return localZ >= 0 && localX >= 0 && localX < xWidth && localZ < zWidth;
     }
 
-    public void updateChunk(LevelChunk c) {
+    public LevelChunk updateChunk(LevelChunk c) {
         int xWidth = this.chunkArray.length;
         int zWidth = this.chunkArray[0].length;
         int localX = c.getPos().x() - this.chunkX;
         int localZ = c.getPos().z() - this.chunkZ;
         if (localZ < 0 || localX < 0 || localX >= xWidth || localZ >= zWidth) throw new IllegalArgumentException("This "+c.getPos().x()+"/"+c.getPos().z()+" chunk doesn't belong here "+this.chunkX+"/"+this.chunkZ+" width "+xWidth+"x"+zWidth);
+        LevelChunk old = this.chunkArray[localX][localZ];
         this.chunkArray[localX][localZ] = c;
-    }
-    public void updateChunk(BlockPos p) {
-        updateChunk(this.level.getChunkAt(p));
+        return old;
     }
 
     private LevelChunk getChunk(BlockPos pos) {

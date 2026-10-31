@@ -106,15 +106,4 @@ public class CoordinateMapBackedPathfindWorld implements IPathfindWorld {
             }
         }
     }
-
-    public void resetChunk(int cx, int cz) {
-        for (int x = 0; x < 16; x ++) { // fix pf not going through big block updates
-            for (int z = 0; z < 16; z++) {
-                for (int y = 0; y < 255; y++) {
-                    whole.invalidateCache(cx * 16 + x, y, cz * 16 + z);
-                    enderpearl.invalidateCache(cx * 16 + x, y, cz * 16 + z);
-                }
-            }
-        }
-    }
 }

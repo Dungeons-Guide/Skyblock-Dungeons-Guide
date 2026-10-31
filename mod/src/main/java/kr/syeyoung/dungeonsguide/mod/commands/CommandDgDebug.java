@@ -155,42 +155,16 @@ public class CommandDgDebug {
     public void randomRoutine() {
         try {
             Minecraft mc = Minecraft.getInstance();
-            DynamicOps<JsonElement> ops = mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-            Optional<PlayerSkyblockData> data = ApiFetcher.fetchMostRecentProfileAsync(mc.player.getUUID().toString()).get(30, TimeUnit.SECONDS);
-            JsonArray items = new JsonArray();
-            if (data.isPresent()) {
-                for (PlayerProfile profile : data.get().getPlayerProfiles()) {
-                    if (profile == null || profile.getInventory() == null) continue;
-                    for (ItemStack stack : profile.getInventory()) {
-                        if (stack == null || stack.isEmpty()) continue;
-                        ItemLore lore = stack.get(DataComponents.LORE);
-                        if (lore == null) continue;
-                        boolean mythic = false;
-                        for (Component line : lore.lines()) mythic |= line.getString().contains("MYTHIC") || line.getString().contains("LEGENDARY");
-                        if (!mythic) continue;
-                        JsonObject item = new JsonObject();
-                        item.add("name", ComponentSerialization.CODEC.encodeStart(ops, stack.getHoverName()).getOrThrow());
-                        JsonArray lines = new JsonArray();
-                        for (Component line : lore.lines()) {
-                            JsonObject entry = new JsonObject();
-                            entry.add("component", ComponentSerialization.CODEC.encodeStart(ops, line).getOrThrow());
-                            entry.addProperty("formatted", TextUtils.getFormattedText(line));
-                            lines.add(entry);
-                        }
-                        item.add("lore", lines);
-                        items.add(item);
-                        if (items.size() >= 3) break;
-                    }
-                    if (items.size() >= 3) break;
-                }
+            DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
+            net.minecraft.world.level.saveddata.maps.MapItemSavedData latest = context == null || context.getScaffoldParser() == null ? null : context.getScaffoldParser().getLatestMapData();
+            ChatTransmitter.addToQueue("context " + (context != null) + " parser " + (context != null && context.getScaffoldParser() != null));
+            net.minecraft.world.level.saveddata.maps.MapId held = mc.player.getInventory().getItem(8).get(DataComponents.MAP_ID);
+            ChatTransmitter.addToQueue("slot 9 map id " + (held == null ? "none" : held.id()));
+            for (java.util.Map.Entry<Integer, net.minecraft.world.level.saveddata.maps.MapItemSavedData> entry : kr.syeyoung.dungeonsguide.mod.parallelUniverse.map.MapDataManager.INSTANCE.getMapDataMap().entrySet()) {
+                int nonZero = 0;
+                for (byte b : entry.getValue().colors) if (b != 0) nonZero++;
+                ChatTransmitter.addToQueue("map " + entry.getKey() + " colors[0] " + entry.getValue().colors[0] + " nonzero " + nonZero + (entry.getValue() == latest ? " <- parser" : ""));
             }
-            File dir = new File(Main.getConfigDir(), "lorecapture");
-            dir.mkdirs();
-            File file = new File(dir, System.currentTimeMillis() + ".json");
-            try (Writer writer = new FileWriter(file, StandardCharsets.UTF_8)) {
-                writer.write(new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(items));
-            }
-            ChatTransmitter.addToQueue("captured " + items.size() + " items to " + file.getAbsolutePath());
         } catch (Throwable t) {
             t.printStackTrace();
             ChatTransmitter.addToQueue("failed: " + t);

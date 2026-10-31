@@ -28,6 +28,7 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.KeyBindPressedEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEntityEvent;
 import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 public interface RoomProcessor {
     void tick();
@@ -49,5 +50,5 @@ public interface RoomProcessor {
 
     void onBlockUpdate(BlockUpdateEvent blockUpdateEvent);
 
-    void chunkUpdate(int chunkX, int chunkZ);
+    void chunkUpdate(LevelChunk oldChunk, LevelChunk newChunk);
 }

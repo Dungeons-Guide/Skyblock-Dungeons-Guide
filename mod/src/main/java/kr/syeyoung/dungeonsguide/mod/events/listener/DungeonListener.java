@@ -20,6 +20,7 @@ package kr.syeyoung.dungeonsguide.mod.events.listener;
 
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
 import kr.syeyoung.dungeonsguide.mod.events.impl.WorldUnloadEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChunkLoadEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.LivingTickEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.LivingDeathEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.EntityEnterWorldEvent;
@@ -82,9 +83,6 @@ import java.util.UUID;
 import com.mojang.blaze3d.platform.InputConstants;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.util.Tuple;
-import java.util.HashSet;
 import java.util.Set;
 import kr.syeyoung.dungeonsguide.mod.dungeon.world.MinecraftWorld;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.bossbar.BossBarManager;
@@ -527,6 +525,18 @@ public class DungeonListener {
     }
 
     @SubscribeEvent
+    public void onChunkLoad(ChunkLoadEvent chunkLoadEvent) {
+        if (!SkyblockStatus.isOnDungeon()) return;
+
+        DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
+        if (context == null || context.getScaffoldParser() == null) return;
+
+        for (DungeonRoom dungeonRoom : context.getScaffoldParser().getDungeonRoomList()) {
+            dungeonRoom.chunkUpdate(chunkLoadEvent.chunk);
+        }
+    }
+
+    @SubscribeEvent
     public void onBlockChange(BlockUpdateEvent.Post postInteract) {
         if (!SkyblockStatus.isOnDungeon()) return;
 
@@ -638,32 +648,6 @@ public class DungeonListener {
         }
     }
 
-    @SubscribeEvent
-    public void onChunkUpdate(BlockUpdateEvent.Post post) {
-        if (!SkyblockStatus.isOnDungeon()) return;
-
-        Set<ChunkPos> updatedChunks = new HashSet<>();
-        for (Tuple<BlockPos, BlockState> updatedBlock : post.getUpdatedBlocks()) {
-            updatedChunks.add(ChunkPos.containing(updatedBlock.getA()));
-        }
-
-        DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
-
-        if (context != null) {
-            if (context.getScaffoldParser() != null) {
-                for (DungeonRoom dungeonRoom : context.getScaffoldParser().getDungeonRoomList()) {
-                    for (ChunkPos chunk : updatedChunks) {
-                        dungeonRoom.chunkUpdate(chunk.x(), chunk.z());
-
-                        RoomProcessor roomProcessor = dungeonRoom.getRoomProcessor();
-                        if (roomProcessor != null) {
-                            roomProcessor.chunkUpdate(chunk.x(), chunk.z());
-                        }
-                    }
-                }
-            }
-        }
-    }
     @SubscribeEvent
     public void onEntityDeSpawn(LivingDeathEvent deathEvent) {
         if (deathEvent.entityLiving instanceof Bat)

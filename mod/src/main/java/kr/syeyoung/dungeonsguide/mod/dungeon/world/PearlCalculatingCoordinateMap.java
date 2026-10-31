@@ -5,7 +5,6 @@ import lombok.Getter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.core.BlockPos;
@@ -53,12 +52,22 @@ public class PearlCalculatingCoordinateMap implements ICoordinateMap<PearlCalcul
         int minZ = Mth.floor(pearlTest.minZ);
         int maxZ = Mth.floor(pearlTest.maxZ + 1.0D);
 
-        VoxelShape pearlShape = Shapes.create(pearlTest);
-        VoxelShape topShape = Shapes.create(new AABB(pearlTest.minX, pearlTest.minY + 0.3, pearlTest.minZ, pearlTest.maxX, pearlTest.maxY, pearlTest.maxZ));
         BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
-        boolean any = false;
-        double wholeVolume = 0;
-        double topVolume = 0;
+        int[] at = new int[3];
+        double[] volumes = new double[3];
+        Shapes.DoubleLineConsumer clip = (x1, y1, z1, x2, y2, z2) -> {
+            double miX = Math.max(x1 + at[0], pearlTest.minX);
+            double miY = Math.max(y1 + at[1], pearlTest.minY);
+            double miZ = Math.max(z1 + at[2], pearlTest.minZ);
+            double maX = Math.min(x2 + at[0], pearlTest.maxX);
+            double maY = Math.min(y2 + at[1], pearlTest.maxY);
+            double maZ = Math.min(z2 + at[2], pearlTest.maxZ);
+            if (miX >= maX || miY >= maY || miZ >= maZ) return;
+            volumes[2] = 1;
+            volumes[0] += (maX - miX) * (maY - miY) * (maZ - miZ);
+            double topMiY = Math.max(miY, pearlTest.minY + 0.3);
+            if (topMiY < maY) volumes[1] += (maX - miX) * (maY - topMiY) * (maZ - miZ);
+        };
         for (int k1 = minX; k1 < maxX; ++k1) {
             for (int l1 = minZ; l1 < maxZ; ++l1) {
                 for (int i2 = minY-1; i2 < maxY; ++i2) {
@@ -66,16 +75,16 @@ public class PearlCalculatingCoordinateMap implements ICoordinateMap<PearlCalcul
 
 
                     BlockState state = map.getBlock(k1, i2, l1);
-                    VoxelShape shape = state.getCollisionShape(world, blockPos).move(k1, i2, l1);
-                    VoxelShape whole = Shapes.join(shape, pearlShape, BooleanOp.AND);
-                    if (whole.isEmpty()) continue;
-                    any = true;
-                    for (AABB a : whole.toAabbs()) wholeVolume += a.getXsize() * a.getYsize() * a.getZsize();
-                    for (AABB a : Shapes.join(shape, topShape, BooleanOp.AND).toAabbs()) topVolume += a.getXsize() * a.getYsize() * a.getZsize();
+                    VoxelShape shape = state.getCollisionShape(world, blockPos);
+                    at[0] = k1; at[1] = i2; at[2] = l1;
+                    if (shape == Shapes.block()) clip.consume(0, 0, 0, 1, 1, 1);
+                    else if (!shape.isEmpty()) shape.forAllBoxes(clip);
                 }
             }
         }
-        if (!any) return PearlLandType.OPEN;
+        if (volumes[2] == 0) return PearlLandType.OPEN;
+        double wholeVolume = volumes[0];
+        double topVolume = volumes[1];
         // total is 0.216
         if (wholeVolume > 0.215) return PearlLandType.BLOCKED;
         if (wholeVolume > 0.027 && 0 == topVolume) return PearlLandType.FLOOR;

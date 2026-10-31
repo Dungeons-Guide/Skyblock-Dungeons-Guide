@@ -22,6 +22,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import kr.syeyoung.dungeonsguide.launcher.FabricEventBridge;
 import kr.syeyoung.dungeonsguide.mod.events.impl.BlockUpdateEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChunkLoadEvent;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -41,6 +42,13 @@ import java.util.function.Consumer;
 
 @Mixin(ClientChunkCache.class)
 public class ClientChunkCacheMixin {
+    @WrapOperation(method = "replaceWithPacketData", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunk;replaceWithPacketData(Lnet/minecraft/network/FriendlyByteBuf;Ljava/util/Map;Ljava/util/function/Consumer;)V", ordinal = 0))
+    private void dungeonsguide$onChunkLoad(LevelChunk chunk, FriendlyByteBuf buffer, Map<Heightmap.Types, long[]> heightmaps,
+                                           Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities, Operation<Void> original) {
+        original.call(chunk, buffer, heightmaps, blockEntities);
+        FabricEventBridge.fire(new ChunkLoadEvent(chunk));
+    }
+
     @WrapOperation(method = "replaceWithPacketData", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunk;replaceWithPacketData(Lnet/minecraft/network/FriendlyByteBuf;Ljava/util/Map;Ljava/util/function/Consumer;)V", ordinal = 1))
     private void dungeonsguide$onChunkResend(LevelChunk chunk, FriendlyByteBuf buffer, Map<Heightmap.Types, long[]> heightmaps,
                                               Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities, Operation<Void> original) {

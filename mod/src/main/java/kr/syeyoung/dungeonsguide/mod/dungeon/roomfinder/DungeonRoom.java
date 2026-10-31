@@ -369,10 +369,9 @@ public class DungeonRoom  {
         return -1;
     }
 
-    public void chunkUpdate(int cx, int cz) {
-        if (!chunkCache.isManaged(cx, cz)) {
-            return;
-        }
-        chunkCache.updateChunk(new BlockPos(cx*16+8, 0, cz*16+8));
+    public void chunkUpdate(LevelChunk newChunk) {
+        if (chunkCache == null || !chunkCache.isManaged(newChunk.getPos().x(), newChunk.getPos().z())) return;
+        LevelChunk oldChunk = chunkCache.updateChunk(newChunk);
+        if (roomProcessor != null) roomProcessor.chunkUpdate(oldChunk, newChunk);
     }
 }

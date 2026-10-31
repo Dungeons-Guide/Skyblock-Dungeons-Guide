@@ -67,6 +67,9 @@ import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 
 public class GeneralRoomProcessor implements RoomProcessor {
 
@@ -365,8 +368,24 @@ public class GeneralRoomProcessor implements RoomProcessor {
     }
 
     @Override
-    public void chunkUpdate(int chunkX, int chunkZ) {
-        pathfinderWorld.resetChunk(chunkX, chunkZ);
+    public void chunkUpdate(LevelChunk oldChunk, LevelChunk newChunk) {
+        LevelChunkSection[] oldSections = oldChunk.getSections();
+        LevelChunkSection[] newSections = newChunk.getSections();
+        int baseX = newChunk.getPos().getMinBlockX();
+        int baseZ = newChunk.getPos().getMinBlockZ();
+        for (int i = 0; i < newSections.length; i++) {
+            if (oldSections[i].hasOnlyAir() && newSections[i].hasOnlyAir()) continue;
+            int baseY = SectionPos.sectionToBlockCoord(newChunk.getSectionYFromSectionIndex(i));
+            for (int y = 0; y < 16; y++) {
+                for (int z = 0; z < 16; z++) {
+                    for (int x = 0; x < 16; x++) {
+                        BlockState newState = newSections[i].getBlockState(x, y, z);
+                        if (oldSections[i].getBlockState(x, y, z) == newState || newState.equals(STONE)) continue;
+                        pathfinderWorld.resetBlock(new BlockPos(baseX + x, baseY + y, baseZ + z));
+                    }
+                }
+            }
+        }
     }
 
 
