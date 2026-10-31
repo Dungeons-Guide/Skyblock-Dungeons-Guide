@@ -24,6 +24,7 @@ import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -39,6 +40,7 @@ import java.util.Comparator;
 import java.util.List;
 
 public class RoomProcessorBlazeSolver extends GeneralRoomProcessor {
+    private static final ComponentMatcher BLAZE = ComponentMatcher.compile("§cBlaze");
 
     private boolean highToLow = false;
 
@@ -62,25 +64,19 @@ public class RoomProcessorBlazeSolver extends GeneralRoomProcessor {
         final BlockPos low = dungeonRoom.getRoomBounds().getMin();
         final BlockPos high = dungeonRoom.getRoomBounds().getMax();
         AABB roomBox = new AABB(low.getX(), w.getMinY(), low.getZ(), high.getX() + 1, w.getMaxY() + 1, high.getZ() + 1);
-        // TODO: D5 entity name stopgap (D116)
         entityList = new ArrayList<ArmorStand>(w.getEntitiesOfClass(ArmorStand.class, roomBox, input -> {
-            // TODO: 1.8.9's getPosition() floored (x, y + 0.5, z), (x + 0.5, y + 0.5, z + 0.5) for the local player; blockPosition() floors (x, y, z)
             BlockPos pos = input.blockPosition();
             return low.getX() < pos.getX() && pos.getX() < high.getX()
-                    && low.getZ() < pos.getZ() && pos.getZ() < high.getZ() && TextUtils.getFormattedText(input.getName()).toLowerCase().contains("blaze");
+                    && low.getZ() < pos.getZ() && pos.getZ() < high.getZ() && BLAZE.matches(input.getName());
         }));
         blazeList = new ArrayList<Blaze>(w.getEntitiesOfClass(Blaze.class, roomBox, input -> {
-            // TODO: 1.8.9's getPosition() floored (x, y + 0.5, z), (x + 0.5, y + 0.5, z + 0.5) for the local player; blockPosition() floors (x, y, z)
             BlockPos pos = input.blockPosition();
             return low.getX() < pos.getX() && pos.getX() < high.getX()
                     && low.getZ() < pos.getZ() && pos.getZ() < high.getZ();
         }));
 
         Comparator<ArmorStand> comparator = Comparator.comparingInt(a -> {
-            // TODO: D5 entity name stopgap (D116)
-            String name = TextUtils.getFormattedText(a.getName());
-            String colorGone = TextUtils.stripColor(name);
-            String health2 = TextUtils.keepIntegerCharactersOnly(colorGone.split("/")[1]);
+            String health2 = TextUtils.keepIntegerCharactersOnly(TextUtils.getVisibleText(a.getName()).split("/")[1]);
             try {
                 return Integer.parseInt(health2);
             } catch (Exception e) {return -1;}

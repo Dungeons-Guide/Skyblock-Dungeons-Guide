@@ -24,6 +24,7 @@ import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import net.minecraft.client.Minecraft;
@@ -47,6 +48,8 @@ public class RoomProcessorRiddle extends GeneralRoomProcessor {
         super(dungeonRoom);
     }
 
+    private static final ComponentMatcher NPC = ComponentMatcher.compile("^§e[NPC] ");
+
     private static final List<Pattern> patternList = Arrays.asList(
             Pattern.compile("My chest doesn't have the reward. We are all telling the truth.*"),
             Pattern.compile("The reward isn't in any of our chests.*"),
@@ -60,11 +63,11 @@ public class RoomProcessorRiddle extends GeneralRoomProcessor {
     public void chatReceived(Component chat) {
         super.chatReceived(chat);
         if (!FeatureRegistry.SOLVER_RIDDLE.isEnabled()) return;
-        String ch2 = chat.getString();
-        if (!ch2.startsWith("§e[NPC] ")) {
+        if (!NPC.matches(chat)) {
             return;
         }
-        String riddleHint = TextUtils.stripColor(ch2.split(":")[1]).trim();
+        String ch2 = TextUtils.getVisibleText(chat);
+        String riddleHint = ch2.split(":")[1].trim();
         boolean foundMatch = false;
         for (Pattern p:patternList) {
             if (p.matcher(riddleHint).matches()) {
@@ -73,8 +76,8 @@ public class RoomProcessorRiddle extends GeneralRoomProcessor {
             }
         }
         if (foundMatch) {
-            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §eRiddle §7:: "+ch2.split(":")[0].trim()+" §fhas the reward!"));
-            final String name = TextUtils.stripColor(ch2.split(":")[0]).replace("[NPC] ","").trim();
+            final String name = ch2.split(":")[0].replace("[NPC] ","").trim();
+            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §eRiddle §7:: §e[NPC] §c"+name+" §fhas the reward!"));
             final BlockPos low = getDungeonRoom().getRoomBounds().getMin();
             final BlockPos high = getDungeonRoom().getRoomBounds().getMax();
             DGWorld w = getDungeonRoom().getContext().getWorld();
@@ -83,9 +86,7 @@ public class RoomProcessorRiddle extends GeneralRoomProcessor {
             List<ArmorStand> armor = level.getEntitiesOfClass(ArmorStand.class, roomBox, new Predicate<ArmorStand>() {
                 @Override
                 public boolean apply(@Nullable ArmorStand input) {
-                    // TODO: 1.8.9's getPosition() floored (x, y + 0.5, z), (x + 0.5, y + 0.5, z + 0.5) for the local player; blockPosition() floors (x, y, z)
                     BlockPos pos = input.blockPosition();
-                    // TODO: D5 entity name stopgap (D116)
                     return low.getX() < pos.getX() && pos.getX() < high.getX()
                             && low.getZ() < pos.getZ() && pos.getZ() < high.getZ() && TextUtils.stripColor(TextUtils.getFormattedText(input.getName())).equalsIgnoreCase(name);
                 }
@@ -93,7 +94,6 @@ public class RoomProcessorRiddle extends GeneralRoomProcessor {
 
             if (armor != null) {
                 this.chest = null;
-                // TODO: 1.8.9's getPosition() floored (x, y + 0.5, z), (x + 0.5, y + 0.5, z + 0.5) for the local player; blockPosition() floors (x, y, z)
                 BlockPos pos = armor.get(0).blockPosition();
                 for (BlockPos allInBox : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) {
                     BlockState b = w.getBlockState(allInBox);

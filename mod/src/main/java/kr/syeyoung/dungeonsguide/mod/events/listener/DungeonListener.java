@@ -101,6 +101,7 @@ public class DungeonListener {
         Config.scheduleConfigSave();
         DungeonActionContext.getSpawnLocation().clear();
         DungeonActionContext.getKilleds().clear();
+        DungeonsGuide.getDungeonsGuide().getDungeonFacade().setContext(null);
     }
 
     @SubscribeEvent
