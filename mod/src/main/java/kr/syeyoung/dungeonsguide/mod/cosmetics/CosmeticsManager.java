@@ -30,6 +30,7 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.StompConnectedEvent;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabList;
+import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabListEntry;
 import kr.syeyoung.dungeonsguide.mod.player.PlayerManager;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import kr.syeyoung.dungeonsguide.mod.stomp.StompHeader;
@@ -400,28 +401,28 @@ public class CosmeticsManager {
 
     @SubscribeEvent
     public void onTabListNameFormat(TabListNameFormatEvent event) {
-        String rawPlayerString = TextUtils.getFormattedText(event.displayName);
+        TabListEntry entry = TabList.INSTANCE.getEntry(event.playerInfo.getProfile().id());
+        String serverName = entry == null || entry.getDisplayName() == null ? event.playerInfo.getProfile().name() : TextUtils.getVisibleText(entry.getDisplayName());
 
         String actualName = null;
+        UUID uuid = null;
         List<ActiveCosmetic> activeCosmetics;
-        for (String s : rawPlayerString.split(" ")) {
-            String strippped = TextUtils.stripColor(s);
-            if (strippped.startsWith("[")) continue;
-            actualName = strippped;
+        for (String s : serverName.split(" ")) {
+            uuid = TabList.INSTANCE.getPlayer(s);
+            if (uuid == null) continue;
+            actualName = s;
             break;
         }
 
         if (actualName == null) return;
 
-        UUID uuid = TabList.INSTANCE.getPlayer(actualName);
         boolean dg = FeatureRegistry.DG_INDICATOR.isEnabled() && PlayerManager.INSTANCE.getOnlineStatus().getOrDefault(uuid, false);
 
 
+        if (dg) event.displayName = Component.literal("\ued00").append(event.displayName);
+
         activeCosmetics = getActiveCosmeticByPlayerNameLowerCase().get(actualName.toLowerCase());
-        if (activeCosmetics == null && dg) {
-            event.displayName = Component.literal("\ued00" + rawPlayerString);
-            return;
-        } else if (activeCosmetics == null) return;
+        if (activeCosmetics == null) return;
 
         CosmeticData color=null;
         for (ActiveCosmetic activeCosmetic : activeCosmetics) {
@@ -429,21 +430,23 @@ public class CosmeticsManager {
             if (cosmeticData == null) continue;
             if (cosmeticData.getCosmeticType().equals("ncolor")) color = cosmeticData;
         }
+        if (color == null) return;
 
-//        FontRenderer
-        if (color != null) { // ᨠ
-            String coloredName = color.getData() + actualName;
-            if (dg) {
-                event.displayName = Component.literal("\ued00" + rawPlayerString.replace(actualName, coloredName));
-            } else {
-                event.displayName = Component.literal(rawPlayerString.replace(actualName, coloredName));
-            }
-        } else {
-            if (dg) {
-                event.displayName = Component.literal("\ued00" + rawPlayerString);
-            }
-        }
+        LinkedList<Component> components = SurgicalReplacer.linearifyMoveColorCharToStyle(event.displayName);
+        StringBuilder sb = new StringBuilder();
+        for (Component component : components) sb.append(component.getString());
+        int idx = sb.indexOf(actualName);
+        if (idx == -1) return;
+
+        components = SurgicalReplacer.inject(components,
+                SurgicalReplacer.linearifyMoveColorCharToStyle(
+                        Component.literal(color.getData() + actualName)
+                                .setStyle(SurgicalReplacer.getChatStyleAt(components, idx))
+                ),
+                idx, actualName.length());
+        event.displayName = SurgicalReplacer.combine(components);
     }
+
 
     private void refresh(UUID uuid) {
         try {

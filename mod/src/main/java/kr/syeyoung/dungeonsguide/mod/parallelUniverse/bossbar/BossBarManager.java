@@ -47,7 +47,7 @@ public class BossBarManager {
 
     public BossBar getBossBarByName(String name) {
         for (BossBar bossBar : bossBars.values()) {
-            if (bossBar.getName() != null && TextUtils.stripColor(TextUtils.getFormattedText(bossBar.getName())).contains(name)) return bossBar;
+            if (bossBar.getName() != null && TextUtils.getVisibleText(bossBar.getName()).contains(name)) return bossBar;
         }
         return null;
     }
