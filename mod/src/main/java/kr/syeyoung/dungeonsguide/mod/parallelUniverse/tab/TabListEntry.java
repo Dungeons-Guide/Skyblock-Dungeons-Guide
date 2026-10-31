@@ -31,7 +31,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.level.GameType;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 
 @RequiredArgsConstructor
 public class TabListEntry {
@@ -45,31 +44,31 @@ public class TabListEntry {
     @Getter
     private Component displayName;
 
-    @Getter
-    private String formatted;
+    private Component effectiveName;
+    private Team effectiveNameTeam;
+    private int effectiveNameVersion;
 
     public void setDisplayName(Component displayName) {
         this.displayName = displayName;
-        formatted = displayName == null ? null : TextUtils.getFormattedText(displayName);
     }
 
-    public String getEffectiveName() {
-        if (formatted != null) return formatted;
+    public Component getEffectiveName() {
+        if (displayName != null) return displayName;
 
         Team team = TeamManager.INSTANCE.getPlayerTeam(gameProfile.name());
-        if (team != null) {
-            return TextUtils.getFormattedText(team.getPrefix()) + gameProfile.name() + TextUtils.getFormattedText(team.getSuffix());
-        }
-        return gameProfile.name();
-    }
-    public String getEffectiveWithoutName() {
-        if (formatted != null) return formatted;
+        if (effectiveName != null && team == effectiveNameTeam && (team == null || team.getVersion() == effectiveNameVersion)) return effectiveName;
 
-        Team team = TeamManager.INSTANCE.getPlayerTeam(gameProfile.name());
-        if (team != null) {
-            return TextUtils.getFormattedText(team.getPrefix()) + TextUtils.getFormattedText(team.getSuffix());
+        if (team == null) {
+            effectiveName = Component.literal(gameProfile.name());
+        } else {
+            effectiveName = Component.empty()
+                    .append(team.getPrefix() == null ? Component.empty() : team.getPrefix())
+                    .append(Component.literal(gameProfile.name()))
+                    .append(team.getSuffix() == null ? Component.empty() : team.getSuffix());
         }
-        return gameProfile.name();
+        effectiveNameTeam = team;
+        effectiveNameVersion = team == null ? 0 : team.getVersion();
+        return effectiveName;
     }
 
 

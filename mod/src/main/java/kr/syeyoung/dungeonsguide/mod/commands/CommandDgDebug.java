@@ -154,25 +154,14 @@ public class CommandDgDebug {
     @DGCommand("dgdebug randomroutine")
     public void randomRoutine() {
         try {
-            Minecraft mc = Minecraft.getInstance();
-            DynamicOps<JsonElement> ops = mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-            JsonArray stands = new JsonArray();
-            for (net.minecraft.world.entity.Entity entity : mc.level.entitiesForRendering()) {
-                if (!(entity instanceof net.minecraft.world.entity.decoration.ArmorStand)) continue;
-                if (entity.distanceToSqr(mc.player) > 64 * 64) continue;
-                JsonObject stand = new JsonObject();
-                stand.addProperty("pos", entity.position().toString());
-                stand.addProperty("visible", TextUtils.getVisibleText(entity.getName()));
-                stand.add("component", ComponentSerialization.CODEC.encodeStart(ops, entity.getName()).getOrThrow());
-                stands.add(stand);
-            }
-            File dir = new File(Main.getConfigDir(), "standcapture");
-            dir.mkdirs();
-            File file = new File(dir, System.currentTimeMillis() + ".json");
-            try (Writer writer = new FileWriter(file, StandardCharsets.UTF_8)) {
-                writer.write(new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(stands));
-            }
-            ChatTransmitter.addToQueue("captured " + stands.size() + " armor stands to " + file.getAbsolutePath());
+            ChatTransmitter.addToQueue("completed rooms " + FeatureRegistry.DUNGEON_SCORE.getCompleteRooms()
+                    + ", total rooms " + FeatureRegistry.DUNGEON_SCORE.getTotalRooms()
+                    + ", undiscovered puzzles " + FeatureRegistry.DUNGEON_SCORE.getUndiscoveredPuzzles());
+            ChatTransmitter.addToQueue("deaths " + FeatureRegistry.DUNGEON_DEATHS.getTotalDeaths()
+                    + ", secrets " + FeatureRegistry.DUNGEON_SECRETS.getSecretsFound()
+                    + ", secret % " + FeatureRegistry.DUNGEON_SECRETS.getSecretPercentage()
+                    + ", crypts " + FeatureRegistry.DUNGEON_TOMBS.getTombsFound());
+            ChatTransmitter.addToQueue("score " + FeatureRegistry.DUNGEON_SCORE.calculateScore());
         } catch (Throwable t) {
             t.printStackTrace();
             ChatTransmitter.addToQueue("failed: " + t);
@@ -312,7 +301,7 @@ public class CommandDgDebug {
     @DGCommand("dgdebug tablist")
     public void tabListCommand() {
         for (TabListEntry entry : TabList.INSTANCE.getTabListEntries()) {
-            ChatTransmitter.addToQueue(entry.getFormatted() + " " + entry.getEffectiveName() + "(" + entry.getPing() + ")" + entry.getGameMode());
+            ChatTransmitter.addToQueue(Component.literal("").append(entry.getEffectiveName().copy()).append("(" + entry.getPing() + ")" + entry.getGameMode()));
         }
         ChatTransmitter.addToQueue("VS");
         captureTabList();

@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
@@ -112,12 +113,14 @@ public class FeatureDungeonDeaths extends TextHUDFeature {
         return dummyText;
     }
 
+    private static final ComponentMatcher DEATHS = ComponentMatcher.compile("^§[al]Team Deaths: §f");
+
     public int getTotalDeaths() {
         if (!SkyblockStatus.isOnDungeon()) return 0;
         for (TabListEntry tabListEntry : TabList.INSTANCE.getTabListEntries()) {
-            String name = tabListEntry.getEffectiveName();
-            if (name.contains("Deaths")) {
-                String whatever = TextUtils.keepIntegerCharactersOnly(TextUtils.stripColor(name));
+            Component name = tabListEntry.getEffectiveName();
+            if (DEATHS.matches(name)) {
+                String whatever = TextUtils.keepIntegerCharactersOnly(TextUtils.getVisibleText(name));
                 if (whatever.isEmpty()) break;
                 return Integer.parseInt(whatever);
             }

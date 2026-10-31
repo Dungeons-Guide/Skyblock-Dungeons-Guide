@@ -32,37 +32,36 @@ public class WidgetLeapPlayer extends AnnotatedImportOnlyWidget {
         this.backgroundColor.setValue(0xFF555555);
         this.borderColor.setValue(0xFFFFFFFF);
 
-        this.playerName.setValue(TextUtils.getFormattedName(target.getItemStack()));
+        String itemName = TextUtils.getFormattedName(target.getItemStack());
+        this.playerName.setValue(itemName);
         this.texture.setValue(entry != null ? entry.getLocationSkin().toString() : "dungeonsguide:map/maptexture.png");
         this.warpTarget = target;
 
         if (entry == null) {
             this.clazz = "";
         } else {
-            int idx = entry.getEffectiveName().indexOf("§r§f(");
-            String clazzThing = entry.getEffectiveName().substring(idx);
-
-            this.clazz = TextUtils.stripColor(clazzThing).substring(1);
+            String name = TextUtils.getVisibleText(entry.getEffectiveName());
+            this.clazz = name.substring(name.indexOf("(") + 1);
         }
         // based on Adaptive
         if (clazz.startsWith("Archer")) {
             this.borderColor.setValue(0xFF5cae76); // green
-            this.playerName.setValue("§c[A] §r"+target.getItemStack().getDisplayName());
+            this.playerName.setValue("§c[A] §r"+itemName);
         } else if (clazz.startsWith("Berserk")) {
             this.borderColor.setValue(0xFFdb4d46); // red
-            this.playerName.setValue("§c[B] §r"+target.getItemStack().getDisplayName());
+            this.playerName.setValue("§c[B] §r"+itemName);
         } else if (clazz.startsWith("Mage")) {
             this.borderColor.setValue(0xFFba75e6); // purple
-            this.playerName.setValue("§c[M] §r"+target.getItemStack().getDisplayName());
+            this.playerName.setValue("§c[M] §r"+itemName);
         } else if (clazz.startsWith("Healer")) {
             this.borderColor.setValue(0xFFe4b64e); // yellow
-            this.playerName.setValue("§c[H] §r"+target.getItemStack().getDisplayName());
+            this.playerName.setValue("§c[H] §r"+itemName);
         } else if (clazz.startsWith("Tank")) {
             this.borderColor.setValue(0xFF8fd1c9); // blue
-            this.playerName.setValue("§c[T] §r"+target.getItemStack().getDisplayName());
+            this.playerName.setValue("§c[T] §r"+itemName);
         } else if (clazz.startsWith("DEAD")) {
             this.borderColor.setValue(0xFF333333); // black
-            this.playerName.setValue("§c[Dead] §r"+target.getItemStack().getDisplayName());
+            this.playerName.setValue("§c[Dead] §r"+itemName);
         }
     }
 

@@ -40,10 +40,8 @@ public class MapOverlayPlayerClickable implements MapOverlay {
         if (entry == null) {
             this.clazz = "";
         } else {
-            int idx = entry.getEffectiveName().indexOf("§r§f(");
-            String clazzThing = entry.getEffectiveName().substring(idx);
-
-            this.clazz = TextUtils.stripColor(clazzThing).substring(1);
+            String name = TextUtils.getVisibleText(entry.getEffectiveName());
+            this.clazz = name.substring(name.indexOf("(") + 1);
         }
     }
 

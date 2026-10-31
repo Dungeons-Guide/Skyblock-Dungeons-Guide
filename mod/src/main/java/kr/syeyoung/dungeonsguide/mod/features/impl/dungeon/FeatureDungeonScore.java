@@ -19,6 +19,8 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
@@ -168,13 +170,14 @@ public class FeatureDungeonScore extends TextHUDFeature {
         private int deaths;
     }
 
+    private static final ComponentMatcher COMPLETED_ROOMS = ComponentMatcher.compile("^ Completed Rooms: §d");
+    private static final ComponentMatcher UNDISCOVERED_PUZZLE = ComponentMatcher.compile("^ ???: §7[§[6l]✦§7]");
+
     public int getCompleteRooms() {
         for (TabListEntry tabListEntry : TabList.INSTANCE.getTabListEntries()) {
-            String name = tabListEntry.getEffectiveName();
-            if (name.startsWith("§r Completed Rooms: §r")) {
-                String milestone = TextUtils.stripColor(name).substring(18);
-                return Integer.parseInt(milestone);
-            }
+            Component name = tabListEntry.getEffectiveName();
+            if (!COMPLETED_ROOMS.matches(name)) continue;
+            return Integer.parseInt(TextUtils.getVisibleText(name).substring(18));
         }
         return 0;
     }
@@ -186,8 +189,7 @@ public class FeatureDungeonScore extends TextHUDFeature {
     public int getUndiscoveredPuzzles() {
         int cnt = 0;
         for (TabListEntry tabListEntry : TabList.INSTANCE.getTabListEntries()) {
-            String name = tabListEntry.getEffectiveName();
-            if (name.startsWith("§r ???: ")) {
+            if (UNDISCOVERED_PUZZLE.matches(tabListEntry.getEffectiveName())) {
                 cnt ++;
             }
         }

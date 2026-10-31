@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
@@ -68,15 +69,17 @@ public class FeatureDungeonMilestone extends TextHUDFeature {
         return dummyText;
     }
 
+    private static final ComponentMatcher MILESTONE = ComponentMatcher.compile("^ Your Milestone: §e");
+
     @Override
     public TextSpan getText() {
         TextSpan actualBit = new TextSpan(new NullTextStyle(), "");
         actualBit.addChild(new TextSpan(getStyle("title"), "Milestone"));
         actualBit.addChild(new TextSpan(getStyle("separator"), ": "));
         for (TabListEntry tabListEntry : TabList.INSTANCE.getTabListEntries()) {
-            String name = tabListEntry.getEffectiveName();
-            if (name.startsWith("§r Milestone: §r")) {
-                String milestone = TextUtils.stripColor(name).substring(13);
+            Component name = tabListEntry.getEffectiveName();
+            if (MILESTONE.matches(name)) {
+                String milestone = TextUtils.getVisibleText(name).substring(18);
                 actualBit.addChild(new TextSpan(getStyle("number"), milestone+""));
                 break;
             }
