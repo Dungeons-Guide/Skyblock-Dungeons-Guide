@@ -155,16 +155,24 @@ public class CommandDgDebug {
     public void randomRoutine() {
         try {
             Minecraft mc = Minecraft.getInstance();
-            DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
-            net.minecraft.world.level.saveddata.maps.MapItemSavedData latest = context == null || context.getScaffoldParser() == null ? null : context.getScaffoldParser().getLatestMapData();
-            ChatTransmitter.addToQueue("context " + (context != null) + " parser " + (context != null && context.getScaffoldParser() != null));
-            net.minecraft.world.level.saveddata.maps.MapId held = mc.player.getInventory().getItem(8).get(DataComponents.MAP_ID);
-            ChatTransmitter.addToQueue("slot 9 map id " + (held == null ? "none" : held.id()));
-            for (java.util.Map.Entry<Integer, net.minecraft.world.level.saveddata.maps.MapItemSavedData> entry : kr.syeyoung.dungeonsguide.mod.parallelUniverse.map.MapDataManager.INSTANCE.getMapDataMap().entrySet()) {
-                int nonZero = 0;
-                for (byte b : entry.getValue().colors) if (b != 0) nonZero++;
-                ChatTransmitter.addToQueue("map " + entry.getKey() + " colors[0] " + entry.getValue().colors[0] + " nonzero " + nonZero + (entry.getValue() == latest ? " <- parser" : ""));
+            DynamicOps<JsonElement> ops = mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+            JsonArray stands = new JsonArray();
+            for (net.minecraft.world.entity.Entity entity : mc.level.entitiesForRendering()) {
+                if (!(entity instanceof net.minecraft.world.entity.decoration.ArmorStand)) continue;
+                if (entity.distanceToSqr(mc.player) > 64 * 64) continue;
+                JsonObject stand = new JsonObject();
+                stand.addProperty("pos", entity.position().toString());
+                stand.addProperty("visible", TextUtils.getVisibleText(entity.getName()));
+                stand.add("component", ComponentSerialization.CODEC.encodeStart(ops, entity.getName()).getOrThrow());
+                stands.add(stand);
             }
+            File dir = new File(Main.getConfigDir(), "standcapture");
+            dir.mkdirs();
+            File file = new File(dir, System.currentTimeMillis() + ".json");
+            try (Writer writer = new FileWriter(file, StandardCharsets.UTF_8)) {
+                writer.write(new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(stands));
+            }
+            ChatTransmitter.addToQueue("captured " + stands.size() + " armor stands to " + file.getAbsolutePath());
         } catch (Throwable t) {
             t.printStackTrace();
             ChatTransmitter.addToQueue("failed: " + t);

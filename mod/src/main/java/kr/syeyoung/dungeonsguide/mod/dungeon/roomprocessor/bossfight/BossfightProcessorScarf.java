@@ -28,7 +28,6 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 
 import java.util.*;
 
-// TODO: D5 entity name stopgap (D116), the getFormattedText(entity.getName()) reads
 public class BossfightProcessorScarf extends GeneralBossfightProcessor {
     public BossfightProcessorScarf(boolean isMasterMode) {
         super(isMasterMode ? "MASTERMODE_CATACOMBS_FLOOR_TWO" : "CATACOMBS_FLOOR_TWO");
@@ -67,8 +66,7 @@ public class BossfightProcessorScarf extends GeneralBossfightProcessor {
         {
             long health = 0;
             if (scarfStand != null) {
-                String name = TextUtils.stripColor(TextUtils.getFormattedText(scarfStand.getName()));
-                String healthPart = name.split(" ")[2];
+                String healthPart = TextUtils.getVisibleText(scarfStand.getName()).split(" ")[2];
                 health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
             }
             healths.add(new HealthData("Scarf", (int) health, isMasterMode ? 375000000 : 1000000, this.getCurrentPhase().equals("fight-2")));
@@ -77,8 +75,7 @@ public class BossfightProcessorScarf extends GeneralBossfightProcessor {
             {
                 long health = 0;
                 if (priestStand != null) {
-                    String name = TextUtils.stripColor(TextUtils.getFormattedText(priestStand.getName()));
-                    String healthPart = name.split(" ")[2];
+                    String healthPart = TextUtils.getVisibleText(priestStand.getName()).split(" ")[3];
                     health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
                 }
                 healths.add(new HealthData("Undead Priest", (int) health, isMasterMode ? 90000000 : 600000, this.getCurrentPhase().startsWith("fight-")));
@@ -86,8 +83,7 @@ public class BossfightProcessorScarf extends GeneralBossfightProcessor {
             {
                 long health = 0;
                 if (berserkStand != null) {
-                    String name = TextUtils.stripColor(TextUtils.getFormattedText(berserkStand.getName()));
-                    String healthPart = name.split(" ")[2];
+                    String healthPart = TextUtils.getVisibleText(berserkStand.getName()).split(" ")[3];
                     health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
                 }
                 healths.add(new HealthData("Undead Warrior", (int) health, isMasterMode ? 75000000 : 500000, this.getCurrentPhase().startsWith("fight-")));
@@ -95,8 +91,7 @@ public class BossfightProcessorScarf extends GeneralBossfightProcessor {
             {
                 long health = 0;
                 if (mageStand != null) {
-                    String name = TextUtils.stripColor(TextUtils.getFormattedText(mageStand.getName()));
-                    String healthPart = name.split(" ")[2];
+                    String healthPart = TextUtils.getVisibleText(mageStand.getName()).split(" ")[3];
                     health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
                 }
                 healths.add(new HealthData("Undead Mage", (int) health, isMasterMode ? 60000000 : 400000, this.getCurrentPhase().startsWith("fight-")));
@@ -104,8 +99,7 @@ public class BossfightProcessorScarf extends GeneralBossfightProcessor {
             {
                 long health = 0;
                 if (archerStand != null) {
-                    String name = TextUtils.stripColor(TextUtils.getFormattedText(archerStand.getName()));
-                    String healthPart = name.split(" ")[2];
+                    String healthPart = TextUtils.getVisibleText(archerStand.getName()).split(" ")[3];
                     health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
                 }
                 healths.add(new HealthData("Undead Archer", (int) health, isMasterMode ? 60000000 : 400000, this.getCurrentPhase().startsWith("fight-")));
@@ -124,7 +118,7 @@ public class BossfightProcessorScarf extends GeneralBossfightProcessor {
     private ArmorStand mageStand;
     private ArmorStand berserkStand;
     private ArmorStand archerStand;
-    private static final ComponentMatcher SCARF_STAND = ComponentMatcher.compile("^§e﴾ §[cl]Scarf");
+    private static final ComponentMatcher SCARF_STAND = ComponentMatcher.compile("§5\uE073 §cScarf");
     private static final ComponentMatcher UNDEAD_ARCHER = ComponentMatcher.compile("§[4l]Undead Archer");
     private static final ComponentMatcher UNDEAD_MAGE = ComponentMatcher.compile("§[4l]Undead Mage");
     private static final ComponentMatcher UNDEAD_PRIEST = ComponentMatcher.compile("§[4l]Undead Priest");
@@ -134,19 +128,14 @@ public class BossfightProcessorScarf extends GeneralBossfightProcessor {
     @Override
     public void onEntityUpdate(LivingTickEvent updateEvent) {
         if (updateEvent.entityLiving instanceof ArmorStand) {
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith("§e﴾ §c§lScarf§r")
             if (SCARF_STAND.matches(updateEvent.entityLiving.getName()))
                 scarfStand = (ArmorStand) updateEvent.entityLiving;
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).contains("§6§4§lUndead Archer")
             else if (UNDEAD_ARCHER.matches(updateEvent.entityLiving.getName()))
                 archerStand = (ArmorStand) updateEvent.entityLiving;
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).contains("§6§4§lUndead Mage")
             else if (UNDEAD_MAGE.matches(updateEvent.entityLiving.getName()))
                 mageStand = (ArmorStand) updateEvent.entityLiving;
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).contains("§6§4§lUndead Priest")
             else if (UNDEAD_PRIEST.matches(updateEvent.entityLiving.getName()))
                 priestStand = (ArmorStand) updateEvent.entityLiving;
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).contains("§6§4§lUndead Warrior")
             else if (UNDEAD_WARRIOR.matches(updateEvent.entityLiving.getName()))
                 berserkStand = (ArmorStand) updateEvent.entityLiving;
         }
@@ -155,7 +144,6 @@ public class BossfightProcessorScarf extends GeneralBossfightProcessor {
     @Override
     public MarkerData convertToMarker(Entity entity) {
         if (entity instanceof RemotePlayer) {
-            // old: "Scarf ".equals(TextUtils.getFormattedText(entity.getName()))
             if (SCARF.matches(entity.getName())) {
                 return MarkerData.fromEntity(entity, MarkerData.MobType.BOSS, 8);
             }

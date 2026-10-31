@@ -37,7 +37,6 @@ import net.minecraft.util.Tuple;
 import java.util.*;
 
 @Getter
-// TODO: D5 entity name stopgap (D116), the getFormattedText(entity.getName()) reads
 public class BossfightProcessorLivid extends GeneralBossfightProcessor {
     private String realLividName = "Hockey";
     private String prefix = "§c";
@@ -82,7 +81,7 @@ public class BossfightProcessorLivid extends GeneralBossfightProcessor {
     static {
         for (Map.Entry<String, String> entry : lividColorPrefix.entrySet()) {
             lividNameMatchers.put(entry.getKey(), ComponentMatcher.compile("^" + entry.getKey()));
-            lividStandMatchers.put(entry.getKey(), ComponentMatcher.compile("^" + entry.getValue() + "﴾ "));
+            lividStandMatchers.put(entry.getKey(), ComponentMatcher.compile("§5\uE073 " + entry.getValue() + "Livid"));
         }
     }
 
@@ -92,10 +91,8 @@ public class BossfightProcessorLivid extends GeneralBossfightProcessor {
         correctLivid = LegacyBlock.meta(Minecraft.getInstance().level.getBlockState(new BlockPos(5, 108, 42)));
         realLividName = lividMetadata.get(correctLivid);
         prefix = lividColorPrefix.get(realLividName);
-        // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith(realLividName)
         if (lividNameMatchers.get(realLividName).matches(updateEvent.entityLiving.getName()) && updateEvent.entityLiving instanceof RemotePlayer) {
             realLivid = (RemotePlayer) updateEvent.entityLiving;
-        // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith(prefix+"﴾ ")
         } else if (lividStandMatchers.get(realLividName).matches(updateEvent.entityLiving.getName()) && updateEvent.entityLiving instanceof ArmorStand) {
             lividStand = (ArmorStand) updateEvent.entityLiving;
         }
@@ -108,8 +105,7 @@ public class BossfightProcessorLivid extends GeneralBossfightProcessor {
         long health = 0;
         if (lividStand != null) {
             try {
-                String name = TextUtils.stripColor(TextUtils.getFormattedText(lividStand.getName()));
-                String healthPart = name.split(" ")[2];
+                String healthPart = TextUtils.getVisibleText(lividStand.getName()).split(" ")[2];
                 health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
             } catch (Exception e) {e.printStackTrace();}
         }
@@ -143,39 +139,28 @@ public class BossfightProcessorLivid extends GeneralBossfightProcessor {
     public MarkerData convertToMarker(Entity entity) {
         if (entity instanceof RemotePlayer) {
             int idx = 0;
-            // old: name.equals("Livid ")
             if (LIVID.matches(entity.getName())) {
                 return MarkerData.fromEntity(entity, MarkerData.MobType.BOSS, 46);
-            // old: "Purple Livid".equals(name)
             } else if (PURPLE_LIVID.matches(entity.getName())) {
                 idx = 36;
-            // old: "Vendetta Livid".equals(name)
             } else if (VENDETTA_LIVID.matches(entity.getName())) {
                 idx = 33;
-            // old: "Crossed Livid".equals(name)
             } else if (CROSSED_LIVID.matches(entity.getName())) {
                 idx = 38;
-            // old: "Frog Livid".equals(name)
             } else if (FROG_LIVID.matches(entity.getName())) {
                 idx = 35;
-            // old: "Hockey Livid".equals(name)
             } else if (HOCKEY_LIVID.matches(entity.getName())) {
                 idx = 37;
-            // old: "Smile Livid".equals(name)
             } else if (SMILE_LIVID.matches(entity.getName())) {
                 idx = 39;
-            // old: "Arcade Livid".equals(name)
             } else if (ARCADE_LIVID.matches(entity.getName())) {
                 idx = 32;
-            // old: "Doctor Livid".equals(name)
             } else if (DOCTOR_LIVID.matches(entity.getName())) {
                 idx = 34;
-            // old: "Scream Livid".equals(name)
             } else if (SCREAM_LIVID.matches(entity.getName())) {
                 idx = 47;
             }
             if (idx == 0) return null;
-            // old: name.startsWith(realLividName)
             return MarkerData.fromEntity(entity, lividNameMatchers.get(realLividName).matches(entity.getName()) ? MarkerData.MobType.BOSS : MarkerData.MobType.WRONG_LIVID, idx);
         }
         return null;

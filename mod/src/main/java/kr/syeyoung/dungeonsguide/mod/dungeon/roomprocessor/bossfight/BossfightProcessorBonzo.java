@@ -34,7 +34,6 @@ import java.util.Arrays;
 import java.util.List;
 
 
-// TODO: D5 entity name stopgap (D116), the getFormattedText(entity.getName()) reads
 public class BossfightProcessorBonzo extends GeneralBossfightProcessor {
     public BossfightProcessorBonzo(boolean isMasterMode) {
         super(isMasterMode ? "MASTERMODE_CATACOMBS_FLOOR_ONE" : "CATACOMBS_FLOOR_ONE");
@@ -72,8 +71,7 @@ public class BossfightProcessorBonzo extends GeneralBossfightProcessor {
         List<HealthData> healths = new ArrayList<HealthData>();
         long health = 0;
         if (bonzoStand != null) {
-            String name = TextUtils.stripColor(TextUtils.getFormattedText(bonzoStand.getName()));
-            String healthPart = name.split(" ")[2];
+            String healthPart = TextUtils.getVisibleText(bonzoStand.getName()).split(" ")[2];
             health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
         }
         healths.add(new HealthData("Bonzo", (int) health,isMasterMode? 200_000_000: 250000 , this.getCurrentPhase().startsWith("fight-")));
@@ -93,15 +91,13 @@ public class BossfightProcessorBonzo extends GeneralBossfightProcessor {
 
     private static final ComponentMatcher UNDEAD_NAME = ComponentMatcher.compile("^Undead $");
     private static final ComponentMatcher BONZO_NAME = ComponentMatcher.compile("^Bonzo $");
-    private static final ComponentMatcher BONZO_STAND = ComponentMatcher.compile("^§e﴾ §[cl]Bonzo");
+    private static final ComponentMatcher BONZO_STAND = ComponentMatcher.compile("§5\uE073 §cBonzo");
 
     @Override
     public MarkerData convertToMarker(Entity entity) {
         if (entity instanceof RemotePlayer) {
-            // old: "Undead ".equals(TextUtils.getFormattedText(entity.getName()))
             if (UNDEAD_NAME.matches(entity.getName())) {
                 return MarkerData.fromEntity(entity, MarkerData.MobType.ENEMIES, 4);
-            // old: "Bonzo ".equals(TextUtils.getFormattedText(entity.getName()))
             } else if (BONZO_NAME.matches(entity.getName())){
                 return MarkerData.fromEntity(entity, MarkerData.MobType.ENEMIES, Arrays.asList("start", "fight-1", "first-defeat").contains(getCurrentPhase()) ? 0 : 1);
             }
@@ -114,7 +110,6 @@ public class BossfightProcessorBonzo extends GeneralBossfightProcessor {
     // §e﴾ §c§lBonzo§r §a250k§c❤ §e﴿
     // Now I'm convinced name format is always the same
     public void onEntityUpdate(LivingTickEvent updateEvent) {
-        // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith("§e﴾ §c§lBonzo§r")
         if (BONZO_STAND.matches(updateEvent.entityLiving.getName()) && updateEvent.entityLiving instanceof ArmorStand) {
             bonzoStand = (ArmorStand) updateEvent.entityLiving;
         }

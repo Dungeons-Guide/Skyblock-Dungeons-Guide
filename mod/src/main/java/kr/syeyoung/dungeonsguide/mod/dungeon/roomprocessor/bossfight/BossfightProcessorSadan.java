@@ -33,7 +33,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// TODO: D5 entity name stopgap (D116), the getFormattedText(entity.getName()) reads
 public class BossfightProcessorSadan extends GeneralBossfightProcessor {
     public BossfightProcessorSadan() {
         super("CATACOMBS_FLOOR_SIX");
@@ -79,8 +78,7 @@ public class BossfightProcessorSadan extends GeneralBossfightProcessor {
         {
             long health = 0;
             if (sadanStand != null) {
-                String name = TextUtils.stripColor(TextUtils.getFormattedText(sadanStand.getName()));
-                String healthPart = name.split(" ")[2];
+                String healthPart = TextUtils.getVisibleText(sadanStand.getName()).split(" ")[2];
                 health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
             }
             healths.add(new HealthData("Sadan", (int) health, 40000000, this.getCurrentPhase().equals("fight-3")));
@@ -89,8 +87,7 @@ public class BossfightProcessorSadan extends GeneralBossfightProcessor {
             {
                 long health = 0;
                 if (diamondGiant != null) {
-                    String name = TextUtils.stripColor(TextUtils.getFormattedText(diamondGiant.getName()));
-                    String healthPart = name.split(" ")[3];
+                    String healthPart = TextUtils.getVisibleText(diamondGiant.getName()).split(" ")[4];
                     health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
                 }
                 healths.add(new HealthData("The Diamond Giant", (int) health, 25000000, this.getCurrentPhase().equals("fight-2")));
@@ -98,8 +95,7 @@ public class BossfightProcessorSadan extends GeneralBossfightProcessor {
             {
                 long health = 0;
                 if (bigfootGiant != null) {
-                    String name = TextUtils.stripColor(TextUtils.getFormattedText(bigfootGiant.getName()));
-                    String healthPart = name.split(" ")[1];
+                    String healthPart = TextUtils.getVisibleText(bigfootGiant.getName()).split(" ")[2];
                     health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
                 }
                 healths.add(new HealthData("Bigfoot", (int) health, 25000000, this.getCurrentPhase().equals("fight-2")));
@@ -107,8 +103,7 @@ public class BossfightProcessorSadan extends GeneralBossfightProcessor {
             {
                 long health = 0;
                 if (laserGiant != null) {
-                    String name = TextUtils.stripColor(TextUtils.getFormattedText(laserGiant.getName()));
-                    String healthPart = name.split(" ")[1];
+                    String healthPart = TextUtils.getVisibleText(laserGiant.getName()).split(" ")[2];
                     health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
                 }
                 healths.add(new HealthData("L.A.S.R.", (int) health, 25000000, this.getCurrentPhase().equals("fight-2")));
@@ -116,8 +111,7 @@ public class BossfightProcessorSadan extends GeneralBossfightProcessor {
             {
                 long health = 0;
                 if (boulderGiant != null) {
-                    String name = TextUtils.stripColor(TextUtils.getFormattedText(boulderGiant.getName()));
-                    String healthPart = name.split(" ")[3];
+                    String healthPart = TextUtils.getVisibleText(boulderGiant.getName()).split(" ")[4];
                     health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
                 }
                 healths.add(new HealthData("Jolly Pink Giant", (int) health, 25000000, this.getCurrentPhase().equals("fight-2")));
@@ -136,30 +130,25 @@ public class BossfightProcessorSadan extends GeneralBossfightProcessor {
     private ArmorStand laserGiant;
     private ArmorStand bigfootGiant;
     private ArmorStand boulderGiant;
-    private static final ComponentMatcher SADAN_STAND = ComponentMatcher.compile("^§e﴾ §[cl]Sadan");
-    private static final ComponentMatcher JOLLY_PINK_GIANT = ComponentMatcher.compile("^§[dl]Jolly Pink Giant");
-    private static final ComponentMatcher LASR = ComponentMatcher.compile("^§[4l]L.A.S.R.");
-    private static final ComponentMatcher DIAMOND_GIANT = ComponentMatcher.compile("^§[3l]The Diamond Giant");
-    private static final ComponentMatcher BIGFOOT = ComponentMatcher.compile("^§[cl]Bigfoot");
+    private static final ComponentMatcher SADAN_STAND = ComponentMatcher.compile("§5\uE073 §cSadan");
+    private static final ComponentMatcher JOLLY_PINK_GIANT = ComponentMatcher.compile("§[dl]Jolly Pink Giant");
+    private static final ComponentMatcher LASR = ComponentMatcher.compile("§[4l]L.A.S.R.");
+    private static final ComponentMatcher DIAMOND_GIANT = ComponentMatcher.compile("§[3l]The Diamond Giant");
+    private static final ComponentMatcher BIGFOOT = ComponentMatcher.compile("§[cl]Bigfoot");
 
     private static final ComponentMatcher TERRACOTTA = ComponentMatcher.compile("^Terracotta $");
     private static final ComponentMatcher SADAN = ComponentMatcher.compile("^Sadan $");
     @Override
     public void onEntityUpdate(LivingTickEvent updateEvent) {
         if (updateEvent.entityLiving instanceof ArmorStand) {
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith("§e﴾ §c§lSadan§r")
             if (SADAN_STAND.matches(updateEvent.entityLiving.getName()))
                 sadanStand = (ArmorStand) updateEvent.entityLiving;
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith("§c§d§lJolly Pink Giant")
             else if (JOLLY_PINK_GIANT.matches(updateEvent.entityLiving.getName()))
                 boulderGiant = (ArmorStand) updateEvent.entityLiving;
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith("§c§4§lL.A.S.R.")
             else if (LASR.matches(updateEvent.entityLiving.getName()))
                 laserGiant = (ArmorStand) updateEvent.entityLiving;
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith("§c§3§lThe Diamond Giant")
             else if (DIAMOND_GIANT.matches(updateEvent.entityLiving.getName()))
                 diamondGiant = (ArmorStand) updateEvent.entityLiving;
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith("§c§c§lBigfoot")
             else if (BIGFOOT.matches(updateEvent.entityLiving.getName()))
                 bigfootGiant = (ArmorStand) updateEvent.entityLiving;
         } else if (updateEvent.entityLiving instanceof Giant) {
@@ -206,10 +195,8 @@ public class BossfightProcessorSadan extends GeneralBossfightProcessor {
             if (map == null) return null;
             return MarkerData.fromEntity(entity, MarkerData.MobType.MINIBOSS, map);
         } else if (entity instanceof RemotePlayer) {
-            // old: "Terracotta ".equals(TextUtils.getFormattedText(entity.getName()))
             if (TERRACOTTA.matches(entity.getName())) {
                 return MarkerData.fromEntity(entity, MarkerData.MobType.TERRACOTA, 41);
-            // old: "Sadan ".equals(TextUtils.getFormattedText(entity.getName()))
             } else if (SADAN.matches(entity.getName())) {
                 return MarkerData.fromEntity(entity, MarkerData.MobType.TERRACOTA, 40);
             }

@@ -31,7 +31,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
-// TODO: D5 entity name stopgap (D116), the getFormattedText(entity.getName()) reads
 public class BossfightProcessorProf extends GeneralBossfightProcessor {
     public BossfightProcessorProf(boolean isMasterMode) {
         super(isMasterMode ? "MASTERMODE_CATACOMBS_FLOOR_THREE" : "CATACOMBS_FLOOR_THREE");
@@ -79,8 +78,7 @@ public class BossfightProcessorProf extends GeneralBossfightProcessor {
         {
             long health = 0;
             if (profStand != null) {
-                String name = TextUtils.stripColor(TextUtils.getFormattedText(profStand.getName()));
-                String healthPart = name.split(" ")[3];
+                String healthPart = TextUtils.getVisibleText(profStand.getName()).split(" ")[3];
                 health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
             }
             healths.add(new HealthData("The Professor", (int) health, isMasterMode ? 600000000 :3000000, this.getCurrentPhase().startsWith("fight-") && !this.getCurrentPhase().equals("fight-1")));
@@ -89,8 +87,7 @@ public class BossfightProcessorProf extends GeneralBossfightProcessor {
             {
                 long health = 0;
                 if (healthyGuard != null) {
-                    String name = TextUtils.stripColor(TextUtils.getFormattedText(healthyGuard.getName()));
-                    String healthPart = name.split(" ")[2];
+                    String healthPart = TextUtils.getVisibleText(healthyGuard.getName()).split(" ")[3];
                     health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
                 }
                 healths.add(new HealthData("Healthy Guardian", (int) health, isMasterMode ? 120000000 : 1000000, this.getCurrentPhase().equals("fight-1")));
@@ -98,8 +95,7 @@ public class BossfightProcessorProf extends GeneralBossfightProcessor {
             {
                 long health = 0;
                 if (chaosGuard != null) {
-                    String name = TextUtils.stripColor(TextUtils.getFormattedText(chaosGuard.getName()));
-                    String healthPart = name.split(" ")[2];
+                    String healthPart = TextUtils.getVisibleText(chaosGuard.getName()).split(" ")[3];
                     health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
                 }
                 healths.add(new HealthData("Chaos Guardian", (int) health, isMasterMode ? 120000000 : 1000000, this.getCurrentPhase().equals("fight-1")));
@@ -107,8 +103,7 @@ public class BossfightProcessorProf extends GeneralBossfightProcessor {
             {
                 long health = 0;
                 if (laserGuard != null) {
-                    String name = TextUtils.stripColor(TextUtils.getFormattedText(laserGuard.getName()));
-                    String healthPart = name.split(" ")[2];
+                    String healthPart = TextUtils.getVisibleText(laserGuard.getName()).split(" ")[3];
                     health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
                 }
                 healths.add(new HealthData("Laser Guardian", (int) health, isMasterMode ? 120000000 : 1000000, this.getCurrentPhase().equals("fight-1")));
@@ -116,8 +111,7 @@ public class BossfightProcessorProf extends GeneralBossfightProcessor {
             {
                 long health = 0;
                 if (reinforcedGuard != null) {
-                    String name = TextUtils.stripColor(TextUtils.getFormattedText(reinforcedGuard.getName()));
-                    String healthPart = name.split(" ")[2];
+                    String healthPart = TextUtils.getVisibleText(reinforcedGuard.getName()).split(" ")[3];
                     health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
                 }
                 healths.add(new HealthData("Reinforced Guardian", (int) health, isMasterMode ? 140000000 : 1000000, this.getCurrentPhase().equals("fight-1")));
@@ -136,29 +130,24 @@ public class BossfightProcessorProf extends GeneralBossfightProcessor {
     private ArmorStand chaosGuard;
     private ArmorStand reinforcedGuard;
     private ArmorStand healthyGuard;
-    private static final ComponentMatcher PROFESSOR_STAND = ComponentMatcher.compile("^§e﴾ §[cl]The Professor");
-    private static final ComponentMatcher HEALTHY_GUARDIAN = ComponentMatcher.compile("^§cHealthy Guardian");
-    private static final ComponentMatcher CHAOS_GUARDIAN = ComponentMatcher.compile("^§cChaos Guardian");
-    private static final ComponentMatcher LASER_GUARDIAN = ComponentMatcher.compile("^§cLaser Guardian");
-    private static final ComponentMatcher REINFORCED_GUARDIAN = ComponentMatcher.compile("^§cReinforced Guardian");
+    private static final ComponentMatcher PROFESSOR_STAND = ComponentMatcher.compile("§5\uE073 §cThe Professor");
+    private static final ComponentMatcher HEALTHY_GUARDIAN = ComponentMatcher.compile("§cHealthy Guardian");
+    private static final ComponentMatcher CHAOS_GUARDIAN = ComponentMatcher.compile("§cChaos Guardian");
+    private static final ComponentMatcher LASER_GUARDIAN = ComponentMatcher.compile("§cLaser Guardian");
+    private static final ComponentMatcher REINFORCED_GUARDIAN = ComponentMatcher.compile("§cReinforced Guardian");
     private static final ComponentMatcher PROFESSOR = ComponentMatcher.compile("^The Professor$");
 
     @Override
     public void onEntityUpdate(LivingTickEvent updateEvent) {
         if (updateEvent.entityLiving instanceof ArmorStand) {
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith("§e﴾ §c§lThe Professor§r")
             if (PROFESSOR_STAND.matches(updateEvent.entityLiving.getName()))
                 profStand = (ArmorStand) updateEvent.entityLiving;
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith("§cHealthy Guardian")
             else if (HEALTHY_GUARDIAN.matches(updateEvent.entityLiving.getName()))
                 healthyGuard = (ArmorStand) updateEvent.entityLiving;
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith("§cChaos Guardian")
             else if (CHAOS_GUARDIAN.matches(updateEvent.entityLiving.getName()))
                 chaosGuard = (ArmorStand) updateEvent.entityLiving;
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith("§cLaser Guardian")
             else if (LASER_GUARDIAN.matches(updateEvent.entityLiving.getName()))
                 laserGuard = (ArmorStand) updateEvent.entityLiving;
-            // old: TextUtils.getFormattedText(updateEvent.entityLiving.getName()).startsWith("§cReinforced Guardian")
             else if (REINFORCED_GUARDIAN.matches(updateEvent.entityLiving.getName()))
                 reinforcedGuard = (ArmorStand) updateEvent.entityLiving;
         }
@@ -196,7 +185,6 @@ public class BossfightProcessorProf extends GeneralBossfightProcessor {
     @Override
     public MarkerData convertToMarker(Entity entity) {
         if (entity instanceof RemotePlayer) {
-            // old: "The Professor".equals(TextUtils.getFormattedText(entity.getName()))
             if (PROFESSOR.matches(entity.getName())) {
                 return MarkerData.fromEntity(entity, MarkerData.MobType.BOSS, 16);
             }

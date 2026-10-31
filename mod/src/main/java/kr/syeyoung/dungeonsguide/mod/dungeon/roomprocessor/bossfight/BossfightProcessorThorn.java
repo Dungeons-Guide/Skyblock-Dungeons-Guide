@@ -141,7 +141,6 @@ public class BossfightProcessorThorn extends GeneralBossfightProcessor {
         } else if (entity instanceof Ghast) {
             return MarkerData.fromEntity(entity, MarkerData.MobType.BOSS, 25);
         } else if (entity instanceof RemotePlayer) {
-            // old: TextUtils.getFormattedText(entity.getName()).equals("Spirit Bear")
             if (SPIRIT_BEAR.matches(entity.getName()))
                 return MarkerData.fromEntity(entity, MarkerData.MobType.MINIBOSS, 24);
         }
