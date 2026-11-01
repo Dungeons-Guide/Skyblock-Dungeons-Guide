@@ -88,7 +88,7 @@ public class RoomProcessorRiddle extends GeneralRoomProcessor {
                 public boolean apply(@Nullable ArmorStand input) {
                     BlockPos pos = input.blockPosition();
                     return low.getX() < pos.getX() && pos.getX() < high.getX()
-                            && low.getZ() < pos.getZ() && pos.getZ() < high.getZ() && TextUtils.stripColor(TextUtils.getFormattedText(input.getName())).equalsIgnoreCase(name);
+                            && low.getZ() < pos.getZ() && pos.getZ() < high.getZ() && TextUtils.getVisibleText(input.getName()).equalsIgnoreCase(name);
                 }
             });
 

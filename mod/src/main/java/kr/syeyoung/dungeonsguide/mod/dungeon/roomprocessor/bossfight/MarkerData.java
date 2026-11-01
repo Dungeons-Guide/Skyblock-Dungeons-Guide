@@ -18,16 +18,15 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.bossfight;
 
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.resources.Identifier;
 
 @Data @AllArgsConstructor
-// TODO: D5 entity name stopgap (D116), the getFormattedText(entity.getName()) reads
 public class MarkerData {
-    private String name;
+    private Component name;
     private MobType type;
     private int markerIndex;
     private int width;
@@ -45,7 +44,7 @@ public class MarkerData {
     private float currYaw;
 
     public static MarkerData fromEntity(Entity entity, MobType type, int index) {
-        return new MarkerData(TextUtils.getFormattedText(entity.getName()), type, index, 16, 16,
+        return new MarkerData(entity.getName(), type, index, 16, 16,
                 entity.xo, entity.zo, entity.getX(), entity.getZ(), entity.yRotO, entity.getYRot());
     }
 }

@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.boss;
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
@@ -286,7 +287,7 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
             }
 
             markers.add(new MarkerData(
-                    allWaypt.id+"/"+nearPlayer.get(allWaypt.id), MarkerData.MobType.TERMINALS, idx, 16, 16,
+                    Component.literal(allWaypt.id+"/"+nearPlayer.get(allWaypt.id)), MarkerData.MobType.TERMINALS, idx, 16, 16,
                     allWaypt.x + 0.5, allWaypt.z + 0.5, allWaypt.x + 0.5, allWaypt.z + 0.5,
                     0, 0
             ));
