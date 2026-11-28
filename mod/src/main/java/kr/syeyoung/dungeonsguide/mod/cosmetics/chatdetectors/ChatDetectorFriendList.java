@@ -41,8 +41,7 @@ public class ChatDetectorFriendList implements IChatDetector {
 
         if (!friend) return null;
 
-        String formatted = TextUtils.getFormattedText(chatComponent);
-        String strip = TextUtils.stripColor(formatted);
+        String strip = TextUtils.getVisibleText(chatComponent);
         int len = 0;
         List<ReplacementContext> replacementContexts = new ArrayList<>();
         for (String s : strip.split("\n")) {

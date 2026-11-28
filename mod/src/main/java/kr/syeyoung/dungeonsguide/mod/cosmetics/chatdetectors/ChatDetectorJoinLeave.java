@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.cosmetics.chatdetectors;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.surgical.ReplacementContext;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.network.chat.Component;
@@ -26,27 +27,32 @@ import java.util.Collections;
 import java.util.List;
 
 public class ChatDetectorJoinLeave implements IChatDetector {
+    private static final ComponentMatcher FRIEND = ComponentMatcher.compile("^§aFriend > ");
+    private static final ComponentMatcher GUILD = ComponentMatcher.compile("^§2Guild > §6");
+    private static final ComponentMatcher LEFT = ComponentMatcher.compile("§eleft\\.$");
+    private static final ComponentMatcher JOINED = ComponentMatcher.compile("§ejoined\\.$");
+    private static final ComponentMatcher LOBBY = ComponentMatcher.compile("§6joined the lobby!$");
+    private static final ComponentMatcher LOBBY_ARROWS = ComponentMatcher.compile("§6joined the lobby!§f §a<§c<§b<$");
+
     @Override
     public List<ReplacementContext> getReplacementContext(Component chatComponent) {
-        String formatted = TextUtils.getFormattedText(chatComponent);
-        if (formatted.startsWith("§aFriend > §r")) {
-            if (formatted.endsWith("§r§eleft.§r") || formatted.endsWith("§r§ejoined.§r")) {
-                String strip = TextUtils.stripColor(formatted);
+        String strip = TextUtils.getVisibleText(chatComponent);
+        if (FRIEND.matches(chatComponent)) {
+            if (LEFT.matches(chatComponent) || JOINED.matches(chatComponent)) {
                 String username = strip.substring(9, strip.indexOf(' ', 9));
                 return Collections.singletonList(new ReplacementContext(
                         9, username, null
                 ));
             }
-        } else if (formatted.startsWith("§2Guild > §r§6")) {
-            if (formatted.endsWith("§r§eleft.§r") || formatted.endsWith("§r§ejoined.§r")) {
-                String strip = TextUtils.stripColor(formatted);
+        } else if (GUILD.matches(chatComponent)) {
+            if (LEFT.matches(chatComponent) || JOINED.matches(chatComponent)) {
                 String username = strip.substring(8, strip.indexOf(' ', 8));
                 return Collections.singletonList(new ReplacementContext(
                         8, username, null
                 ));
             }
-        }  else if (formatted.endsWith("§6joined the lobby!§r")) {
-            String[] messageSplit = TextUtils.stripColor(formatted).split(" ");
+        }  else if (LOBBY.matches(chatComponent)) {
+            String[] messageSplit = strip.split(" ");
             String oldLeader = null;
             for (String s : messageSplit) {
                 if (s.startsWith("[")) continue;
@@ -55,10 +61,10 @@ public class ChatDetectorJoinLeave implements IChatDetector {
             }
             if (oldLeader != null)
                 return Collections.singletonList(new ReplacementContext(
-                        TextUtils.stripColor(formatted).indexOf(oldLeader), oldLeader, null
+                        strip.indexOf(oldLeader), oldLeader, null
                 ));
-        } else if (formatted.endsWith("§6joined the lobby!§r §a<§c<§b<§r")) {
-            String[] messageSplit = TextUtils.stripColor(formatted.substring(15)).split(" ");
+        } else if (LOBBY_ARROWS.matches(chatComponent)) {
+            String[] messageSplit = strip.substring(strip.indexOf(">>>") + 3).trim().split(" ");
             String oldLeader = null;
             for (String s : messageSplit) {
                 if (s.startsWith("[")) continue;
@@ -67,19 +73,7 @@ public class ChatDetectorJoinLeave implements IChatDetector {
             }
             if (oldLeader != null)
                 return Collections.singletonList(new ReplacementContext(
-                        TextUtils.stripColor(formatted).indexOf(oldLeader), oldLeader, null
-                ));
-        } else if (formatted.startsWith("§b✦ ") && formatted.contains("§r§7found a ") && formatted.endsWith("§r§bMystery Box§r§7!§r")) {
-            String[] messageSplit = TextUtils.stripColor(formatted.substring(4)).split(" ");
-            String oldLeader = null;
-            for (String s : messageSplit) {
-                if (s.startsWith("[")) continue;
-                oldLeader = s;
-                break;
-            }
-            if (oldLeader != null)
-                return Collections.singletonList(new ReplacementContext(
-                        TextUtils.stripColor(formatted).indexOf(oldLeader), oldLeader, null
+                        strip.indexOf(oldLeader), oldLeader, null
                 ));
         }
         return null;

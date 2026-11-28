@@ -34,8 +34,8 @@ import java.util.List;
 public class ChatDetectorProbablyUniversal implements IChatDetector {
     @Override
     public List<ReplacementContext> getReplacementContext(Component chatComponent) {
-        String formatted = TextUtils.getFormattedText(chatComponent);
-        if (!formatted.contains(": ")) return null;
+        String visible = TextUtils.getVisibleText(chatComponent);
+        if (!visible.contains(": ")) return null;
 
 
         boolean correspondingEvFound = false;
@@ -50,8 +50,7 @@ public class ChatDetectorProbablyUniversal implements IChatDetector {
             }
         }
 
-        formatted = formatted.substring(0, formatted.indexOf(": "));
-        String name = TextUtils.stripColor(formatted);
+        String name = visible.substring(0, visible.indexOf(": "));
 
         String[] splited = name.split(" ");
         int backLen = 0;
