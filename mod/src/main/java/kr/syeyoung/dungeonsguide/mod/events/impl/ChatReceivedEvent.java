@@ -30,6 +30,8 @@ public class ChatReceivedEvent extends DGEvent implements Cancelable {
 
     @Getter @Setter
     private boolean canceled;
+    @Getter @Setter
+    private boolean removeRequested;
 
     public ChatReceivedEvent(byte type, Component message) {
         this.type = type;

@@ -28,7 +28,6 @@ import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.TitleEvent;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -92,7 +91,6 @@ public class FeatureChatCapture extends SimpleFeature {
             line.addProperty("time", System.currentTimeMillis());
             line.addProperty("type", type);
             line.add("json", ComponentSerialization.CODEC.encodeStart(ops, component).getOrThrow());
-            line.addProperty("legacy", TextUtils.getFormattedText(component));
             writer.write(gson.toJson(line));
             writer.write('\n');
             writer.flush();

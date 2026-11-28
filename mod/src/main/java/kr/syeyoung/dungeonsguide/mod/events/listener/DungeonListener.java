@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.events.listener;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
 import kr.syeyoung.dungeonsguide.mod.events.impl.WorldUnloadEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ChunkLoadEvent;
@@ -317,11 +318,13 @@ public class DungeonListener {
             context.onMapUpdate(mapUpdateEvent);
         }
     }
+    private static final ComponentMatcher EXTRA_STATS = ComponentMatcher.compile("§6> §[el]EXTRA STATS §6<");
+
     @SubscribeEvent(receiveCanceled = true, priority = ListenerPriority.FIRST)
     public void onChatReceived(ChatReceivedEvent clientChatReceivedEvent) {
         if (!SkyblockStatus.isOnDungeon()) return;
 
-        if (clientChatReceivedEvent.type != 2 && TextUtils.getFormattedText(clientChatReceivedEvent.message).contains("§6> §e§lEXTRA STATS §6<")) {
+        if (clientChatReceivedEvent.type != 2 && EXTRA_STATS.matches(clientChatReceivedEvent.message)) {
             DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new DungeonEndedEvent());
         }
 

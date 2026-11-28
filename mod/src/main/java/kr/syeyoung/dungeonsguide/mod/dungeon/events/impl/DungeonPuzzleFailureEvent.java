@@ -18,17 +18,43 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.events.impl;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
 import kr.syeyoung.dungeonsguide.mod.dungeon.events.DungeonEventData;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 
 @Data
 @AllArgsConstructor
 public class DungeonPuzzleFailureEvent implements DungeonEventData {
     private String playerName;
-    private String message;
+    private transient Component message;
     @Override
     public String getEventName() {
         return "PUZZLE_FAILURE";
+    }
+
+    private static DynamicOps<JsonElement> ops() {
+        return Minecraft.getInstance().level == null ? JsonOps.INSTANCE
+                : Minecraft.getInstance().level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+    }
+
+    private void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+        out.writeUTF(ComponentSerialization.CODEC.encodeStart(ops(), message).getOrThrow().toString());
+    }
+
+    private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        message = ComponentSerialization.CODEC.parse(ops(), JsonParser.parseString(in.readUTF())).getOrThrow();
     }
 }

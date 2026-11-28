@@ -111,12 +111,11 @@ public class ChatProcessor {
             context.put("removed", processed);
             context.put("onceListenered", listened);
             try {
-                ChatProcessResult chatProcessResult = chatSubscribed.process(txt, context);
+                ChatProcessResult chatProcessResult = chatSubscribed.process(chatReceivedEvent.message, context);
                 if (chatProcessResult.isRemoveChat()) processed++;
                 if (chatProcessResult.isRemoveListener()) listened++;
 
-                // TODO: this used forge's Event.Result (DENY here, cancel at LAST) because of 1.8.9 limitations. decide later, chat processors can not remove messages until then
-                // if (chatProcessResult.isRemoveChat()) chatReceivedEvent.setResult(Event.Result.DENY);
+                if (chatProcessResult.isRemoveChat()) chatReceivedEvent.setRemoveRequested(true);
                 if (chatProcessResult.isRemoveListener()) it.remove();
             } catch (Exception e) {
                 FeatureCollectDiagnostics.queueSendLogAsync(e);
@@ -126,10 +125,9 @@ public class ChatProcessor {
     }
 
 
-    // TODO: see onMessage, the DENY -> cancel handshake is decided later
     @SubscribeEvent(priority = ListenerPriority.LAST)
     public void cancelMessage(ChatReceivedEvent chatReceivedEvent) {
-//        if (chatReceivedEvent.getResult() == Event.Result.DENY)
-//            chatReceivedEvent.setCanceled(true);
+        if (chatReceivedEvent.isRemoveRequested())
+            chatReceivedEvent.setCanceled(true);
     }
 }

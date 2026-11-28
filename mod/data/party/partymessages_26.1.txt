@@ -1,0 +1,1205 @@
+
+***************************
+
+> 
+
+$$LANGUAGE$$: ENGLISH
+
+
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"LeyahUwU ","extra":[{"text":"joined the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not allowed to disband this party.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"because ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"left","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party is now muted. ","color":"red"}
+> {"text":"Only Party Mods, Staff and the Leader will be able to chat.","color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"has disbanded the party!","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+> {"text":"You must be in a party to join the party channel!","color":"red"}
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"invited ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to the party! They have ","color":"yellow"},{"text":"60 ","color":"red"},{"text":"seconds to accept.","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"joined the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> "Sending /chat p Secretly"
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"enabled All Invite","color":"green"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"disabled All Invite","color":"red"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Couldn't find a player with that name!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You cannot invite that player since they're not online.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Leader","color":"yellow"}],"color":"aqua"}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"is now a Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_","extra":[{"text":" has demoted ","color":"yellow"},{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"to Party Member","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"by ","color":"yellow"},{"text":"NecronSlayer_","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was disbanded because all invites expired and the party was empty.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"has left the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party and were moved to the ALL channel.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","extra":[{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"NecronSlayer_ ","color":"gray","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"has invited you to join their party!\n","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"You have ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"60 ","color":"red","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"seconds to accept. ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"Click here to join!","color":"gold","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"-----------------------------------------------------","color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}],"color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have joined ","extra":[{"text":"NecronSlayer_'s ","color":"gray"},{"text":"party!","color":"yellow"}],"color":"yellow"}
+> {"text":"","color":"white"}
+> {"text":"You'll be partying with: ","extra":[{"text":"LeyahUwU","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not allowed to invite players.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"LeyahUwU ","extra":[{"text":"has been removed from the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have been kicked from the party by ","extra":[{"text":"NecronSlayer_ ","color":"gray"},{"text":"","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Party Members (2)","color":"gold"}
+> {"text":"","color":"white"}
+> {"text":"Party Leader: ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"●","color":"green"}],"color":"yellow"}
+> {"text":"Party Members: ","extra":[{"text":"NecronSlayer_","color":"gray"},{"text":" ● ","color":"green"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You left the party.","color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> 
+
+$$LANGUAGE$$:  GERMAN
+
+
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"because ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"left","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"has disbanded the party!","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not currently in a party.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party right now.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+> {"text":"Du musst in einer Party sein um den Party-Chat betreten zu können!","color":"red"}
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"invited ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to the party! They have ","color":"yellow"},{"text":"60 ","color":"red"},{"text":"seconds to accept.","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"joined the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> "Sending /chat p Secretly"
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"enabled All Invite","color":"green"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"disabled All Invite","color":"red"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Couldn't find a player with that name!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You cannot invite that player since they're not online.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Leader","color":"yellow"}],"color":"aqua"}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"is now a Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_","extra":[{"text":" has demoted ","color":"yellow"},{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"to Party Member","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"by ","color":"yellow"},{"text":"NecronSlayer_","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"has left the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was disbanded because all invites expired and the party was empty.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party and were moved to the ALL channel.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","extra":[{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"NecronSlayer_ ","color":"gray","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"has invited you to join their party!\n","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"You have ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"60 ","color":"red","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"seconds to accept. ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"Click here to join!","color":"gold","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"-----------------------------------------------------","color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}],"color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have joined ","extra":[{"text":"NecronSlayer_'s ","color":"gray"},{"text":"party!","color":"yellow"}],"color":"yellow"}
+> {"text":"","color":"white"}
+> {"text":"You'll be partying with: ","extra":[{"text":"LeyahUwU","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not allowed to invite players.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"LeyahUwU ","extra":[{"text":"has been removed from the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have been kicked from the party by ","extra":[{"text":"NecronSlayer_ ","color":"gray"},{"text":"","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Party Members (2)","color":"gold"}
+> {"text":"","color":"white"}
+> {"text":"Party Leader: ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"●","color":"green"}],"color":"yellow"}
+> {"text":"Party Members: ","extra":[{"text":"NecronSlayer_","color":"gray"},{"text":" ● ","color":"green"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You left the party.","color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> 
+
+$$LANGUAGE$$:  FRENCH
+
+
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"because ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"left","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"has disbanded the party!","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not currently in a party.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party right now.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+> {"text":"Vous devez être dans une party pour rejoindre le canal de party!","color":"red"}
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"invited ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to the party! They have ","color":"yellow"},{"text":"60 ","color":"red"},{"text":"seconds to accept.","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"joined the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> "Sending /chat p Secretly"
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"enabled All Invite","color":"green"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"disabled All Invite","color":"red"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Couldn't find a player with that name!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You cannot invite that player since they're not online.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Leader","color":"yellow"}],"color":"aqua"}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"is now a Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_","extra":[{"text":" has demoted ","color":"yellow"},{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"to Party Member","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"by ","color":"yellow"},{"text":"NecronSlayer_","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"has left the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was disbanded because all invites expired and the party was empty.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party and were moved to the ALL channel.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","extra":[{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"NecronSlayer_ ","color":"gray","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"has invited you to join their party!\n","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"You have ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"60 ","color":"red","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"seconds to accept. ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"Click here to join!","color":"gold","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"-----------------------------------------------------","color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}],"color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have joined ","extra":[{"text":"NecronSlayer_'s ","color":"gray"},{"text":"party!","color":"yellow"}],"color":"yellow"}
+> {"text":"","color":"white"}
+> {"text":"You'll be partying with: ","extra":[{"text":"LeyahUwU","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not allowed to invite players.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"LeyahUwU ","extra":[{"text":"has been removed from the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have been kicked from the party by ","extra":[{"text":"NecronSlayer_ ","color":"gray"},{"text":"","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Party Members (2)","color":"gold"}
+> {"text":"","color":"white"}
+> {"text":"Party Leader: ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"●","color":"green"}],"color":"yellow"}
+> {"text":"Party Members: ","extra":[{"text":"NecronSlayer_","color":"gray"},{"text":" ● ","color":"green"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You left the party.","color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> 
+
+$$LANGUAGE$$:  DUTCH
+
+
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"because ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"left","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"has disbanded the party!","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not currently in a party.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party right now.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+> {"text":"Je moet in een party zitten om het partykanaal te kunnen betreden!","color":"red"}
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"invited ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to the party! They have ","color":"yellow"},{"text":"60 ","color":"red"},{"text":"seconds to accept.","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"joined the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> "Sending /chat p Secretly"
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"enabled All Invite","color":"green"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"disabled All Invite","color":"red"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Couldn't find a player with that name!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You cannot invite that player since they're not online.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Leader","color":"yellow"}],"color":"aqua"}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"is now a Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_","extra":[{"text":" has demoted ","color":"yellow"},{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"to Party Member","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"by ","color":"yellow"},{"text":"NecronSlayer_","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"has left the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was disbanded because all invites expired and the party was empty.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party and were moved to the ALL channel.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","extra":[{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"NecronSlayer_ ","color":"gray","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"has invited you to join their party!\n","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"You have ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"60 ","color":"red","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"seconds to accept. ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"Click here to join!","color":"gold","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"-----------------------------------------------------","color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}],"color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have joined ","extra":[{"text":"NecronSlayer_'s ","color":"gray"},{"text":"party!","color":"yellow"}],"color":"yellow"}
+> {"text":"","color":"white"}
+> {"text":"You'll be partying with: ","extra":[{"text":"LeyahUwU","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not allowed to invite players.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"LeyahUwU ","extra":[{"text":"has been removed from the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have been kicked from the party by ","extra":[{"text":"NecronSlayer_ ","color":"gray"},{"text":"","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Party Members (2)","color":"gold"}
+> {"text":"","color":"white"}
+> {"text":"Party Leader: ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"●","color":"green"}],"color":"yellow"}
+> {"text":"Party Members: ","extra":[{"text":"NecronSlayer_","color":"gray"},{"text":" ● ","color":"green"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You left the party.","color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> 
+
+$$LANGUAGE$$:  SPANISH
+
+
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"because ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"left","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"has disbanded the party!","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not currently in a party.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party right now.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+> {"text":"¡Debes estar en una party para usar el canal de party!","color":"red"}
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"invited ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to the party! They have ","color":"yellow"},{"text":"60 ","color":"red"},{"text":"seconds to accept.","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"joined the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> "Sending /chat p Secretly"
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"enabled All Invite","color":"green"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"disabled All Invite","color":"red"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Couldn't find a player with that name!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You cannot invite that player since they're not online.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Leader","color":"yellow"}],"color":"aqua"}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"is now a Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_","extra":[{"text":" has demoted ","color":"yellow"},{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"to Party Member","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"by ","color":"yellow"},{"text":"NecronSlayer_","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was disbanded because all invites expired and the party was empty.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"has left the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party and were moved to the ALL channel.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","extra":[{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"NecronSlayer_ ","color":"gray","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"has invited you to join their party!\n","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"You have ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"60 ","color":"red","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"seconds to accept. ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"Click here to join!","color":"gold","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"-----------------------------------------------------","color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}],"color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have joined ","extra":[{"text":"NecronSlayer_'s ","color":"gray"},{"text":"party!","color":"yellow"}],"color":"yellow"}
+> {"text":"","color":"white"}
+> {"text":"You'll be partying with: ","extra":[{"text":"LeyahUwU","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not allowed to invite players.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"LeyahUwU ","extra":[{"text":"has been removed from the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have been kicked from the party by ","extra":[{"text":"NecronSlayer_ ","color":"gray"},{"text":"","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Party Members (2)","color":"gold"}
+> {"text":"","color":"white"}
+> {"text":"Party Leader: ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"●","color":"green"}],"color":"yellow"}
+> {"text":"Party Members: ","extra":[{"text":"NecronSlayer_","color":"gray"},{"text":" ● ","color":"green"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You left the party.","color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> 
+
+$$LANGUAGE$$:  ITALIAN
+
+
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"because ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"left","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"has disbanded the party!","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not currently in a party.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party right now.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+> {"text":"Devi essere in un party per entrare nel canale party!","color":"red"}
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"invited ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to the party! They have ","color":"yellow"},{"text":"60 ","color":"red"},{"text":"seconds to accept.","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"joined the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> "Sending /chat p Secretly"
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"enabled All Invite","color":"green"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"disabled All Invite","color":"red"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Couldn't find a player with that name!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You cannot invite that player since they're not online.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Leader","color":"yellow"}],"color":"aqua"}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"is now a Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_","extra":[{"text":" has demoted ","color":"yellow"},{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"to Party Member","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"by ","color":"yellow"},{"text":"NecronSlayer_","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"has left the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was disbanded because all invites expired and the party was empty.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party and were moved to the ALL channel.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","extra":[{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"NecronSlayer_ ","color":"gray","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"has invited you to join their party!\n","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"You have ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"60 ","color":"red","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"seconds to accept. ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"Click here to join!","color":"gold","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"-----------------------------------------------------","color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}],"color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have joined ","extra":[{"text":"NecronSlayer_'s ","color":"gray"},{"text":"party!","color":"yellow"}],"color":"yellow"}
+> {"text":"","color":"white"}
+> {"text":"You'll be partying with: ","extra":[{"text":"LeyahUwU","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not allowed to invite players.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"LeyahUwU ","extra":[{"text":"has been removed from the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have been kicked from the party by ","extra":[{"text":"NecronSlayer_ ","color":"gray"},{"text":"","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Party Members (2)","color":"gold"}
+> {"text":"","color":"white"}
+> {"text":"Party Leader: ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"●","color":"green"}],"color":"yellow"}
+> {"text":"Party Members: ","extra":[{"text":"NecronSlayer_","color":"gray"},{"text":" ● ","color":"green"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You left the party.","color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> 
+
+$$LANGUAGE$$:  CHINESE_SIMPLIFIED
+
+
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"because ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"left","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"has disbanded the party!","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not currently in a party.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party right now.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+> {"text":"你必须加入一个组队才能使用组队频道！","color":"red"}
+> {"text":"-----------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"invited ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to the party! They have ","color":"yellow"},{"text":"60 ","color":"red"},{"text":"seconds to accept.","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"joined the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> "Sending /chat p Secretly"
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"enabled All Invite","color":"green"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"disabled All Invite","color":"red"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Couldn't find a player with that name!","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You cannot invite that player since they're not online.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung","color":"aqua"},{"text":" has promoted ","color":"yellow"},{"text":"NecronSlayer_ ","color":"gray"},{"text":"to Party Leader","color":"yellow"}],"color":"aqua"}
+> {"text":"[MVP","extra":[{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"is now a Party Moderator","color":"yellow"}],"color":"aqua"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_","extra":[{"text":" has demoted ","color":"yellow"},{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"to Party Member","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was transferred to ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"by ","color":"yellow"},{"text":"NecronSlayer_","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"NecronSlayer_ ","extra":[{"text":"has left the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"The party was disbanded because all invites expired and the party was empty.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not in a party and were moved to the ALL channel.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","extra":[{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"NecronSlayer_ ","color":"gray","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"has invited you to join their party!\n","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"You have ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"60 ","color":"red","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"seconds to accept. ","color":"yellow","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"Click here to join!","color":"gold","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"click_event":{"command":"/party accept NecronSlayer_","action":"run_command"},"hover_event":{"value":{"text":"Click to run\n/party accept NecronSlayer_","strikethrough":false},"action":"show_text"}},{"text":"\n","bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false},{"text":"-----------------------------------------------------","color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}],"color":"blue","bold":false,"italic":false,"underlined":false,"strikethrough":true,"obfuscated":false}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have joined ","extra":[{"text":"NecronSlayer_'s ","color":"gray"},{"text":"party!","color":"yellow"}],"color":"yellow"}
+> {"text":"","color":"white"}
+> {"text":"You'll be partying with: ","extra":[{"text":"LeyahUwU","color":"gray"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You are not allowed to invite players.","color":"red"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"LeyahUwU ","extra":[{"text":"has been removed from the party.","color":"yellow"}],"color":"gray"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You have been kicked from the party by ","extra":[{"text":"NecronSlayer_ ","color":"gray"},{"text":"","color":"yellow"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"Party Members (2)","color":"gold"}
+> {"text":"","color":"white"}
+> {"text":"Party Leader: ","extra":[{"text":"[MVP","color":"aqua"},{"text":"+","color":"green"},{"text":"] syeyoung ","color":"aqua"},{"text":"●","color":"green"}],"color":"yellow"}
+> {"text":"Party Members: ","extra":[{"text":"NecronSlayer_","color":"gray"},{"text":" ● ","color":"green"}],"color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+
+***************************
+
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}
+> {"text":"You left the party.","color":"yellow"}
+> {"text":"-----------------------------------------------------","color":"blue","strikethrough":true}

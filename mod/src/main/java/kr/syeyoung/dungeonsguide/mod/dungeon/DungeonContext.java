@@ -40,6 +40,7 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.MapUpdateEvent;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.utils.MapUtils;
 import kr.syeyoung.dungeonsguide.mod.utils.TabListUtil;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.Getter;
 import lombok.Setter;
@@ -235,13 +236,17 @@ public class DungeonContext {
     @Getter
     private boolean defeated = false;
 
+    private static final ComponentMatcher PUZZLE_FAIL_START = ComponentMatcher.compile("^§[cl]PUZZLE FAIL! ");
+    private static final ComponentMatcher PUZZLE_FAIL_END = ComponentMatcher.compile("§4Y§ci§6k§ee§as§2!$");
+    private static final ComponentMatcher EXTRA_STATS = ComponentMatcher.compile("§6> §[el]EXTRA STATS §6<");
+    private static final ComponentMatcher DEFEATED = ComponentMatcher.compile("§c☠ §eDefeated ");
+
     public void onChat(ChatReceivedEvent event) {
         Component component = event.message;
-        String formatted = TextUtils.getFormattedText(component);
-        if (formatted.contains("$DG-Comm")) {
+        String visible = TextUtils.getVisibleText(component);
+        if (visible.contains("$DG-Comm")) {
             event.setCanceled(true);
-            String data = TextUtils.getFormattedText(component).substring(TextUtils.getFormattedText(component).indexOf("$DG-Comm"));
-            String actual = TextUtils.stripColor(data);
+            String actual = visible.substring(visible.indexOf("$DG-Comm"));
             String coords = actual.split(" ")[1];
             String secrets = actual.split(" ")[2];
             int x = Integer.parseInt(coords.split("/")[0]);
@@ -253,14 +258,14 @@ public class DungeonContext {
             if (dr != null) {
                 dr.setTotalSecrets(secrets2);
             }
-        } else if (formatted.contains("$DG-Mimic")) {
+        } else if (visible.contains("$DG-Mimic")) {
             setGotMimic(true);
-        } else if (formatted.startsWith("§r§c§lPUZZLE FAIL! ") && formatted.endsWith(" §r§4Y§r§ci§r§6k§r§ee§r§as§r§2!§r")) {
-            recorder.createEvent(new DungeonPuzzleFailureEvent(TextUtils.stripColor(formatted.split(" ")[2]), formatted));
-        } else if (formatted.contains("§6> §e§lEXTRA STATS §6<")) {
+        } else if (PUZZLE_FAIL_START.matches(component) && PUZZLE_FAIL_END.matches(component)) {
+            recorder.createEvent(new DungeonPuzzleFailureEvent(visible.split(" ")[2], component));
+        } else if (EXTRA_STATS.matches(component)) {
             recorder.createEvent(new DungeonNodataEvent("DUNGEON_END"));
             ended = true;
-        } else if (formatted.contains("§r§c☠ §r§eDefeated ")) {
+        } else if (DEFEATED.matches(component)) {
             defeated = true;
         }
     }

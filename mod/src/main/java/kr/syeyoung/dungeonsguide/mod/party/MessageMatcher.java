@@ -18,55 +18,42 @@
 
 package kr.syeyoung.dungeonsguide.mod.party;
 
-import lombok.AllArgsConstructor;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatch;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class MessageMatcher {
-    List<String> simpleEquals = new ArrayList<>();
-    List<PatternData> regexPatterns = new ArrayList<>();
+    private static final String[] GROUPS = {"p0", "p1", "p2"};
 
-    @AllArgsConstructor
-    public static class PatternData {
-        Pattern pattern;
-        int flags;
-    }
+    private final List<ComponentMatcher> matchers = new ArrayList<>();
+    private final List<boolean[]> hasGroup = new ArrayList<>();
 
     public MessageMatcher(List<String> patterns) {
         for (String pattern : patterns) {
-            if (pattern.startsWith("=")) simpleEquals.add(pattern.substring(1));
-            else regexPatterns.add(new PatternData(Pattern.compile(pattern.substring(1), Pattern.DOTALL | Pattern.MULTILINE),
-                    (pattern.contains("<p0>") ? 1 : 0) |
-                            (pattern.contains("<p1>") ? 2 : 0) |
-                            (pattern.contains("<p2>") ? 4 : 0)
-            ));
+            matchers.add(ComponentMatcher.compile(pattern));
+            boolean[] groups = new boolean[GROUPS.length];
+            for (int g = 0; g < GROUPS.length; g++) groups[g] = pattern.contains("(?<" + GROUPS[g] + ">");
+            hasGroup.add(groups);
         }
     }
 
-    public boolean match(String str, Map<String, String> matchGroups) {
+    public boolean match(Component message, Map<String, String> matchGroups) {
         if (matchGroups != null)
             matchGroups.clear();
-        for (String simpleEqual : simpleEquals) {
-            if (simpleEqual.equals(str)) return true;
-        }
-
-        for (PatternData regexPattern : regexPatterns) {
-            Matcher m = regexPattern.pattern.matcher(str);
-            if (m.matches()) {
-                if (matchGroups != null) {
-                    if ((regexPattern.flags & 4) > 0)
-                        matchGroups.put("2", m.group("p2"));
-                    if ((regexPattern.flags & 2) > 0)
-                        matchGroups.put("1", m.group("p1"));
-                    if ((regexPattern.flags & 1) > 0)
-                        matchGroups.put("0", m.group("p0"));
+        for (int i = 0; i < matchers.size(); i++) {
+            ComponentMatch match = matchers.get(i).match(message);
+            if (match == null) continue;
+            if (matchGroups != null) {
+                boolean[] groups = hasGroup.get(i);
+                for (int g = 0; g < GROUPS.length; g++) {
+                    if (groups[g]) matchGroups.put(String.valueOf(g), match.group(GROUPS[g]));
                 }
-                return true;
             }
+            return true;
         }
         return false;
     }

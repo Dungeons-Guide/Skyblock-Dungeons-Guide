@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.commands;
 
+import com.google.gson.JsonElement;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.ItemLore;
@@ -1652,6 +1654,10 @@ public class CommandDgDebug {
         }
     }
 
+    private static final ComponentMatcher GREEN = ComponentMatcher.compile("^§a");
+    private static final ComponentMatcher GOLD = ComponentMatcher.compile("^§6");
+    private static final ComponentMatcher SEPARATOR_THEN_BLUE = ComponentMatcher.compile("^§[9m]-----------------------------------------------------§9\n");
+
     @DGCommand("dgdebug partycollection {otherPlayerName} {fragbot} {offline}")
     public void partyCollectionCommand(String otherPlayerName, String fragbot, String offline) {
 
@@ -1660,16 +1666,17 @@ public class CommandDgDebug {
         String thirdPlayer = fragbot;
         String offlinePlayer = offline;
             StringBuilder sb = new StringBuilder();
+            DynamicOps<JsonElement> ops = Minecraft.getInstance().level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
             Consumer writer = (obj) -> {
                 sb.append("\n***************************\n");
                 if (obj instanceof List) {
                     for (Object obj2: (List) obj) {
                         sb.append("\n> ");
-                        sb.append(obj2);
+                        sb.append(obj2 instanceof Component component ? ComponentSerialization.CODEC.encodeStart(ops, component).getOrThrow() : obj2);
                     }
                 } else {
                     sb.append("\n> ");
-                    sb.append(obj);
+                    sb.append(obj instanceof Component component ? ComponentSerialization.CODEC.encodeStart(ops, component).getOrThrow() : obj);
                 }
                 sb.append("\n");
             };
@@ -1680,8 +1687,8 @@ public class CommandDgDebug {
                     String langs = "ENGLISH, GERMAN, FRENCH, DUTCH, SPANISH, ITALIAN, CHINESE_SIMPLIFIED, CHINESE_TRADITIONAL, PORTUGUESE_BR, RUSSIAN, KOREAN, POLISH, JAPANESE, PIRATE, NORWEGIAN, PORTUGUESE_PT, SWEDISH, TURKISH, DANISH, CZECH, FINNISH, GREEK, UKRAINIAN, ROMANIAN, HUNGARIAN";
                     for (String s : langs.split(",")) {
                         say("/lang "+s.trim());
-                        waitForSingleMessageMatching(a -> a.startsWith("§r§a"), (a) -> {});
-                        justWait(500);
+                        waitForSingleMessageMatching(GREEN::matches, (a) -> {});
+                        justWait(2000);
                         justRun(() -> writer.accept("\n\n$$LANGUAGE$$: "+s+"\n\n"));
                         rejoinHypickle();
 
@@ -1689,7 +1696,7 @@ public class CommandDgDebug {
                         say("/chat a");
 
                         otherSay("/p "+sourcePlayer);
-                        waitForSingleMessageMatching(a -> a.startsWith("§9§m-----------------------------------------------------§r§9"), (a) -> {});
+                        waitForSingleMessageMatching(SEPARATOR_THEN_BLUE::matches, (a) -> {});
                         say("/p accept "+targetPlayer);
                         waitForPartyMessage((a) -> {});
 
@@ -1733,7 +1740,7 @@ public class CommandDgDebug {
 
                         say("/chat p");
                         // §aYou are now in the §r§6PARTY§r§a channel§r
-                        waitForSingleMessageMatching((a) -> a.startsWith("§a") || a.startsWith("§6"), writer);
+                        waitForSingleMessageMatching((a) -> GREEN.matches(a) || GOLD.matches(a), writer);
 
 
                         say("/p settings allinvite");
@@ -1780,7 +1787,7 @@ public class CommandDgDebug {
                         otherSay("/p "+sourcePlayer);
                         // §r§b[MVP§r§0+§r§b] Azael_Nya §r§ehas invited you to join their party!
                         // §r§eYou have §r§c60 §r§eseconds to accept. §r§6Click here to join!§r§9
-                        waitForSingleMessageMatching(a -> a.startsWith("§9§m-----------------------------------------------------§r§9"), writer);
+                        waitForSingleMessageMatching(SEPARATOR_THEN_BLUE::matches, writer);
 
                         justWait(1000);
 

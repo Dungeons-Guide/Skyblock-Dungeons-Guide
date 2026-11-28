@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenOpenEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ComponentHoverEvent;
@@ -55,6 +56,8 @@ import java.util.UUID;
 // TODO: do not limit element positioning
 // maybe a cool editor?
 public class FeatureViewPlayerStatsOnJoin extends SimpleFeature {
+    private static final ComponentMatcher DUNGEON_GROUP_JOIN = ComponentMatcher.compile("§ejoined the dungeon group! \\(§b");
+
 
     static Minecraft mc = Minecraft.getInstance();
 
@@ -72,8 +75,8 @@ public class FeatureViewPlayerStatsOnJoin extends SimpleFeature {
 
 
         ChatProcessor.INSTANCE.subscribe(((txt, messageContext) -> {
-            if (isEnabled() && txt.contains("§r§ejoined the dungeon group! (§r§b")) {
-                String username = TextUtils.stripColor(txt).split(" ")[3];
+            if (isEnabled() && DUNGEON_GROUP_JOIN.matches(txt)) {
+                String username = TextUtils.getVisibleText(txt).split(" ")[3];
                 if (username.equalsIgnoreCase(mc.getUser().getName())) {
                     PartyManager.INSTANCE.requestPartyList(context -> {
                         if (context == null) {

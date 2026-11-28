@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.customgui;
 
+import net.minecraft.network.chat.Component;
 import java.util.stream.Collectors;
 import net.minecraft.world.item.TooltipFlag;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
@@ -158,7 +159,7 @@ public class WidgetPartyFinder extends AnnotatedImportOnlyWidget {
         ChatProcessor.INSTANCE.subscribe(new ChatSubscriber() {
             int cnt = 0;
             @Override
-            public ChatProcessResult process(String txt, Map<String, Object> context) {
+            public ChatProcessResult process(Component txt, Map<String, Object> context) {
                 cnt++;
                 if ("notinparty".equals(context.get("type"))) {
                     setDelistable(false);
