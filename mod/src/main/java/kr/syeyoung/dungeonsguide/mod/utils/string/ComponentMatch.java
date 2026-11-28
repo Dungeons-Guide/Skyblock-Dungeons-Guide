@@ -18,22 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.utils.string;
 
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
-
-public class EndsWithComponentMatcher extends AbstractComponentMatcher {
-    EndsWithComponentMatcher(int[] codePoints, Spec[] specs) {
-        super(codePoints, specs);
-    }
-
-    @Override
-    public boolean matches(Component component) {
-        return codePoints.length == 0 || walkBackward(component) == MATCHED;
-    }
-
-    @Override
-    protected int step(int state, int cp, int rgb, int flags, FontDescription font, Integer shadow) {
-        if (!accepts(codePoints.length - 1 - state, cp, rgb, flags, font, shadow)) return FAILED;
-        return state + 1 == codePoints.length ? MATCHED : state + 1;
-    }
+public interface ComponentMatch {
+    // visible text of the named group, null if the group did not take part in the match
+    String group(String name);
 }

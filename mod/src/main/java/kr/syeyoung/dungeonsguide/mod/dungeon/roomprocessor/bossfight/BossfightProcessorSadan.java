@@ -132,7 +132,7 @@ public class BossfightProcessorSadan extends GeneralBossfightProcessor {
     private ArmorStand boulderGiant;
     private static final ComponentMatcher SADAN_STAND = ComponentMatcher.compile("§5\uE073 §cSadan");
     private static final ComponentMatcher JOLLY_PINK_GIANT = ComponentMatcher.compile("§[dl]Jolly Pink Giant");
-    private static final ComponentMatcher LASR = ComponentMatcher.compile("§[4l]L.A.S.R.");
+    private static final ComponentMatcher LASR = ComponentMatcher.compile("§[4l]L\\.A\\.S\\.R\\.");
     private static final ComponentMatcher DIAMOND_GIANT = ComponentMatcher.compile("§[3l]The Diamond Giant");
     private static final ComponentMatcher BIGFOOT = ComponentMatcher.compile("§[cl]Bigfoot");
 

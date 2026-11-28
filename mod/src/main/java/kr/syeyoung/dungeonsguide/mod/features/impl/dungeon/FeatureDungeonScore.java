@@ -171,7 +171,7 @@ public class FeatureDungeonScore extends TextHUDFeature {
     }
 
     private static final ComponentMatcher COMPLETED_ROOMS = ComponentMatcher.compile("^ Completed Rooms: §d");
-    private static final ComponentMatcher UNDISCOVERED_PUZZLE = ComponentMatcher.compile("^ ???: §7[§[6l]✦§7]");
+    private static final ComponentMatcher UNDISCOVERED_PUZZLE = ComponentMatcher.compile("^ \\?\\?\\?: §7[§[6l]✦§7]");
 
     public int getCompleteRooms() {
         for (TabListEntry tabListEntry : TabList.INSTANCE.getTabListEntries()) {

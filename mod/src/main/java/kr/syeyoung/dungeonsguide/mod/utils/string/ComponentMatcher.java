@@ -20,15 +20,14 @@ package kr.syeyoung.dungeonsguide.mod.utils.string;
 
 import net.minecraft.network.chat.Component;
 
-// not thread-safe: implementations reuse their walk stack
+// a matcher instance is not thread-safe (it keeps the last match's group positions); the flattened component is cached per thread
 public interface ComponentMatcher {
     boolean matches(Component component);
 
+    // null when it does not match; the result is reused by the next call
+    ComponentMatch match(Component component);
+
     static ComponentMatcher compile(String pattern) {
-        AbstractComponentMatcher.ParsedPattern parsed = AbstractComponentMatcher.parse(pattern);
-        if (parsed.anchoredStart() && parsed.anchoredEnd()) return new EqualsComponentMatcher(parsed.codePoints(), parsed.specs());
-        if (parsed.anchoredStart()) return new StartsWithComponentMatcher(parsed.codePoints(), parsed.specs());
-        if (parsed.anchoredEnd()) return new EndsWithComponentMatcher(parsed.codePoints(), parsed.specs());
-        return new ContainsComponentMatcher(parsed.codePoints(), parsed.specs());
+        return new SegmentComponentMatcher(pattern);
     }
 }
