@@ -326,7 +326,7 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
     @Override
     public void chatReceived(Component chat) {
         if (!FeatureRegistry.SOLVER_BOX.isEnabled()) return;
-        if (TextUtils.getFormattedText(chat).toLowerCase().contains("recalc")) {
+        if (TextUtils.getVisibleText(chat).toLowerCase().contains("recalc")) {
             if (calcDone) {
                 calcReq = true;
                 Minecraft.getInstance().gui.getChat().addClientSystemMessage(Component.literal("§eDungeons Guide :::: Recalculating Route..."));

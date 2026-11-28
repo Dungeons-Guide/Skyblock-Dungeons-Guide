@@ -144,9 +144,13 @@ public class GeneralRoomProcessor implements RoomProcessor {
 //        }
     }
 
+    private static final ComponentMatcher SEARCHED_CHEST = ComponentMatcher.compile("^§cThis chest has already been searched!$");
+    private static final ComponentMatcher REDSTONE_KEY = ComponentMatcher.compile("^§aYou found a Secret Redstone Key!$");
+    private static final ComponentMatcher WIZARD_DONE = ComponentMatcher.compile("^§e[NPC] Wizard§f: Oh my lovely crystal ball, mi so happy$");
+
     @Override
     public void chatReceived(Component chat) {
-        if (lastChest != null && TextUtils.getFormattedText(chat).equals("§r§cThis chest has already been searched!§r")) {
+        if (lastChest != null && SEARCHED_CHEST.matches(chat)) {
             for (DungeonMechanicState mechanic : getDungeonRoom().getMechanics().values()) {
                 if (mechanic instanceof DungeonSecretChestState) {
                     DungeonSecretChestState chest = (DungeonSecretChestState) mechanic;
@@ -164,14 +168,14 @@ public class GeneralRoomProcessor implements RoomProcessor {
             }
             lastChest = null;
         }
-        if (TextUtils.getFormattedText(chat).equals("§r§aYou found a Secret Redstone Key!§r")) {
+        if (REDSTONE_KEY.matches(chat)) {   
             for (DungeonMechanicState value : getDungeonRoom().getMechanics().values()) {
                 if (value instanceof DungeonRedstoneKeyState) {
                     ((DungeonRedstoneKeyState) value).setDidClickOnRedstoneKey(true);
                 }
             }
         }
-        if (TextUtils.getFormattedText(chat).equals("§e[NPC] Wizard§f: §rOh my lovely crystal ball, mi so happy§r")) {
+        if (WIZARD_DONE.matches(chat)) {
             for (DungeonMechanicState value : getDungeonRoom().getMechanics().values()) {
                 if (value instanceof DungeonWizardState) {
                     ((DungeonWizardState) value).setDidCompleteQuest(true);
@@ -186,9 +190,9 @@ public class GeneralRoomProcessor implements RoomProcessor {
     public void actionbarReceived(Component chat) {
         if (!SkyblockStatus.isOnDungeon()) return;
         if (dungeonRoom.getTotalSecrets() == -1) {
-            ChatTransmitter.sendDebugChat(Component.literal(TextUtils.getFormattedText(chat).replace('§', '&') + " - received"));
+            ChatTransmitter.sendDebugChat(Component.empty().append(chat.copy()).append(" - received"));
         }
-        if (!TextUtils.getFormattedText(chat).contains("/")) return;
+        if (!TextUtils.getVisibleText(chat).contains("/")) return;
         // TODO: 1.8.9's getPosition() floored (x, y + 0.5, z), (x + 0.5, y + 0.5, z + 0.5) for the local player; blockPosition() floors (x, y, z)
         BlockPos pos = Minecraft.getInstance().player.blockPosition();
 
@@ -202,18 +206,12 @@ public class GeneralRoomProcessor implements RoomProcessor {
         }
         BlockPos pos2 = dungeonRoom.getRoomBounds().getMin().offset(5, 0, 5);
 
-        String text = TextUtils.getFormattedText(chat);
-        int secretsIndex = text.indexOf("Secrets");
+        String text = TextUtils.getVisibleText(chat);
+        int secretsIndex = text.indexOf(" Secrets");
         int secrets = 0;
         if (secretsIndex != -1) {
-            int theIndex = 0;
-            for (int i = secretsIndex; i >= 0; i--) {
-                if (text.startsWith("§7", i)) {
-                    theIndex = i;
-                }
-            }
-            String it = text.substring(theIndex + 2, secretsIndex - 1);
-     
+            String before = text.substring(0, secretsIndex).trim();
+            String it = before.substring(before.lastIndexOf(' ') + 1);
             secrets = Integer.parseInt(it.split("/")[1]);
         }
 

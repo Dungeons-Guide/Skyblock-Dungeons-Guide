@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
@@ -38,8 +39,6 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class RoomProcessorTrivia extends GeneralRoomProcessor {
 
@@ -48,7 +47,7 @@ public class RoomProcessorTrivia extends GeneralRoomProcessor {
     }
 
 
-    private final List<String> questionDialog = new ArrayList<String>();
+    private final List<Component> questionDialog = new ArrayList<>();
     private boolean questionDialogStart = false;
 
     private boolean parseDialog = false;
@@ -61,22 +60,25 @@ public class RoomProcessorTrivia extends GeneralRoomProcessor {
             parseDialog = false;
             parseDialog();
         }
-        if (TextUtils.getFormattedText(chat).contains("§r§6§lQuestion ")) {
+        if (QUESTION_START.matches(chat)) {
             questionDialogStart = true;
             questionDialog.clear();
         }
-        if (questionDialogStart && (TextUtils.getFormattedText(chat).startsWith("§r§f   ") || TextUtils.getFormattedText(chat).trim().startsWith("§r§6 "))) {
-            questionDialog.add(TextUtils.getFormattedText(chat));
+        if (questionDialogStart && DIALOG_LINE.matches(chat)) {
+            questionDialog.add(chat);
         }
 
-        if (TextUtils.getFormattedText(chat).contains("§r§6 ⓒ")) {
+        if (QUESTION_END.matches(chat)) {
             questionDialogStart = false;
             parseDialog = true;
         }
     }
-    public static final Pattern anwerPattern = Pattern.compile("§r§6 . §a(.+)§r");
+    private static final ComponentMatcher QUESTION_START = ComponentMatcher.compile("§[6l]Question ");
+    private static final ComponentMatcher DIALOG_LINE = ComponentMatcher.compile("^   ");
+    private static final ComponentMatcher QUESTION_END = ComponentMatcher.compile("§6 ⓒ");
+
     private void parseDialog() {
-        String question = TextUtils.stripColor(questionDialog.get(1)).trim();
+        String question = TextUtils.getVisibleText(questionDialog.get(1)).trim();
         String answerA = getAnswer(questionDialog.get(2));
         String answerB = getAnswer(questionDialog.get(3));
         String answerC = getAnswer(questionDialog.get(4));
@@ -86,10 +88,10 @@ public class RoomProcessorTrivia extends GeneralRoomProcessor {
     String correctAnswer;
 
 
-    private String getAnswer(String answerString) {
-        Matcher matcher = anwerPattern.matcher(answerString.trim());
-        if (!matcher.matches()) return "";
-        return matcher.group(1);
+    private String getAnswer(Component answerLine) {
+        String visible = TextUtils.getVisibleText(answerLine).trim();
+        int space = visible.indexOf(' ');
+        return space == -1 ? "" : visible.substring(space + 1);
     }
     private void match(String question, String a, String b, String c) {
         StaticResourceCache.INSTANCE.getResource(StaticResourceCache.TRIVIA_ANSWERS).thenAccept(value -> {

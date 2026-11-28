@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
@@ -74,6 +75,11 @@ public class RoomProcessorButtonSolver extends GeneralRoomProcessor {
         }
     }
 
+    private static final ComponentMatcher BUTTON_NOTHING = ComponentMatcher.compile("^§cThis button doesn't seem to do anything\\.\\.\\.$");
+    private static final ComponentMatcher BUTTON_CONNECTED = ComponentMatcher.compile("^§aThis button seems connected to something$");
+    private static final ComponentMatcher BUTTON_DOOR = ComponentMatcher.compile("^§[el]Click! §aYou Hear the sound of a door opening$");
+    private static final ComponentMatcher BUTTON_RESET = ComponentMatcher.compile("^§aWrong button, looks like the system reset!$");
+
     @Override
     public void chatReceived(Component chat) {
         super.chatReceived(chat);
@@ -82,20 +88,19 @@ public class RoomProcessorButtonSolver extends GeneralRoomProcessor {
         if (clickedButton == -1) return;
         if (clicked + 500 < System.currentTimeMillis()) return;
 
-        String msg = TextUtils.getFormattedText(chat);
-        if (msg.equals("§r§cThis button doesn't seem to do anything...§r")) {
+        if (BUTTON_NOTHING.matches(chat)) {
             result[clickedButton] = -1;
             clickedButton = -1;
-        } else if (msg.equals("§r§aThis button seems connected to something§r")) {
+        } else if (BUTTON_CONNECTED.matches(chat)) {
             Arrays.fill(result, -1);
             if (clickedButton % 4 != 0) result[clickedButton - 1] = 1;
             if (clickedButton % 4 != 3) result[clickedButton + 1] = 1;
             clickedButton = -1;
-        } else if (msg.equals("§r§aClick! you Hear the sound of a door opening§r")) {
+        } else if (BUTTON_DOOR.matches(chat)) {
             Arrays.fill(result, -1);
             result[clickedButton] = 2;
             clickedButton = -1;
-        } else if (msg.equals("§r§aWrong button, looks like the system reset!§r")) {
+        } else if (BUTTON_RESET.matches(chat)) {
             Arrays.fill(result, 0);
             clickedButton = -1;
         }
