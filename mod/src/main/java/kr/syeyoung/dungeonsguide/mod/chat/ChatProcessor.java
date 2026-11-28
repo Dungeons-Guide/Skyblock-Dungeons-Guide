@@ -18,10 +18,13 @@
 
 package kr.syeyoung.dungeonsguide.mod.chat;
 
+import com.google.gson.JsonElement;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
+import net.minecraft.network.chat.ComponentSerialization;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ClientTickEvent;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Tuple;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
@@ -30,27 +33,58 @@ import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.apache.logging.log4j.simple.SimpleLogger;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.appender.RollingRandomAccessFileAppender;
+import org.apache.logging.log4j.core.appender.rolling.CompositeTriggeringPolicy;
+import org.apache.logging.log4j.core.appender.rolling.DefaultRolloverStrategy;
+import org.apache.logging.log4j.core.appender.rolling.OnStartupTriggeringPolicy;
+import org.apache.logging.log4j.core.appender.rolling.TimeBasedTriggeringPolicy;
+import org.apache.logging.log4j.core.config.AppenderRef;
+import org.apache.logging.log4j.core.config.Configuration;
+import org.apache.logging.log4j.core.config.LoggerConfig;
+import org.apache.logging.log4j.core.layout.PatternLayout;
 
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.network.chat.Component;
 
 public class ChatProcessor {
     public static final ChatProcessor INSTANCE = new ChatProcessor();
 
     private static final Logger logger = LogManager.getLogger("DG-ChatProcessor");
+    private static final Logger chatLogger = LogManager.getLogger("DG-Chat");
     private ChatProcessor() {
-        Logger l = LogManager.getLogger(ChatComponent.class);
-        if (l instanceof SimpleLogger) {
-            ((SimpleLogger) l).setLevel(Level.OFF);
-        } else if (l instanceof org.apache.logging.log4j.core.Logger) {
-            ((org.apache.logging.log4j.core.Logger) l).setLevel(Level.OFF);
-        }
+        setupChatLog();
+    }
+
+    // logs/dungeonsguide-chat.log, rolled like vanilla's latest.log; not additive, so chat stays out of latest.log
+    private static void setupChatLog() {
+        if (!(LogManager.getContext(false) instanceof LoggerContext context)) return;
+        Configuration config = context.getConfiguration();
+        RollingRandomAccessFileAppender appender = RollingRandomAccessFileAppender.newBuilder()
+                .setName("DG-Chat")
+                .withFileName("logs/dungeonsguide-chat.log")
+                .withFilePattern("logs/dungeonsguide-chat-%d{yyyy-MM-dd}-%i.log.gz")
+                .withPolicy(CompositeTriggeringPolicy.createPolicy(OnStartupTriggeringPolicy.createPolicy(1), TimeBasedTriggeringPolicy.newBuilder().build()))
+                .withStrategy(DefaultRolloverStrategy.newBuilder().withConfig(config).build())
+                .setLayout(PatternLayout.newBuilder().withPattern("[%d{HH:mm:ss}] %msg%n").withConfiguration(config).build())
+                .setConfiguration(config)
+                .build();
+        appender.start();
+        config.addAppender(appender);
+        LoggerConfig loggerConfig = LoggerConfig.newBuilder()
+                .withLoggerName("DG-Chat")
+                .withLevel(Level.INFO)
+                .withAdditivity(false)
+                .withRefs(new AppenderRef[]{AppenderRef.createAppenderRef("DG-Chat", null, null)})
+                .withConfig(config)
+                .build();
+        loggerConfig.addAppender(appender, null, null);
+        config.addLogger("DG-Chat", loggerConfig);
+        context.updateLoggers();
     }
 
     private Queue<ChatSubscriber> chatSubscriberQueue = new ConcurrentLinkedQueue<>();
@@ -99,8 +133,9 @@ public class ChatProcessor {
     @SubscribeEvent(priority = ListenerPriority.FIRST, receiveCanceled = true)
     public void onMessage(ChatReceivedEvent chatReceivedEvent) {
         if (chatReceivedEvent.type == 2) return;
-        String txt = TextUtils.getFormattedText(chatReceivedEvent.message);
-        logger.info("[CHAT] {}", txt);
+        DynamicOps<JsonElement> ops = Minecraft.getInstance().level == null ? JsonOps.INSTANCE
+                : Minecraft.getInstance().level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+        chatLogger.info("{} {}", chatReceivedEvent.type == 0 ? "chat" : "system", ComponentSerialization.CODEC.encodeStart(ops, chatReceivedEvent.message).getOrThrow());
 
         int processed = 0;
         int listened = 0;
