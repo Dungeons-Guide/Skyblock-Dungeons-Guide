@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.boss;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
@@ -184,11 +185,14 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
         }
     }
 
+    private static final ComponentMatcher DEVICE_COMPLETED = ComponentMatcher.compile("§a completed a device! \\(§c");
+    private static final ComponentMatcher LEVER_ACTIVATED = ComponentMatcher.compile("§a activated a lever! \\(§c");
+    private static final ComponentMatcher TERMINAL_ACTIVATED = ComponentMatcher.compile("§a activated a terminal! \\(§c");
+
     @DGEventHandler
     public void onMessage(ChatReceivedEvent event) {
-        String txt = TextUtils.getFormattedText(event.message);
-        String player = TextUtils.stripColor(txt.split(" ")[0]);
-        if (txt.contains("§r§a completed a device! (§r§c")) {
+        String player = TextUtils.getVisibleText(event.message).split(" ")[0];
+        if (DEVICE_COMPLETED.matches(event.message)) {
             Player player1 = Minecraft.getInstance().level.players().stream().filter(p -> p.getGameProfile().name().equals(player)).findFirst().orElse(null);
             if (player1 == null) {
                 System.out.println("umm no player found named "+player);
@@ -210,7 +214,7 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
             }
 
             completedTerminals.put(minDistId, player);
-        } else if (txt.contains("§r§a activated a lever! (§r§c")) {
+        } else if (LEVER_ACTIVATED.matches(event.message)) {
             Player player1 = Minecraft.getInstance().level.players().stream().filter(p -> p.getGameProfile().name().equals(player)).findFirst().orElse(null);
             if (player1 == null) {
                 System.out.println("umm no player found named "+player);
@@ -231,7 +235,7 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
             }
 
             completedTerminals.put(minDistId, player);
-        } else if (txt.contains("§r§a activated a terminal! (§r§c")) {
+        } else if (TERMINAL_ACTIVATED.matches(event.message)) {
             Player player1 = Minecraft.getInstance().level.players().stream().filter(p -> p.getGameProfile().name().equals(player)).findFirst().orElse(null);
             if (player1 == null) {
                 System.out.println("umm no player found named "+player);
