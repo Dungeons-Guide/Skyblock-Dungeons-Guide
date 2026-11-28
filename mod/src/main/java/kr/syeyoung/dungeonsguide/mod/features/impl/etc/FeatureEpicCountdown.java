@@ -60,37 +60,46 @@ public class FeatureEpicCountdown extends SimpleFeature {
         lastSec = GO_TEXT;
     }
 
+    private static final ComponentMatcher MORT_READY_UP = ComponentMatcher.compile("^§e[NPC] §bMort§f: Talk to me to change your class and ready up\\.");
+    private static final ComponentMatcher POTIONS_PAUSED = ComponentMatcher.compile("^§aYour active Potion Effects have been paused and stored\\.");
+    private static final ComponentMatcher MORT_GOOD_LUCK = ComponentMatcher.compile("^§e[NPC] §bMort§f: Good luck\\.");
+    private static final ComponentMatcher MORT_MAP = ComponentMatcher.compile("^§e[NPC] §bMort§f: Here, I found this map");
+    private static final ComponentMatcher MORT_USEFUL = ComponentMatcher.compile("^§e[NPC] §bMort§f: You should find it useful if you get lost\\.");
+    private static final ComponentMatcher BERSERK = ComponentMatcher.compile("^§a[Berserk] §f");
+    private static final ComponentMatcher DUNGEON_STARTS_IN = ComponentMatcher.compile("^§aStarting in ");
+
     @DGEventHandler
     public void processChat(ChatReceivedEvent receivedEvent) {
-        String txt = TextUtils.getFormattedText(receivedEvent.message);
+        Component message = receivedEvent.message;
+        String txt = TextUtils.getVisibleText(message);
 
         // TODO: make a good chat remover with configurable chats, search chats recieved and stuff, but not for now
         if(cleanChat){
-            if(txt.startsWith("§e[NPC] §bMort§f: §rTalk to me to change your class and ready up.§r")){
+            if(MORT_READY_UP.matches(message)){
                 receivedEvent.setCanceled(true);
             }
-            if(txt.startsWith("§r§aYour active Potion Effects have been paused and stored.")){
+            if(POTIONS_PAUSED.matches(message)){
                 receivedEvent.setCanceled(true);
             }
-            if(txt.startsWith("§e[NPC] §bMort§f: §rGood luck.§r")){
+            if(MORT_GOOD_LUCK.matches(message)){
                 receivedEvent.setCanceled(true);
             }
-            if(txt.startsWith("§e[NPC] §bMort§f: §rYou should find it useful if you get lost.§r")){
+            if(MORT_USEFUL.matches(message)){
                 receivedEvent.setCanceled(true);
             }
-            if(TextUtils.stripColor(txt).contains("[NPC] Mort: Here, I found this map")){
+            if(MORT_MAP.matches(message)){
                 receivedEvent.setCanceled(true);
             }
-            if(txt.startsWith("§r§a[Berserk] §r§f")){ // huh? wtf?
+            if(BERSERK.matches(message)){ // huh? wtf?
                 receivedEvent.setCanceled(true);
             }
         }
 
 
-        if (txt.startsWith("§r§aDungeon starts in")) {
-            String striped = TextUtils.stripColor(txt);
+        if (DUNGEON_STARTS_IN.matches(message)) {
+            String striped = txt;
 
-            String secondsStr = striped.replace("Dungeon starts in ", "");
+            String secondsStr = striped.replace("Starting in ", "");
             secondsStr = secondsStr.replace(" seconds.", "");
             secondsStr = secondsStr.replace(" second.", "");
 

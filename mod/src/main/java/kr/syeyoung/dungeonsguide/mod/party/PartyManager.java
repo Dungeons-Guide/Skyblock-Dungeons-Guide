@@ -597,7 +597,7 @@ public class PartyManager {
             long end = System.currentTimeMillis() + 3000;
             ChatProcessor.INSTANCE.subscribe((str, a) -> {
                 if (!PARTY_INVITE.matches(str)) return System.currentTimeMillis() > end ? ChatProcessResult.REMOVE_LISTENER : ChatProcessResult.NONE;
-                String[] messageSplit = TextUtils.getVisibleText(str).split(" ");
+                String[] messageSplit = TextUtils.getVisibleText(str).split("\\s+");
                 String inviter = null;
                 for (String s : messageSplit) {
                     if (s.startsWith("[")) continue;

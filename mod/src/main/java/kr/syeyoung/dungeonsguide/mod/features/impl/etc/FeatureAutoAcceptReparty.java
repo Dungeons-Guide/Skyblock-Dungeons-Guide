@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.etc;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessor;
@@ -31,13 +32,16 @@ public class FeatureAutoAcceptReparty extends SimpleFeature {
     public FeatureAutoAcceptReparty() {
         super("Dungeon Party.Reparty", "Auto accept reparty", "Automatically accept reparty", "qol.autoacceptreparty", true);
     }
+    private static final ComponentMatcher DISBANDED = ComponentMatcher.compile("§ehas disbanded the party!$");
+    private static final ComponentMatcher INVITED = ComponentMatcher.compile("§ehas invited you to join their party!");
+
     private String lastDisband;
 
     @DGEventHandler(triggerOutOfSkyblock = true)
     public void onChat(ChatReceivedEvent clientChatReceivedEvent) {
-        if (TextUtils.getFormattedText(clientChatReceivedEvent.message).endsWith("§ehas disbanded the party!§r")) {
+        if (DISBANDED.matches(clientChatReceivedEvent.message)) {
             lastDisband = null;
-            String[] texts = TextUtils.stripColor(TextUtils.getFormattedText(clientChatReceivedEvent.message)).split(" ");
+            String[] texts = TextUtils.getVisibleText(clientChatReceivedEvent.message).split(" ");
             for (String s : texts) {
                 if (s.isEmpty()) continue;
                 if (s.startsWith("[")) continue;
@@ -45,8 +49,8 @@ public class FeatureAutoAcceptReparty extends SimpleFeature {
                 lastDisband = s;
                 break;
             }
-        } else if (TextUtils.getFormattedText(clientChatReceivedEvent.message).contains("§ehas invited you to join their party!")) {
-            String[] texts = TextUtils.stripColor(TextUtils.getFormattedText(clientChatReceivedEvent.message)).split(" ");
+        } else if (INVITED.matches(clientChatReceivedEvent.message)) {
+            String[] texts = TextUtils.getVisibleText(clientChatReceivedEvent.message).split("\\s+");
             boolean equals = false;
             for (String s : texts) {
                 if (s.isEmpty()) continue;

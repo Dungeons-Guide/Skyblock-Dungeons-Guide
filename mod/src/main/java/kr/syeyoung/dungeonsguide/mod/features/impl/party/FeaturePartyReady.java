@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.party;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
@@ -122,16 +123,18 @@ public class FeaturePartyReady extends TextHUDFeature {
     }
 
 
+    private static final ComponentMatcher PARTY_CHAT = ComponentMatcher.compile("^§9Party §8>");
+
     @DGEventHandler()
     public void onChat(ChatReceivedEvent clientChatReceivedEvent) {
-        String txt = TextUtils.getFormattedText(clientChatReceivedEvent.message);
-        if (!txt.startsWith("§r§9Party §8>")) return;
+        if (!PARTY_CHAT.matches(clientChatReceivedEvent.message)) return;
+        String txt = TextUtils.getVisibleText(clientChatReceivedEvent.message);
 
-        String chat = TextUtils.stripColor(txt.substring(txt.indexOf(":")+1)).trim().toLowerCase();
+        String chat = txt.substring(txt.indexOf(":")+1).trim().toLowerCase();
 
 
 
-        String usernamearea = TextUtils.stripColor(txt.substring(13, txt.indexOf(":")));
+        String usernamearea = txt.substring("Party > ".length(), txt.indexOf(":"));
         String username = null;
         for (String s : usernamearea.split(" ")) {
             if (s.isEmpty()) continue;

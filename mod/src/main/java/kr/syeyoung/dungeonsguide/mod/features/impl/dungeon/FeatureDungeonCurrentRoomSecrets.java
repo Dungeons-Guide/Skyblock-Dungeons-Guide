@@ -82,19 +82,13 @@ public class FeatureDungeonCurrentRoomSecrets extends TextHUDFeature {
     @DGEventHandler
     public void onChat(ChatReceivedEvent chat) {
         if (chat.type != 2) return;
-        String text = TextUtils.getFormattedText(chat.message);
+        String text = TextUtils.getVisibleText(chat.message);
         if (!text.contains("/")) return;
 
-        int secretsIndex = text.indexOf("Secrets");
+        int secretsIndex = text.indexOf(" Secrets");
         if (secretsIndex != -1) {
-            int theIndex = 0;
-            for (int i = secretsIndex; i >= 0; i--) {
-                if (text.startsWith("§7", i)) {
-                    theIndex = i;
-                    break;
-                }
-            }
-            String it = text.substring(theIndex + 2, secretsIndex - 1);
+            String before = text.substring(0, secretsIndex).trim();
+            String it = before.substring(before.lastIndexOf(' ') + 1);
 
             latestCurrSecrets = Integer.parseInt(it.split("/")[0]);
             latestTotalSecrets = Integer.parseInt(it.split("/")[1]);
