@@ -191,7 +191,7 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
 
     @DGEventHandler
     public void onMessage(ChatReceivedEvent event) {
-        String player = TextUtils.getVisibleText(event.message).split(" ")[0];
+        String player = TextUtils.getVisibleText(event.message).trim().split(" ")[0];
         if (DEVICE_COMPLETED.matches(event.message)) {
             Player player1 = Minecraft.getInstance().level.players().stream().filter(p -> p.getGameProfile().name().equals(player)).findFirst().orElse(null);
             if (player1 == null) {

@@ -19,7 +19,10 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.customgui;
 
 import java.util.List;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.component.ItemLore;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenOpenEvent;
 
 
@@ -117,6 +120,7 @@ public class FeatureCustomPartyFinder extends SimpleFeature {
         event.gui = guiScreenAdapter;
     }
 
+    private static final ComponentMatcher CURRENTLY_SELECTED = ComponentMatcher.compile("^§aCurrently Selected: §b");
     @DGEventHandler
     public void onGuiUpdate(WindowUpdateEvent windowUpdateEvent) {
         if (widgetPartyFinder != null) {
@@ -133,21 +137,22 @@ public class FeatureCustomPartyFinder extends SimpleFeature {
 
             ItemStack item = null;
             if (windowUpdateEvent.getWindowItems() != null) {
-                if (windowUpdateEvent.getWindowItems().items().size() <= 47) return;
-                item = windowUpdateEvent.getWindowItems().items().get(47);
+                if (windowUpdateEvent.getWindowItems().items().size() <= 45) return;
+                item = windowUpdateEvent.getWindowItems().items().get(45);
 
             } else if (windowUpdateEvent.getPacketSetSlot() != null) {
-                if (windowUpdateEvent.getPacketSetSlot().getSlot() != 47) return;
+                if (windowUpdateEvent.getPacketSetSlot().getSlot() != 45) return;
                 item = windowUpdateEvent.getPacketSetSlot().getItem();
             }
             if (item.isEmpty()) return;
 
-            List<String> nbtTagList1 = TextUtils.getFormattedLore(item);
+            List<Component> nbtTagList1 = item.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines();
 
             for (int i = 0; i < nbtTagList1.size(); i++) {
-                String str = nbtTagList1.get(i);
-                if (str.startsWith("§aCurrently Selected")) {
-                    lastClass = str.substring(24);
+                Component line = nbtTagList1.get(i);
+                if (CURRENTLY_SELECTED.matches(line)) {
+                    String str = line.getString();
+                    lastClass = str.substring(str.indexOf(": ") + 2);
                 }
             }
 

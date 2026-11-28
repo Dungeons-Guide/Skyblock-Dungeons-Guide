@@ -19,10 +19,14 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.customgui;
 
 import net.minecraft.core.component.DataComponents;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 
@@ -54,33 +58,39 @@ public class PartyFinderParty {
 
     private static PartyFinderParty fromItemNbt(ItemStack itemStack) {
         if (itemStack.has(DataComponents.LORE)) {
-            String name = TextUtils.getFormattedName(itemStack);
-            return fromLore(name, TextUtils.getFormattedLore(itemStack));
+            return fromLore(itemStack.getHoverName(), itemStack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
         }
         return new PartyFinderParty();
     }
 
-    private static PartyFinderParty fromLore(String name, List<String> tagList) {
+    private static final ComponentMatcher NOTE = ComponentMatcher.compile("^§7Note: ");
+    private static final ComponentMatcher REQUIRES = ComponentMatcher.compile("^§cRequires ");
+    private static final ComponentMatcher DUNGEON_LEVEL = ComponentMatcher.compile("^§7Dungeon Level Required: §b");
+    private static final ComponentMatcher CLASS_LEVEL = ComponentMatcher.compile("^§7Class Level Required: §b");
+    private static final ComponentMatcher MEMBERS = ComponentMatcher.compile("^§7Members:");
+
+    private static PartyFinderParty fromLore(Component name, List<Component> tagList) {
         PartyFinderParty party = new PartyFinderParty();
         for (int i = 0; i < tagList.size(); i++) {
-            String line = tagList.get(i);
-            if (line.startsWith("§7§7Note: ")) {
-                party.note = line.substring(10).trim();
-                if (i + 1 < tagList.size()) {
-                    String nextLine = tagList.get(i + 1);
-                    if (!nextLine.contains("§7") && !nextLine.replaceAll("§.| ", "").isEmpty()) {
-                        i++;
-                        party.note += " " + nextLine;
-                    }
+            Component line = tagList.get(i);
+            String text = line.getString();
+            if (NOTE.matches(line)) {
+                party.note = text.substring(text.indexOf(": ") + 2).trim();
+                while (i + 1 < tagList.size()) {
+                    Component nextLine = tagList.get(i + 1);
+                    if (nextLine.getString().isBlank()) break;
+                    if (CLASS_LEVEL.matches(nextLine) || DUNGEON_LEVEL.matches(nextLine) || MEMBERS.matches(nextLine)) break;
+                    i++;
+                    party.note += " " + nextLine.getString().trim();
                 }
-            } else if (line.startsWith("§cRequires ")) {
+            } else if (REQUIRES.matches(line)) {
                 party.canJoin = false;
-            } else if (line.startsWith("§7Dungeon Level Required: §b")) {
-                party.requiredDungeonLevel = Integer.parseInt(line.substring(28));
-            } else if (line.startsWith("§7Class Level Required: §b")) {
-                party.requiredClassLevel = Integer.parseInt(line.substring(26));
-            } else if (line.startsWith(" ") && line.contains(":")) {
-                String dungeonClass = TextUtils.stripColor(line).trim();
+            } else if (DUNGEON_LEVEL.matches(line)) {
+                party.requiredDungeonLevel = Integer.parseInt(text.substring(text.indexOf(": ") + 2));
+            } else if (CLASS_LEVEL.matches(line)) {
+                party.requiredClassLevel = Integer.parseInt(text.substring(text.indexOf(": ") + 2));
+            } else if (text.startsWith(" ") && text.contains(":")) {
+                String dungeonClass = text.trim();
                 String playerName = dungeonClass.split(":")[0].trim();
                 String playerClazzData = dungeonClass.split(":")[1].trim();
                 String clazz = playerClazzData.split(" ")[0];
@@ -94,7 +104,9 @@ public class PartyFinderParty {
                 party.members.add(new MemberData(playerName, clazz, Integer.parseInt(clazzLv)));
             }
         }
-        party.leader = name.split("'")[0];
+        TextColor color = name.getStyle().getColor();
+        ChatFormatting formatting = color == null ? null : ChatFormatting.getByName(color.serialize());
+        party.leader = (formatting == null ? "" : formatting.toString()) + name.getString().split("'")[0];
         return party;
     }
 }

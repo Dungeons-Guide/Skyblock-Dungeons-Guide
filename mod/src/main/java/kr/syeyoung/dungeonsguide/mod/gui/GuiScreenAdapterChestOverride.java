@@ -46,11 +46,10 @@ public class GuiScreenAdapterChestOverride extends GuiScreenAdapter {
         this.repositionCursor = true;
     }
 
-    public void setGuiChest(ContainerScreen guiChest) {
-        this.guiChest = guiChest;
-        this.view.getContext().CONTEXT.put("chest", guiChest);
+    private ContainerScreen nextGuiChest;
 
-        guiChest.init(Minecraft.getInstance().getWindow().getWidth(), Minecraft.getInstance().getWindow().getHeight());
+    public void setGuiChest(ContainerScreen guiChest) {
+        this.nextGuiChest = guiChest;
     }
 
     public static GuiScreenAdapterChestOverride getAdapter(DomElement domElement) {
@@ -66,6 +65,14 @@ public class GuiScreenAdapterChestOverride extends GuiScreenAdapter {
 
     @Override
     protected void init() {
+        // vanilla calls removed() on the current screen before init(), so the chest is swapped here: removed() has to see the old chest
+        if (nextGuiChest != null) {
+            guiChest = nextGuiChest;
+            nextGuiChest = null;
+            this.view.getContext().CONTEXT.put("chest", guiChest);
+
+            guiChest.init(Minecraft.getInstance().getWindow().getWidth(), Minecraft.getInstance().getWindow().getHeight());
+        }
         super.init();
         if (repositionCursor) {
             Window window = Minecraft.getInstance().getWindow();
@@ -82,7 +89,8 @@ public class GuiScreenAdapterChestOverride extends GuiScreenAdapter {
     @Override
     public void removed() {
         Minecraft mc = Minecraft.getInstance();
-        if (!flag && mc.player.containerMenu.containerId != mc.player.inventoryMenu.containerId) {
+        // old: if (!flag && mc.player.containerMenu.containerId != mc.player.inventoryMenu.containerId) {
+        if (!flag && guiChest != null && mc.player.containerMenu == guiChest.getMenu()) {
             mc.getConnection().send(new ServerboundContainerClosePacket(this.guiChest.getMenu().containerId));
             mc.player.containerMenu.setCarried(ItemStack.EMPTY);
             mc.player.containerMenu = mc.player.inventoryMenu;

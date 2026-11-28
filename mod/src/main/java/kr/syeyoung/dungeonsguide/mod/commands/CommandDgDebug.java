@@ -155,19 +155,60 @@ public class CommandDgDebug {
 
     @DGCommand("dgdebug randomroutine")
     public void randomRoutine() {
-        try {
-            ChatTransmitter.addToQueue("completed rooms " + FeatureRegistry.DUNGEON_SCORE.getCompleteRooms()
-                    + ", total rooms " + FeatureRegistry.DUNGEON_SCORE.getTotalRooms()
-                    + ", undiscovered puzzles " + FeatureRegistry.DUNGEON_SCORE.getUndiscoveredPuzzles());
-            ChatTransmitter.addToQueue("deaths " + FeatureRegistry.DUNGEON_DEATHS.getTotalDeaths()
-                    + ", secrets " + FeatureRegistry.DUNGEON_SECRETS.getSecretsFound()
-                    + ", secret % " + FeatureRegistry.DUNGEON_SECRETS.getSecretPercentage()
-                    + ", crypts " + FeatureRegistry.DUNGEON_TOMBS.getTombsFound());
-            ChatTransmitter.addToQueue("score " + FeatureRegistry.DUNGEON_SCORE.calculateScore());
-        } catch (Throwable t) {
-            t.printStackTrace();
-            ChatTransmitter.addToQueue("failed: " + t);
-        }
+        ChatTransmitter.addToQueue("Item capture in 5 seconds: open the container now");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Thread.sleep(5000);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                Minecraft.getInstance().execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            Minecraft mc = Minecraft.getInstance();
+                            DynamicOps<JsonElement> ops = mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+                            com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+                            root.addProperty("time", System.currentTimeMillis());
+                            java.util.List<Slot> slots;
+                            if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+                                root.add("title", ComponentSerialization.CODEC.encodeStart(ops, screen.getTitle()).getOrThrow());
+                                slots = screen.getMenu().slots;
+                            } else {
+                                slots = mc.player.inventoryMenu.slots;
+                            }
+                            com.google.gson.JsonArray items = new com.google.gson.JsonArray();
+                            for (Slot slot : slots) {
+                                net.minecraft.world.item.ItemStack stack = slot.getItem();
+                                if (stack.isEmpty()) continue;
+                                com.google.gson.JsonObject item = new com.google.gson.JsonObject();
+                                item.addProperty("slot", slot.index);
+                                item.addProperty("item", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+                                item.add("name", ComponentSerialization.CODEC.encodeStart(ops, stack.getHoverName()).getOrThrow());
+                                com.google.gson.JsonArray lore = new com.google.gson.JsonArray();
+                                ItemLore itemLore = stack.get(DataComponents.LORE);
+                                if (itemLore != null) {
+                                    for (Component line : itemLore.lines()) lore.add(ComponentSerialization.CODEC.encodeStart(ops, line).getOrThrow());
+                                }
+                                item.add("lore", lore);
+                                items.add(item);
+                            }
+                            root.add("items", items);
+                            File dir = new File(Main.getConfigDir(), "itemcapture");
+                            dir.mkdirs();
+                            File file = new File(dir, System.currentTimeMillis() + ".json");
+                            Files.writeString(file.toPath(), new com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root));
+                            ChatTransmitter.addToQueue("Item capture: " + items.size() + " items -> " + file.getAbsolutePath());
+                        } catch (Throwable t) {
+                            t.printStackTrace();
+                            ChatTransmitter.addToQueue("Item capture failed: " + t);
+                        }
+                    }
+                });
+            }
+        }, "DG-ItemCapture").start();
     }
 
     @DGCommand("dgdebug mockdungeonstart")

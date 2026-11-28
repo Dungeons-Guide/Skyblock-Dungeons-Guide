@@ -22,6 +22,9 @@ import net.minecraft.network.chat.Component;
 import java.util.stream.Collectors;
 import net.minecraft.world.item.TooltipFlag;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.ItemLore;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessResult;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessor;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatSubscriber;
@@ -355,15 +358,17 @@ public class WidgetPartyFinder extends AnnotatedImportOnlyWidget {
 
         addItems();
     }
+    private static final ComponentMatcher PAGE = ComponentMatcher.compile("^§ePage ");
+    private static final ComponentMatcher PREVIOUS_PAGE = ComponentMatcher.compile("^§aPrevious Page$");
     public void extractPage(ItemStack itemStack) {
         int page = -1;
-        List<String> nbtTagList1 = TextUtils.getFormattedLore(itemStack);
+        List<Component> nbtTagList1 = itemStack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines();
 
         for (int i = 0; i < nbtTagList1.size(); i++) {
-            String str = nbtTagList1.get(i);
-            if (str.startsWith("§ePage ")) {
-                int pg = Integer.parseInt(str.substring(7));
-                if (TextUtils.getFormattedName(itemStack).equals("§aPrevious Page")) page = pg+1;
+            Component line = nbtTagList1.get(i);
+            if (PAGE.matches(line)) {
+                int pg = Integer.parseInt(line.getString().substring(5));
+                if (PREVIOUS_PAGE.matches(itemStack.getHoverName())) page = pg+1;
                 else page = pg-1;
             }
         }
@@ -391,25 +396,32 @@ public class WidgetPartyFinder extends AnnotatedImportOnlyWidget {
         party.setValue(String.join("\n", list));
     }
 
+    private static final ComponentMatcher SEARCH_DUNGEON = ComponentMatcher.compile("^§aDungeon: ");
+    private static final ComponentMatcher SEARCH_FLOOR = ComponentMatcher.compile("^§aFloor: ");
+    private static final ComponentMatcher SEARCH_TEXT = ComponentMatcher.compile("^§aSearch Text: ");
+    private static final ComponentMatcher SEARCH_CLASS_LEVEL = ComponentMatcher.compile("^§aClass Level: ");
+    private static final ComponentMatcher SEARCH_DUNGEON_LEVEL = ComponentMatcher.compile("^§aDungeon Level: ");
+    private static final ComponentMatcher SEARCH_SORT = ComponentMatcher.compile("^§aSort: ");
     public void extractSearch(ItemStack itemStack) {
         String dungeon="", floor="", text="", classLv="", dungeonLv="", sort="";
         {
-            List<String> nbtTagList1 = TextUtils.getFormattedLore(itemStack);
+            List<Component> nbtTagList1 = itemStack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines();
 
             for (int i = 0; i < nbtTagList1.size(); i++) {
-                String str = nbtTagList1.get(i);
-                if (str.startsWith("§aDungeon: ")) {
-                    dungeon = str.substring(11);
-                } else if (str.startsWith("§aFloor: ")) {
-                    floor = str.substring(9);
-                } else if (str.startsWith("§aSearch text: ")) {
-                    text = str.substring(15);
-                } else if (str.startsWith("§aClass Level: ")) {
-                    classLv = str.substring(15);
-                } else if (str.startsWith("§aDungeon Level: ")) {
-                    dungeonLv = str.substring(17);
-                } else if (str.startsWith("§aSort: ")) {
-                    sort =  str.substring(8);
+                Component line = nbtTagList1.get(i);
+                String str = line.getString();
+                if (SEARCH_DUNGEON.matches(line)) {
+                    dungeon = str.substring(str.indexOf(": ") + 2);
+                } else if (SEARCH_FLOOR.matches(line)) {
+                    floor = str.substring(str.indexOf(": ") + 2);
+                } else if (SEARCH_TEXT.matches(line)) {
+                    text = str.substring(str.indexOf(": ") + 2);
+                } else if (SEARCH_CLASS_LEVEL.matches(line)) {
+                    classLv = str.substring(str.indexOf(": ") + 2);
+                } else if (SEARCH_DUNGEON_LEVEL.matches(line)) {
+                    dungeonLv = str.substring(str.indexOf(": ") + 2);
+                } else if (SEARCH_SORT.matches(line)) {
+                    sort = str.substring(str.indexOf(": ") + 2);
                 }
             }
 
