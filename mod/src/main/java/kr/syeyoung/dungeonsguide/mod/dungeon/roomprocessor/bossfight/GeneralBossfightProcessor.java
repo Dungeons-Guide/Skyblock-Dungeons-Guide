@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.bossfight;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderHUDEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.LivingTickEvent;
@@ -155,14 +156,19 @@ public abstract class GeneralBossfightProcessor implements BossfightProcessor {
         return currentPhase == null ? "unknown" : currentPhase.getPhase();
     }
 
+    private static final ComponentMatcher BOSS_TAG = ComponentMatcher.compile("^§c[BOSS] ");
+    private static final ComponentMatcher BOSS_TAG_F7 = ComponentMatcher.compile("^§4[BOSS] ");
+
     @Override
     public void chatReceived(Component chat) {
         if (currentPhase == null) return;
 
+        String visible = TextUtils.getVisibleText(chat).replace(" ", "");
+        if (visible.startsWith("[BOSS]") && !BOSS_TAG.matches(chat) && !BOSS_TAG_F7.matches(chat)) return;
         for (String nextPhase : currentPhase.getNextPhases()) {
             PhaseData phaseData = phases.get(nextPhase);
             if (phaseData == null) continue;
-            if (phaseData.signatureMsgs.contains(TextUtils.getFormattedText(chat).replace(" ", ""))) {
+            if (phaseData.signatureMsgs.contains(visible)) {
                     currentPhase = phaseData;
                     onPhaseChange();
                     return;
@@ -233,7 +239,7 @@ public abstract class GeneralBossfightProcessor implements BossfightProcessor {
             this.nextPhases = new HashSet<>(nextPhase);
             this.signatureMsgs = new HashSet<>();
             for (String signatureMsg : signatureMsgs) {
-                this.signatureMsgs.add(signatureMsg.replace(" ", ""));
+                this.signatureMsgs.add(TextUtils.stripColor(signatureMsg).replace(" ", ""));
             }
         }
 
