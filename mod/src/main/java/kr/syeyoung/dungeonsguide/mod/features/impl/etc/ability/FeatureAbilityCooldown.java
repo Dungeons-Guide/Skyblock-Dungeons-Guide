@@ -19,6 +19,9 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.etc.ability;
 
 
+import net.minecraft.network.chat.Component;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatch;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import net.minecraft.world.entity.EquipmentSlot;
 import kr.syeyoung.dungeonsguide.mod.utils.SkyblockUtils;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
@@ -42,8 +45,6 @@ import net.minecraft.nbt.ListTag;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class FeatureAbilityCooldown extends TextHUDFeature {
 
@@ -290,18 +291,21 @@ public class FeatureAbilityCooldown extends TextHUDFeature {
         return cooldowns;
     }
 
-    Pattern thePattern = Pattern.compile("§b-(\\d+) Mana \\(§6(.+)§b\\)");
-    Pattern thePattern2 = Pattern.compile("§r§aUsed (.+)§r§a! §r§b\\((1194) Mana\\)§r");
-    Pattern thePattern3 = Pattern.compile("§r§aUsed (.+)§r§a!§r");
+    private static final ComponentMatcher MANA_USED = ComponentMatcher.compile("§b-.+ Mana \\(§6(?<name>.+)§b\\)");
+    private static final ComponentMatcher BONZO_MASK = ComponentMatcher.compile("^§aYour §9Bonzo's Mask §asaved your life!$");
+    private static final ComponentMatcher USED_1194 = ComponentMatcher.compile("^§aUsed §?(?<name>.+)§a! §b\\(1194 Mana\\)$");
+    private static final ComponentMatcher USED = ComponentMatcher.compile("^§aUsed §?(?<name>.+)§a!$");
+    private static final ComponentMatcher PICKAXE_USED = ComponentMatcher.compile("^§aYou used your ");
+    private static final ComponentMatcher PICKAXE_ABILITY = ComponentMatcher.compile("§aPickaxe Ability!$");
 
     private String lastActionbarAbility;
 
     @DGEventHandler()
     public void onChat(ChatReceivedEvent clientChatReceivedEvent) {
         if (clientChatReceivedEvent.type == 2) {
-            Matcher m = thePattern.matcher(TextUtils.getFormattedText(clientChatReceivedEvent.message));
-            if (m.find()) {
-                String name = m.group(2);
+            ComponentMatch m = MANA_USED.match(clientChatReceivedEvent.message);
+            if (m != null) {
+                String name = m.group("name");
                 if (!name.equalsIgnoreCase(lastActionbarAbility)) {
                     used(name);
                 }
@@ -310,21 +314,21 @@ public class FeatureAbilityCooldown extends TextHUDFeature {
                 lastActionbarAbility = null;
             }
         } else {
-            String message = TextUtils.getFormattedText(clientChatReceivedEvent.message);
-            if (message.equals("§r§aYour §r§9Bonzo's Mask §r§asaved your life!§r")) {
+            Component message = clientChatReceivedEvent.message;
+            if (BONZO_MASK.matches(message)) {
                 used("Clownin' Around");
             } else {
-                Matcher m = thePattern2.matcher(message);
-                if (m.matches()) {
-                    String abilityName = TextUtils.stripColor(m.group(1));
+                ComponentMatch m = USED_1194.match(message);
+                if (m != null) {
+                    String abilityName = m.group("name");
                     used(abilityName);
                 } else {
-                    Matcher m2 = thePattern3.matcher(message);
-                    if (m2.matches()) {
-                        String abilityName = TextUtils.stripColor(m2.group(1));
+                    ComponentMatch m2 = USED.match(message);
+                    if (m2 != null) {
+                        String abilityName = m2.group("name");
                         used(abilityName);
-                    } else if (message.startsWith("§r§aYou used your ") || message.endsWith("§r§aPickaxe Ability!§r")) {
-                        String nocolor = TextUtils.stripColor(message);
+                    } else if (PICKAXE_USED.matches(message) || PICKAXE_ABILITY.matches(message)) {
+                        String nocolor = TextUtils.getVisibleText(message);
                         String abilityName = nocolor.substring(nocolor.indexOf("your") + 5, nocolor.indexOf("Pickaxe") - 1);
                         used(abilityName);
                     }
