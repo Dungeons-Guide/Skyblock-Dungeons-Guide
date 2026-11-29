@@ -140,61 +140,76 @@ public class BossfightProcessorNecron extends GeneralBossfightProcessor {
         super("CATACOMBS_FLOOR_SEVEN");
         addPhase(PhaseData.builder()
                 .phase("maxor-fight")
-                .signatureMsg("§r§4[BOSS] Maxor§r§c: §r§cWELL! WELL! WELL! LOOK WHO'S HERE!§r")
+                // "§r§4[BOSS] Maxor§r§c: §r§cWELL! WELL! WELL! LOOK WHO'S HERE!§r"
+                .signatureMsg("[BOSS] Maxor: WELL! WELL! WELL! LOOK WHO'S HERE!")
                 .nextPhase("storm-fight").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("storm-fight")
-                .signatureMsg("§r§4[BOSS] Storm§r§c: §r§cPathetic Maxor, just like expected.§r")
+                // "§r§4[BOSS] Storm§r§c: §r§cPathetic Maxor, just like expected.§r"
+                .signatureMsg("[BOSS] Storm: Pathetic Maxor, just like expected.")
                 .nextPhase("goldor-terminals-1").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("goldor-terminals-1")
-                .signatureMsg("§r§4[BOSS] Goldor§r§c: §r§cWho dares trespass into my domain?§r")
+                // "§r§4[BOSS] Goldor§r§c: §r§cWho dares trespass into my domain?§r"
+                .signatureMsg("[BOSS] Goldor: Who dares trespass into my domain?")
                 .nextPhase("goldor-terminals-2").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("goldor-terminals-2")
-                .signatureMsg("§r§aThe gate has been destroyed!§r")
+                // "§r§aThe gate has been destroyed!§r"
+                .signatureMsg("The gate has been destroyed!")
                 .nextPhase("goldor-terminals-3").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("goldor-terminals-3")
-                .signatureMsg("§r§aThe gate has been destroyed!§r")
+                // "§r§aThe gate has been destroyed!§r"
+                .signatureMsg("The gate has been destroyed!")
                 .nextPhase("goldor-terminals-4").nextPhase("lost").build()
         );
 
         addPhase(PhaseData.builder()
                 .phase("goldor-terminals-4")
-                .signatureMsg("§r§aThe gate has been destroyed!§r")
+                // "§r§aThe gate has been destroyed!§r"
+                .signatureMsg("The gate has been destroyed!")
                 .nextPhase("goldor-fight").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("goldor-fight")
-                .signatureMsg("§r§aThe Core entrance is opening!§r")
+                // "§r§aThe Core entrance is opening!§r"
+                .signatureMsg("The Core entrance is opening!")
                 .nextPhase("necron-intro").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("necron-intro")
-                .signatureMsg("§r§4[BOSS] Necron§r§c: §r§cYou went further than any human before, congratulations.§r")
-                .signatureMsg("§r§4[BOSS] Necron§r§c: §r§cFinally, I heard so much about you. The Eye likes you very much.§r")
+                // "§r§4[BOSS] Necron§r§c: §r§cYou went further than any human before, congratulations.§r"
+                .signatureMsg("[BOSS] Necron: You went further than any human before, congratulations.")
+                // "§r§4[BOSS] Necron§r§c: §r§cFinally, I heard so much about you. The Eye likes you very much.§r"
+                .signatureMsg("[BOSS] Necron: Finally, I heard so much about you. The Eye likes you very much.")
                 .nextPhase("necron-fight").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("necron-fight")
-                .signatureMsg("§r§4[BOSS] Necron§r§c: §r§cThat's a very impressive trick. I guess I'll have to handle this myself.§r")
+                // "§r§4[BOSS] Necron§r§c: §r§cThat's a very impressive trick. I guess I'll have to handle this myself.§r"
+                .signatureMsg("[BOSS] Necron: That's a very impressive trick. I guess I'll have to handle this myself.")
                 .nextPhase("won").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("won")
-                .signatureMsg("§r§4[BOSS] Necron§r§c: §r§cAll this, for nothing...§r").build()
+                // "§r§4[BOSS] Necron§r§c: §r§cAll this, for nothing...§r"
+                .signatureMsg("[BOSS] Necron: All this, for nothing...").build()
         );
         addPhase(PhaseData.builder()
                 .phase("lost")
-                .signatureMsg("§r§4[BOSS] Necron§r§c: §r§cFINALLY! This took way too long.§r")
-                .signatureMsg("§r§4[BOSS] Goldor§r§c: §r§cFINALLY! This took way too long.§r")
-                .signatureMsg("§r§4[BOSS] Storm§r§c: §r§cFINALLY! This took way too long.§r")
-                .signatureMsg("§r§4[BOSS] Maxor§r§c: §r§cFINALLY! This took way too long.§r")
+                // "§r§4[BOSS] Necron§r§c: §r§cFINALLY! This took way too long.§r"
+                .signatureMsg("[BOSS] Necron: FINALLY! This took way too long.")
+                // "§r§4[BOSS] Goldor§r§c: §r§cFINALLY! This took way too long.§r"
+                .signatureMsg("[BOSS] Goldor: FINALLY! This took way too long.")
+                // "§r§4[BOSS] Storm§r§c: §r§cFINALLY! This took way too long.§r"
+                .signatureMsg("[BOSS] Storm: FINALLY! This took way too long.")
+                // "§r§4[BOSS] Maxor§r§c: §r§cFINALLY! This took way too long.§r"
+                .signatureMsg("[BOSS] Maxor: FINALLY! This took way too long.")
                 .build()
         );
     }

@@ -239,7 +239,7 @@ public abstract class GeneralBossfightProcessor implements BossfightProcessor {
             this.nextPhases = new HashSet<>(nextPhase);
             this.signatureMsgs = new HashSet<>();
             for (String signatureMsg : signatureMsgs) {
-                this.signatureMsgs.add(TextUtils.stripColor(signatureMsg).replace(" ", ""));
+                this.signatureMsgs.add(signatureMsg.replace(" ", ""));
             }
         }
 

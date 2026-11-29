@@ -18,17 +18,10 @@
 
 package kr.syeyoung.dungeonsguide.mod.utils.string;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.chat.Style;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemLore;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -36,7 +29,6 @@ import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 public class TextUtils {
-    private static final Pattern STRIP_COLOR_PATTERN = Pattern.compile("§.");
 
 
     private static final Pattern INTEGER_CHARACTERS = Pattern.compile("[^0-9]");
@@ -55,61 +47,6 @@ public class TextUtils {
             copy.append(copyComponent(sibling));
         }
         return copy;
-    }
-
-    // TODO: D5 stopgap (D125): 1.8.9's display.Lore strings, one legacy string per lore line, empty if none
-    public static List<String> getFormattedLore(ItemStack itemStack) {
-        ItemLore lore = itemStack.get(DataComponents.LORE);
-        if (lore == null) return Collections.emptyList();
-        List<String> lines = new ArrayList<>();
-        for (Component line : lore.lines()) {
-            lines.add(getFormattedText(line));
-        }
-        return lines;
-    }
-
-    // TODO: D5 stopgap (D125): 1.8.9's ItemStack.getDisplayName() as a legacy string
-    public static String getFormattedName(ItemStack itemStack) {
-        return getFormattedText(itemStack.getHoverName());
-    }
-
-    // TODO: D5 stopgap until chat reading moves to styled component matching.
-    // what 1.8.9's IChatComponent.getFormattedText() returned: for every component, its style's codes, its text, then §r
-    public static String getFormattedText(Component component) {
-        StringBuilder sb = new StringBuilder();
-        appendFormattedText(sb, component, Style.EMPTY);
-        return sb.toString();
-    }
-
-    private static void appendFormattedText(StringBuilder sb, Component component, Style parentStyle) {
-        Style style = component.getStyle().applyTo(parentStyle);
-        sb.append(getFormattingCode(style));
-        component.getContents().visit(text -> {
-            sb.append(text);
-            return Optional.empty();
-        });
-        sb.append(ChatFormatting.RESET);
-        for (Component sibling : component.getSiblings()) {
-            appendFormattedText(sb, sibling, style);
-        }
-    }
-
-    private static String getFormattingCode(Style style) {
-        StringBuilder sb = new StringBuilder();
-        if (style.getColor() != null) {
-            ChatFormatting color = ChatFormatting.getByName(style.getColor().serialize());
-            if (color != null) sb.append(color);
-        }
-        if (style.isBold()) sb.append(ChatFormatting.BOLD);
-        if (style.isItalic()) sb.append(ChatFormatting.ITALIC);
-        if (style.isUnderlined()) sb.append(ChatFormatting.UNDERLINE);
-        if (style.isObfuscated()) sb.append(ChatFormatting.OBFUSCATED);
-        if (style.isStrikethrough()) sb.append(ChatFormatting.STRIKETHROUGH);
-        return sb.toString();
-    }
-
-    public static String stripColor(String input) {
-        return STRIP_COLOR_PATTERN.matcher(input).replaceAll("");
     }
 
     public static String getVisibleText(Component component) {

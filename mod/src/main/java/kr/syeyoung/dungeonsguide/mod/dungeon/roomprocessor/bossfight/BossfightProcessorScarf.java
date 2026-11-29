@@ -33,27 +33,32 @@ public class BossfightProcessorScarf extends GeneralBossfightProcessor {
         super(isMasterMode ? "MASTERMODE_CATACOMBS_FLOOR_TWO" : "CATACOMBS_FLOOR_TWO");
         addPhase(GeneralBossfightProcessor.PhaseData.builder()
                 .phase("start")
-                .signatureMsg("§r§c[BOSS] Scarf §r§f: This is where the journey ends for you, Adventurers.§r")
+                // "§r§c[BOSS] Scarf §r§f: This is where the journey ends for you, Adventurers.§r"
+                .signatureMsg("[BOSS] Scarf : This is where the journey ends for you, Adventurers.")
                 .nextPhase("fight-1").build()
         );
         addPhase(GeneralBossfightProcessor.PhaseData.builder()
                 .phase("fight-1")
-                .signatureMsg("§r§c[BOSS] Scarf §r§f: ARISE, MY CREATIONS!§r")
+                // "§r§c[BOSS] Scarf §r§f: ARISE, MY CREATIONS!§r"
+                .signatureMsg("[BOSS] Scarf : ARISE, MY CREATIONS!")
                 .nextPhase("first-defeat").build()
         );
         addPhase(GeneralBossfightProcessor.PhaseData.builder()
                 .phase("first-defeat")
-                .signatureMsg("§r§c[BOSS] Scarf §r§f: Those toys are not strong enough I see.§r")
+                // "§r§c[BOSS] Scarf §r§f: Those toys are not strong enough I see.§r"
+                .signatureMsg("[BOSS] Scarf : Those toys are not strong enough I see.")
                 .nextPhase("fight-2").build()
         );
         addPhase(GeneralBossfightProcessor.PhaseData.builder()
                 .phase("fight-2")
-                .signatureMsg("§r§c[BOSS] Scarf §r§f: Did you forget? I was taught by the best! Let's dance.§r")
+                // "§r§c[BOSS] Scarf §r§f: Did you forget? I was taught by the best! Let's dance.§r"
+                .signatureMsg("[BOSS] Scarf : Did you forget? I was taught by the best! Let's dance.")
                 .nextPhase("final-defeat").build()
         );
         addPhase(GeneralBossfightProcessor.PhaseData.builder()
                 .phase("final-defeat")
-                .signatureMsg("§r§c[BOSS] Scarf §r§f: Whatever...§r").build()
+                // "§r§c[BOSS] Scarf §r§f: Whatever...§r"
+                .signatureMsg("[BOSS] Scarf : Whatever...").build()
         );
         this.isMasterMode = isMasterMode;
     }

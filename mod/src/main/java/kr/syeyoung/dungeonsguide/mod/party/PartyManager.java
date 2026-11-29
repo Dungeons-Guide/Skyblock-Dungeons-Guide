@@ -105,7 +105,7 @@ public class PartyManager {
 
     private String processName(String name) {
         String username = null;
-        for (String s : TextUtils.stripColor(name).split(" ")) {
+        for (String s : name.split(" ")) {
             if (s.startsWith("[")) continue;
             username = s;
             break;
@@ -354,7 +354,7 @@ public class PartyManager {
                     context.put("type", "party_selfjoin_leader");
                     joined=  true;
                 } else if (ACCEPT_INVITE_MEMBERS.match(str, matches)) {
-                    String[] players = TextUtils.stripColor(matches.get("2")).split(" ");
+                    String[] players = matches.get("2").split(" ");
                     for (String player : players) {
                         if (player.startsWith("[")) continue;
                         getPartyContext().addRawMember(player);
