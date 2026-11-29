@@ -384,7 +384,7 @@ public class RoomDataConverter {
                     int data = res[z][x];
                     if (data == -1) continue;
                     BlockState b = x < capture.getWidth() && z < capture.getLength() ? capture.getBlock(x, 70, z) : null;
-                    if (b != null && LegacyBlock.legacyId(b) == LegacyBlock.legacyId(roomInfo.getPaletteState(data))) continue;
+                    if (b != null && b.getBlock() == roomInfo.getPaletteState(data).getBlock()) continue;
                     if (++cost > 10) break;
                 }
             }

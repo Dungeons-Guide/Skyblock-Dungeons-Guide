@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
@@ -175,7 +176,13 @@ public class DungeonRoomInfo {
         if (formatVersion != 2) throw new IllegalStateException("Room data " + uuid + " is still 1.8.9 data, run dgdebug convertroomdata");
         if (paletteStates == null || paletteStates.length != palette.size()) {
             BlockState[] states = new BlockState[palette.size()];
-            for (int i = 0; i < states.length; i++) states[i] = LegacyBlock.parse(palette.get(i));
+            for (int i = 0; i < states.length; i++) {
+                try {
+                    states[i] = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, palette.get(i), false).blockState();
+                } catch (Exception e) {
+                    throw new IllegalArgumentException("Bad block state " + palette.get(i), e);
+                }
+            }
             paletteStates = states;
         }
         return paletteStates;

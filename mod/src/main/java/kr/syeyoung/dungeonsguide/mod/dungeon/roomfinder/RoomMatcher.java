@@ -26,7 +26,6 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.util.List;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class RoomMatcher {
@@ -89,7 +88,7 @@ public class RoomMatcher {
                 if (data == -1) continue;
                 BlockState b = dungeonRoom.getRelativeBlockAt(x,0,z);
 
-                if (b == null || LegacyBlock.legacyId(b) != LegacyBlock.legacyId(dungeonRoomInfo.getPaletteState(data))) {
+                if (b == null || b.getBlock() != dungeonRoomInfo.getPaletteState(data).getBlock()) {
                     wrongs++;
 
                     if (wrongs > 10) return wrongs;

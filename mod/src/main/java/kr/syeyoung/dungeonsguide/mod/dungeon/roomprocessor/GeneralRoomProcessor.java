@@ -21,7 +21,6 @@ package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderHUDEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import kr.syeyoung.dungeonsguide.mod.events.impl.LivingTickEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.LivingDeathEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenRenderEvent;
@@ -295,7 +294,7 @@ public class GeneralRoomProcessor implements RoomProcessor {
 //                }
 //            }
 //            try {
-//                if (ec != null && event.pos != null && LegacyBlock.SPONGE.is(Minecraft.getInstance().level.getBlockState(event.pos))) {
+//                if (ec != null && event.pos != null && (Minecraft.getInstance().level.getBlockState(event.pos).is(Blocks.SPONGE) || Minecraft.getInstance().level.getBlockState(event.pos).is(Blocks.WET_SPONGE))) {
 //                    int nextId = 1;
 //                    while (ec.getRoom().getDungeonRoomInfo().getMechanics().containsKey("ent-" + nextId)) nextId++;
 //                    DungeonRoomDoor2State.DungeonRoomDoor2Data door2 = new DungeonRoomDoor2State.DungeonRoomDoor2Data();

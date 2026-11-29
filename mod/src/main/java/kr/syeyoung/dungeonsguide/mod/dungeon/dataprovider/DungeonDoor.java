@@ -19,7 +19,6 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.dataprovider;
 
 import lombok.Getter;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
 import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
@@ -46,7 +45,7 @@ public class DungeonDoor {
                 for (int z = -1; z<=1; z++) {
                     BlockPos pos2 = pos.offset(x,y,z);
                     BlockState block = world.getBlockState(pos2);
-                    if (LegacyBlock.legacyId(itShouldBeAll) != LegacyBlock.legacyId(block)) exist = false;
+                    if (!itShouldBeAll.equals(block)) exist = false;
                 }
             }
         }
