@@ -94,7 +94,6 @@ public class ComponentText extends AnnotatedExportOnlyWidget {
         richText.setRootSpan(textSpan);
     }
 
-    // StringDecomposer applies the styles and embedded § codes the way vanilla's font does; runs of one style become one span
     private static void addSpans(TextSpan parent, Component component) {
         StringBuilder run = new StringBuilder();
         Style[] runStyle = new Style[1];

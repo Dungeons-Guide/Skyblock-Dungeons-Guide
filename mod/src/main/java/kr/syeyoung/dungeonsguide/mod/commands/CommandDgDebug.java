@@ -1500,6 +1500,40 @@ public class CommandDgDebug {
         }
     }
 
+    @DGCommand("dgdebug processroomcollection")
+    public void processRoomCollectionCommand() {
+        File[] dirs = new File(Main.getConfigDir(), "roomcollection").listFiles(File::isDirectory);
+        if (dirs == null) {
+            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §cNo roomcollection folder"));
+            return;
+        }
+        File out = new File(Main.getConfigDir(), "processedroomdata");
+        File legacy = new File(Main.getConfigDir(), "roomdata-legacy");
+        int done = 0;
+        List<String> skipped = new ArrayList<>();
+        for (File dir : dirs) {
+            if (dir.getName().equals("unmatched")) continue;
+            DungeonRoomInfo dungeonRoomInfo = DungeonRoomInfoRegistry.getByUUID(UUID.fromString(dir.getName()));
+            if (dungeonRoomInfo == null) {
+                skipped.add(dir.getName() + ": not registered");
+                continue;
+            }
+            try {
+                String reason = RoomDataConverter.processCollected(dungeonRoomInfo, dir, out, legacy);
+                if (reason == null) done++;
+                else skipped.add(dungeonRoomInfo.getName() + ": " + reason);
+            } catch (Exception e) {
+                e.printStackTrace();
+                skipped.add(dungeonRoomInfo.getName() + ": " + e);
+            }
+        }
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §fProcessed " + done + " rooms to " + out.getAbsolutePath() + ", skipped " + skipped.size()));
+        for (String line : skipped) {
+            System.out.println("processroomcollection skipped " + line);
+            ChatTransmitter.addToQueue(Component.literal("§7  " + line));
+        }
+    }
+
     @DGCommand("dgdebug persistroomupgrade")
     public void persistRoomUpgradeCommand() {
         try {
