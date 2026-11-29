@@ -40,6 +40,8 @@ import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
@@ -350,31 +352,32 @@ public class FeatureAbilityCooldown extends TextHUDFeature {
         }
     }
 
+    private static final ComponentMatcher LORE_COOLDOWN = ComponentMatcher.compile("^§8Cooldown: §a");
+    private static final ComponentMatcher LORE_ABILITY = ComponentMatcher.compile("^§6Ability: ");
+    private static final ComponentMatcher LORE_ITEM_ABILITY = ComponentMatcher.compile("^§6Item Ability: ");
+    private static final ComponentMatcher LORE_RIGHT_CLICK = ComponentMatcher.compile("§6 §[el]RIGHT CLICK$");
     public void checkForCooldown(ItemStack itemStack) {
         if (itemStack.isEmpty()) return;
         CompoundTag extra = SkyblockUtils.getExtraAttributes(itemStack);
         String id = extra.getStringOr("id", "");
         List<SkyblockAbility> skyblockAbility = skyblockAbilitiesByItemID.get(id);
 
-        List<String> lore = TextUtils.getFormattedLore(itemStack);
+        List<Component> lore = itemStack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines();
         int thecd = -1;
         SkyblockAbility currentAbility = null;
         for (int i = 0; i < lore.size(); i++) {
-            String specific = lore.get(i);
-            if (specific.startsWith("§8Cooldown: §a") && currentAbility != null) {
-                String thecdstr = TextUtils.stripColor(specific).substring(10).trim();
+            Component specific = lore.get(i);
+            String visible = TextUtils.getVisibleText(specific);
+            if (LORE_COOLDOWN.matches(specific) && currentAbility != null) {
+                String thecdstr = visible.substring(10).trim();
                 thecdstr = thecdstr.substring(0, thecdstr.length() - 1);
                 thecd = Integer.parseInt(thecdstr);
                 currentAbility.setCooldown(thecd);
                 currentAbility = null;
-            } else if (specific.startsWith("§6Ability: ") || specific.startsWith("§6Item Ability: ")) {
-                String ability;
-                if (specific.startsWith("§6I"))
-                    ability = specific.substring(18);
-                else
-                    ability = specific.substring(11);
-                if (ability.endsWith(" §e§lRIGHT CLICK")) ability = ability.replace(" §e§lRIGHT CLICK", "");
-                ability = TextUtils.stripColor(ability).trim();
+            } else if (LORE_ABILITY.matches(specific) || LORE_ITEM_ABILITY.matches(specific)) {
+                String ability = visible.substring(visible.indexOf(": ") + 2);
+                if (LORE_RIGHT_CLICK.matches(specific)) ability = ability.substring(0, ability.length() - " RIGHT CLICK".length());
+                ability = ability.trim();
 
                 if (skyblockAbility != null) {
                     for (SkyblockAbility skyblockAbility1 : skyblockAbility) {

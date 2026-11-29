@@ -1,5 +1,8 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon.spiritleap;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapterChestOverride;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
@@ -32,7 +35,10 @@ public class WidgetLeapPlayer extends AnnotatedImportOnlyWidget {
         this.backgroundColor.setValue(0xFF555555);
         this.borderColor.setValue(0xFFFFFFFF);
 
-        String itemName = TextUtils.getFormattedName(target.getItemStack());
+        Component hoverName = target.getItemStack().getHoverName();
+        TextColor color = hoverName.getStyle().getColor();
+        ChatFormatting formatting = color == null ? null : ChatFormatting.getByName(color.serialize());
+        String itemName = (formatting == null ? "" : formatting.toString()) + TextUtils.getVisibleText(hoverName);
         this.playerName.setValue(itemName);
         this.texture.setValue(entry != null ? entry.getLocationSkin().toString() : "dungeonsguide:map/maptexture.png");
         this.warpTarget = target;

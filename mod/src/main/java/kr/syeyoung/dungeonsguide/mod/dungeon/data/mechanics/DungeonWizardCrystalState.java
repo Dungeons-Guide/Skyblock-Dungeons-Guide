@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
@@ -93,12 +94,15 @@ public class DungeonWizardCrystalState implements DungeonMechanicState {
             data.secretCache.render(partialTicks, room);
     }
 
+    private static final ComponentMatcher WIZARD_CRYSTAL = ComponentMatcher.compile("^§9Wizard's Crystal$");
+
     @Override
     public String getCurrentState() {
         for (ItemStack stack : Minecraft.getInstance().player.getInventory().getNonEquipmentItems()) {
             if (stack.isEmpty()) continue;
             if (!stack.is(Items.PLAYER_HEAD)) continue;
-            if (TextUtils.getFormattedName(stack).equals("§9Wizard's Crystal")) return "obtained-self";
+            // old: if (TextUtils.getFormattedName(stack).equals("§9Wizard's Crystal")) return "obtained-self";
+            if (WIZARD_CRYSTAL.matches(stack.getHoverName())) return "obtained-self";
         }
         if (LegacyBlock.SKULL.is(data.secretPoint.getBlock(room))) {
             return "unobtained";

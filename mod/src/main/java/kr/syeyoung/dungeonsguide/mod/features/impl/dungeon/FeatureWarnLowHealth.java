@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 
 
 public class FeatureWarnLowHealth extends TextHUDFeature {
-    private static final Pattern TEAMMATE = Pattern.compile("\\[.] .+ [\\d,]+");
+    private static final Pattern TEAMMATE = Pattern.compile("\\[.] .+ [\\d,]+❤");
 
     public FeatureWarnLowHealth() {
         super("Dungeon HUD.Alerts", "Low Health Warning", "Warn if someone is on low health", "dungeon.lowhealthwarn");
@@ -76,10 +76,9 @@ public class FeatureWarnLowHealth extends TextHUDFeature {
         if (objective == null) return new TextSpan(new NullTextStyle(), "");
         for (Score sc : objective.getScores()) {
             Component line = sc.getLine();
-            // old: line.contains("[") && line.endsWith("❤"), line = sc.getVisibleName()
             String visible = TextUtils.getVisibleText(line);
             if (TEAMMATE.matcher(visible).matches()) {
-                String stripped = visible.replace(",", "").trim();
+                String stripped = visible.replace(",", "").replace("❤", "").trim();
                 String name = stripped.split(" ")[stripped.split(" ").length - 2];
                 int health = Integer.parseInt(stripped.split(" ")[stripped.split(" ").length - 1]);
                 if (health < lowestHealth) {

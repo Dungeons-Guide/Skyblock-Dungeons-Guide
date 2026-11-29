@@ -89,7 +89,6 @@ public class GuiScreenAdapterChestOverride extends GuiScreenAdapter {
     @Override
     public void removed() {
         Minecraft mc = Minecraft.getInstance();
-        // old: if (!flag && mc.player.containerMenu.containerId != mc.player.inventoryMenu.containerId) {
         if (!flag && guiChest != null && mc.player.containerMenu == guiChest.getMenu()) {
             mc.getConnection().send(new ServerboundContainerClosePacket(this.guiChest.getMenu().containerId));
             mc.player.containerMenu.setCarried(ItemStack.EMPTY);
