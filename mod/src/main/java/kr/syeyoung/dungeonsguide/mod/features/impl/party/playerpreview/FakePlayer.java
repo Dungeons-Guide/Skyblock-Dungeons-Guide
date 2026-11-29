@@ -18,6 +18,11 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview;
 
+import java.util.Arrays;
+import java.util.List;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import com.mojang.authlib.GameProfile;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.SkinFetcher;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
@@ -54,10 +59,12 @@ public class FakePlayer extends RemotePlayer {
             ItemStack highestItem = null;
             for (ItemStack itemStack : skyblockProfile.getInventory()) {
                 if (itemStack == null) continue;
-                // TODO: D5 stopgap (D125), 1.8.9 read the display.Lore strings
-                for (String str : TextUtils.getFormattedLore(itemStack)) {
-                    if (TextUtils.stripColor(str).startsWith("Gear")) {
-                        int dungeonScore = Integer.parseInt(TextUtils.keepIntegerCharactersOnly(TextUtils.stripColor(str).split(" ")[2]));
+                List<Component> lore = itemStack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines();
+                if (lore.stream().anyMatch(line -> NOT_HELD_TYPES.stream().anyMatch(TextUtils.getVisibleText(line)::endsWith))) continue;
+                for (Component line : lore) {
+                    String str = TextUtils.getVisibleText(line);
+                    if (str.startsWith("Gear")) {
+                        int dungeonScore = Integer.parseInt(TextUtils.keepIntegerCharactersOnly(str.split(" ")[2]));
                         if (dungeonScore > highestDungeonScore) {
                             highestItem = itemStack;
                             highestDungeonScore = dungeonScore;
@@ -69,6 +76,8 @@ public class FakePlayer extends RemotePlayer {
             setItemSlot(EquipmentSlot.MAINHAND, highestItem == null ? ItemStack.EMPTY : highestItem);
         }
     }
+
+    private static final List<String> NOT_HELD_TYPES = Arrays.asList(" HELMET", " CHESTPLATE", " LEGGINGS", " BOOTS", " NECKLACE", " CLOAK", " BELT", " GLOVES", " ACCESSORY");
 
     private final SkinFetcher.SkinSet skinSet;
     private PlayerProfile.Armor armor;

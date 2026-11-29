@@ -17,8 +17,11 @@
  */
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.impl;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import java.util.List;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.IDataRenderer;
 import lombok.AllArgsConstructor;
@@ -53,12 +56,19 @@ public abstract class DataRendererTalismanBase implements IDataRenderer {
         return Optional.of(cnts);
     }
 
+    private static final ComponentMatcher[] RARITY_LINE = new ComponentMatcher[DataRendererTalismans.Rarity.values().length];
+    static {
+        for (DataRendererTalismans.Rarity value : DataRendererTalismans.Rarity.values()) {
+            RARITY_LINE[value.ordinal()] = ComponentMatcher.compile("§[" + value.getColor().charAt(1) + "l]CCESSORY");
+        }
+    }
+
     private static DataRendererTalismans.Rarity getRarity(ItemStack itemStack) {
-        List<String> lore = TextUtils.getFormattedLore(itemStack);
+        List<Component> lore = itemStack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines();
         for (int i = 0; i < lore.size(); i++) {
-            String line = lore.get(i);
+            Component line = lore.get(i);
             for (DataRendererTalismans.Rarity value : DataRendererTalismans.Rarity.values()) {
-                if (line.startsWith(value.getColor()) && line.contains("CCESSORY")) return value;
+                if (RARITY_LINE[value.ordinal()].matches(line)) return value;
             }
         }
         return null;

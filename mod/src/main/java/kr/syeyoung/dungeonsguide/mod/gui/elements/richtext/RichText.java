@@ -176,7 +176,7 @@ public class RichText extends Widget implements Layouter, Renderer {
             BrokenWordData brokenWordData = first.breakWord(remaining, width == 0 ? Double.POSITIVE_INFINITY : width, breakWord);
             remaining -= brokenWordData.getFirstWidth();
 
-            if (brokenWordData.getFirst().value.length == 0 && first.value.length != 0 && remaining == width) {
+            if (brokenWordData.getFirst().value.length == 0 && first.value.length != 0 && first.value[0] != '\n' && remaining == width) {
                 return 0;
             }
 

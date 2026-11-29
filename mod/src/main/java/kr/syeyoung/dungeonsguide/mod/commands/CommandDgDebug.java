@@ -155,60 +155,46 @@ public class CommandDgDebug {
 
     @DGCommand("dgdebug randomroutine")
     public void randomRoutine() {
-        ChatTransmitter.addToQueue("Item capture in 5 seconds: open the container now");
+        ChatTransmitter.addToQueue("API item NBT capture: fetching your profiles");
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    Thread.sleep(5000);
-                } catch (InterruptedException e) {
-                    return;
-                }
-                Minecraft.getInstance().execute(new Runnable() {
-                    @Override
-                    public void run() {
-                        try {
-                            Minecraft mc = Minecraft.getInstance();
-                            DynamicOps<JsonElement> ops = mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-                            com.google.gson.JsonObject root = new com.google.gson.JsonObject();
-                            root.addProperty("time", System.currentTimeMillis());
-                            java.util.List<Slot> slots;
-                            if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
-                                root.add("title", ComponentSerialization.CODEC.encodeStart(ops, screen.getTitle()).getOrThrow());
-                                slots = screen.getMenu().slots;
-                            } else {
-                                slots = mc.player.inventoryMenu.slots;
+                    String dashed = Minecraft.getInstance().getUser().getProfileId().toString();
+                    String uid = dashed.replace("-", "");
+                    com.google.gson.JsonObject json = ApiFetcher.getJsonWithAuth(Main.DOMAIN + "/skyblock/player/v2/" + dashed,
+                            kr.syeyoung.dungeonsguide.launcher.auth.AuthManager.getInstance().getWorkingTokenOrThrow());
+                    StringBuilder out = new StringBuilder();
+                    for (com.google.gson.JsonElement element : json.getAsJsonArray("profiles")) {
+                        com.google.gson.JsonObject member = element.getAsJsonObject().getAsJsonObject("members").getAsJsonObject(uid);
+                        if (member == null || !member.has("inventory")) continue;
+                        com.google.gson.JsonObject inventory = member.getAsJsonObject("inventory");
+                        for (String key : new String[] {"inv_armor", "inv_contents", "bag_contents.talisman_bag"}) {
+                            com.google.gson.JsonObject holder = inventory;
+                            for (String part : key.split("\\.")) holder = holder != null && holder.has(part) ? holder.getAsJsonObject(part) : null;
+                            if (holder == null) continue;
+                            net.minecraft.nbt.CompoundTag tag = kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfileParser
+                                    .parseBase64NBT(holder.get("data").getAsString());
+                            net.minecraft.nbt.ListTag list = tag.getListOrEmpty("i");
+                            out.append("== ").append(element.getAsJsonObject().get("cute_name")).append(' ').append(key).append(" (").append(list.size()).append(" entries)\n");
+                            for (int i = 0; i < list.size(); i++) {
+                                net.minecraft.nbt.CompoundTag item = list.getCompoundOrEmpty(i);
+                                if (item.isEmpty()) continue;
+                                out.append(i).append(": ").append(item).append('\n');
                             }
-                            com.google.gson.JsonArray items = new com.google.gson.JsonArray();
-                            for (Slot slot : slots) {
-                                net.minecraft.world.item.ItemStack stack = slot.getItem();
-                                if (stack.isEmpty()) continue;
-                                com.google.gson.JsonObject item = new com.google.gson.JsonObject();
-                                item.addProperty("slot", slot.index);
-                                item.addProperty("item", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-                                item.add("name", ComponentSerialization.CODEC.encodeStart(ops, stack.getHoverName()).getOrThrow());
-                                com.google.gson.JsonArray lore = new com.google.gson.JsonArray();
-                                ItemLore itemLore = stack.get(DataComponents.LORE);
-                                if (itemLore != null) {
-                                    for (Component line : itemLore.lines()) lore.add(ComponentSerialization.CODEC.encodeStart(ops, line).getOrThrow());
-                                }
-                                item.add("lore", lore);
-                                items.add(item);
-                            }
-                            root.add("items", items);
-                            File dir = new File(Main.getConfigDir(), "itemcapture");
-                            dir.mkdirs();
-                            File file = new File(dir, System.currentTimeMillis() + ".json");
-                            Files.writeString(file.toPath(), new com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root));
-                            ChatTransmitter.addToQueue("Item capture: " + items.size() + " items -> " + file.getAbsolutePath());
-                        } catch (Throwable t) {
-                            t.printStackTrace();
-                            ChatTransmitter.addToQueue("Item capture failed: " + t);
                         }
                     }
-                });
+                    File dir = new File(Main.getConfigDir(), "nbtcapture");
+                    dir.mkdirs();
+                    File file = new File(dir, System.currentTimeMillis() + ".snbt");
+                    Files.writeString(file.toPath(), out.toString());
+                    ChatTransmitter.addToQueue("API item NBT capture -> " + file.getAbsolutePath());
+                } catch (Throwable t) {
+                    t.printStackTrace();
+                    ChatTransmitter.addToQueue("API item NBT capture failed: " + t);
+                }
             }
-        }, "DG-ItemCapture").start();
+        }, "DG-NbtCapture").start();
     }
 
     @DGCommand("dgdebug mockdungeonstart")

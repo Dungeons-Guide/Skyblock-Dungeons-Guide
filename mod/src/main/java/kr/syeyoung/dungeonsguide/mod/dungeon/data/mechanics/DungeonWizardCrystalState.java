@@ -20,7 +20,6 @@ package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
@@ -101,7 +100,6 @@ public class DungeonWizardCrystalState implements DungeonMechanicState {
         for (ItemStack stack : Minecraft.getInstance().player.getInventory().getNonEquipmentItems()) {
             if (stack.isEmpty()) continue;
             if (!stack.is(Items.PLAYER_HEAD)) continue;
-            // old: if (TextUtils.getFormattedName(stack).equals("§9Wizard's Crystal")) return "obtained-self";
             if (WIZARD_CRYSTAL.matches(stack.getHoverName())) return "obtained-self";
         }
         if (LegacyBlock.SKULL.is(data.secretPoint.getBlock(room))) {

@@ -20,6 +20,8 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile;
 
 
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.nbt.Tag;
@@ -131,10 +133,14 @@ public class PlayerProfileParser {
     private static final int LEGACY_ITEM_DATA_VERSION = 99;
     public static ItemStack deserializeNBT(CompoundTag nbtTagCompound) {
         if (nbtTagCompound.isEmpty()) return null;
+        RegistryOps<Tag> ops = Minecraft.getInstance().getConnection().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        Tag components = nbtTagCompound.get("components");
         Dynamic<Tag> fixed = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, nbtTagCompound),
                 LEGACY_ITEM_DATA_VERSION, SharedConstants.getCurrentVersion().dataVersion().version());
-        return ItemStack.CODEC.parse(Minecraft.getInstance().getConnection().registryAccess().createSerializationContext(NbtOps.INSTANCE), fixed.getValue())
-                .result().orElse(null);
+        ItemStack itemStack = ItemStack.CODEC.parse(ops, fixed.getValue()).result().orElse(null);
+        if (itemStack == null || components == null) return itemStack;
+        DataComponentPatch.CODEC.parse(ops, components).result().ifPresent(itemStack::applyComponents);
+        return itemStack;
     }
 
     public static ItemStack[] parseInventory(JsonObject object, String path, ItemStack[] itemStacks) throws IOException {
