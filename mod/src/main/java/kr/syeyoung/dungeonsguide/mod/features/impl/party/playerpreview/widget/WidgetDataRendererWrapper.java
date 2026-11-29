@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.widget;
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.IDataRenderer;
 import kr.syeyoung.dungeonsguide.mod.gui.DomElement;
@@ -70,7 +71,7 @@ public class WidgetDataRendererWrapper extends Widget implements Layouter, Rende
     private boolean tooltipOpen;
     @Override
     public boolean mouseMoved(int absMouseX, int absMouseY, double relMouseX0, double relMouseY0, boolean childHandled) {
-        List<String> toHover = null;
+        List<Component> toHover = null;
         if (getDomElement().getAbsBounds().contains(absMouseX, absMouseY))
             toHover = dataRenderer.onHover(profile);
 

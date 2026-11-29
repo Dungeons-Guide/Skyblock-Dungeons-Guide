@@ -91,7 +91,7 @@ public class RichText extends Widget implements Layouter, Renderer {
             usedUp += brokenWordData.getFirstWidth();
             line.add(brokenWordData.getFirst());
 
-            if (brokenWordData.getFirst().value.length == 0 && first.value.length != 0 && remaining == constraintBox.getMaxWidth()) {
+            if (brokenWordData.getFirst().value.length == 0 && first.value.length != 0 && first.value[0] != '\n' && remaining == constraintBox.getMaxWidth()) {
                 try {
                     throw new IllegalStateException("Can not fit stuff into this");
                 } catch (Exception e) {

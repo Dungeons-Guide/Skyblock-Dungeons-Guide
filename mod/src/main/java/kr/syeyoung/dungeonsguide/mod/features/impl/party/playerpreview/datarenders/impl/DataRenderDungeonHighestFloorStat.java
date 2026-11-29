@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.impl;
 
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.dataclasses.DungeonSpecificData;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.dataclasses.DungeonStat;
@@ -82,7 +83,7 @@ public class DataRenderDungeonHighestFloorStat implements IDataRenderer {
     }
 
     @Override
-    public List<String> onHover(PlayerProfile playerProfile) {
+    public List<Component> onHover(PlayerProfile playerProfile) {
 
         DungeonSpecificData<DungeonStat> dungeonStatDungeonSpecificData = playerProfile.getDungeonStats().get(dungeonType);
         if (dungeonStatDungeonSpecificData == null) return null;
@@ -92,16 +93,16 @@ public class DataRenderDungeonHighestFloorStat implements IDataRenderer {
         String floorName = (dungeonType == DungeonType.CATACOMBS ? "F" : "M") + dungeonStatDungeonSpecificData.getData().getHighestCompleted();
 
         return Arrays.asList(
-                "§bFloor "+floorName,
-                "§bBest Score§7: §f"+playedFloorFloorSpecificData.getData().getBestScore(),
-                "§bTotal Completions§7: §f"+playedFloorFloorSpecificData.getData().getCompletions(),
-                "§bTotal Watcher kills§7: §f"+playedFloorFloorSpecificData.getData().getWatcherKills(),
-                "§bTotal Runs§7: §f"+playedFloorFloorSpecificData.getData().getTimes_played(),
-                "§bFastest S+§7: §f"+(playedFloorFloorSpecificData.getData().getFastestTimeSPlus() != -1? TextUtils.formatTime(playedFloorFloorSpecificData.getData().getFastestTimeSPlus()) : "§7N/A"),
-                "§bFastest S§7: §f"+(playedFloorFloorSpecificData.getData().getFastestTimeS() != -1? TextUtils.formatTime(playedFloorFloorSpecificData.getData().getFastestTimeS()) : "§7N/A"),
-                "§bFastest Run§7: §f"+(playedFloorFloorSpecificData.getData().getFastestTime() != -1? TextUtils.formatTime(playedFloorFloorSpecificData.getData().getFastestTime()) : "§7N/A"),
-                "§bMost Mobs Killed§7: §f"+playedFloorFloorSpecificData.getData().getMostMobsKilled(),
-                "§bTotal Mobs Killed§7: §f"+playedFloorFloorSpecificData.getData().getMobsKilled()
+                Component.literal("§bFloor "+floorName),
+                Component.literal("§bBest Score§7: §f"+playedFloorFloorSpecificData.getData().getBestScore()),
+                Component.literal("§bTotal Completions§7: §f"+playedFloorFloorSpecificData.getData().getCompletions()),
+                Component.literal("§bTotal Watcher kills§7: §f"+playedFloorFloorSpecificData.getData().getWatcherKills()),
+                Component.literal("§bTotal Runs§7: §f"+playedFloorFloorSpecificData.getData().getTimes_played()),
+                Component.literal("§bFastest S+§7: §f"+(playedFloorFloorSpecificData.getData().getFastestTimeSPlus() != -1? TextUtils.formatTime(playedFloorFloorSpecificData.getData().getFastestTimeSPlus()) : "§7N/A")),
+                Component.literal("§bFastest S§7: §f"+(playedFloorFloorSpecificData.getData().getFastestTimeS() != -1? TextUtils.formatTime(playedFloorFloorSpecificData.getData().getFastestTimeS()) : "§7N/A")),
+                Component.literal("§bFastest Run§7: §f"+(playedFloorFloorSpecificData.getData().getFastestTime() != -1? TextUtils.formatTime(playedFloorFloorSpecificData.getData().getFastestTime()) : "§7N/A")),
+                Component.literal("§bMost Mobs Killed§7: §f"+playedFloorFloorSpecificData.getData().getMostMobsKilled()),
+                Component.literal("§bTotal Mobs Killed§7: §f"+playedFloorFloorSpecificData.getData().getMobsKilled())
         );
     }
 }

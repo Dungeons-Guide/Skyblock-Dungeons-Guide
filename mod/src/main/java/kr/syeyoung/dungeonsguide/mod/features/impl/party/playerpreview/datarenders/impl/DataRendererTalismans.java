@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.impl;
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 import net.minecraft.client.Minecraft;
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
@@ -63,13 +64,13 @@ public class DataRendererTalismans extends DataRendererTalismanBase {
     }
 
     @Override
-    public List<String> onHover(PlayerProfile playerProfile) {
+    public List<Component> onHover(PlayerProfile playerProfile) {
         int[] rawData = getTalismanRarityTallies(playerProfile).orElse(null);
         if (rawData == null) return null;
-        List<String> list = new ArrayList<>();
+        List<Component> list = new ArrayList<>();
 
         for (Rarity r : Rarity.values()) {
-            list.add(r.getColor()+r.name()+"§7: §e"+rawData[r.getIndex()]);
+            list.add(Component.literal(r.getColor()+r.name()+"§7: §e"+rawData[r.getIndex()]));
         }
         return list;
     }

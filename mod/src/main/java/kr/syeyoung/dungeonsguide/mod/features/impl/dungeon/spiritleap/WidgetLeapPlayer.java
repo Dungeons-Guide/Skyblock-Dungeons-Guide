@@ -1,8 +1,6 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon.spiritleap;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextColor;
 import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapterChestOverride;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
@@ -18,7 +16,7 @@ import net.minecraft.sounds.SoundEvents;
 public class WidgetLeapPlayer extends AnnotatedImportOnlyWidget {
 
     @Bind(variableName = "name")
-    public final BindableAttribute<String> playerName = new BindableAttribute<>(String.class);
+    public final BindableAttribute<Component> playerName = new BindableAttribute<>(Component.class);
     @Bind(variableName = "texture")
     public final BindableAttribute<String> texture = new BindableAttribute<>(String.class);
 
@@ -36,10 +34,7 @@ public class WidgetLeapPlayer extends AnnotatedImportOnlyWidget {
         this.borderColor.setValue(0xFFFFFFFF);
 
         Component hoverName = target.getItemStack().getHoverName();
-        TextColor color = hoverName.getStyle().getColor();
-        ChatFormatting formatting = color == null ? null : ChatFormatting.getByName(color.serialize());
-        String itemName = (formatting == null ? "" : formatting.toString()) + TextUtils.getVisibleText(hoverName);
-        this.playerName.setValue(itemName);
+        this.playerName.setValue(hoverName);
         this.texture.setValue(entry != null ? entry.getLocationSkin().toString() : "dungeonsguide:map/maptexture.png");
         this.warpTarget = target;
 
@@ -52,22 +47,22 @@ public class WidgetLeapPlayer extends AnnotatedImportOnlyWidget {
         // based on Adaptive
         if (clazz.startsWith("Archer")) {
             this.borderColor.setValue(0xFF5cae76); // green
-            this.playerName.setValue("§c[A] §r"+itemName);
+            this.playerName.setValue(Component.literal("§c[A] §r").append(hoverName));
         } else if (clazz.startsWith("Berserk")) {
             this.borderColor.setValue(0xFFdb4d46); // red
-            this.playerName.setValue("§c[B] §r"+itemName);
+            this.playerName.setValue(Component.literal("§c[B] §r").append(hoverName));
         } else if (clazz.startsWith("Mage")) {
             this.borderColor.setValue(0xFFba75e6); // purple
-            this.playerName.setValue("§c[M] §r"+itemName);
+            this.playerName.setValue(Component.literal("§c[M] §r").append(hoverName));
         } else if (clazz.startsWith("Healer")) {
             this.borderColor.setValue(0xFFe4b64e); // yellow
-            this.playerName.setValue("§c[H] §r"+itemName);
+            this.playerName.setValue(Component.literal("§c[H] §r").append(hoverName));
         } else if (clazz.startsWith("Tank")) {
             this.borderColor.setValue(0xFF8fd1c9); // blue
-            this.playerName.setValue("§c[T] §r"+itemName);
+            this.playerName.setValue(Component.literal("§c[T] §r").append(hoverName));
         } else if (clazz.startsWith("DEAD")) {
             this.borderColor.setValue(0xFF333333); // black
-            this.playerName.setValue("§c[Dead] §r"+itemName);
+            this.playerName.setValue(Component.literal("§c[Dead] §r").append(hoverName));
         }
     }
 

@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.advanced;
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenOpenEvent;
 
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
@@ -119,7 +120,7 @@ public class FeatureDebuggableMap extends RawRenderingGuiFeature  {
                     tooltipOpen = true;
                     PopupMgr.getPopupMgr(getDomElement()).openPopup(tooltip, a -> {});
                 }
-                tooltip.setTooltip(Arrays.asList(i+","+j,"Color: "+MapUtils.getColors()[j * 128 + i]));
+                tooltip.setTooltip(Arrays.asList(Component.literal(i+","+j), Component.literal("Color: "+MapUtils.getColors()[j * 128 + i])));
             } else if (tooltipOpen){
                 PopupMgr.getPopupMgr(getDomElement()).closePopup(tooltip, null);
                 tooltipOpen = false;

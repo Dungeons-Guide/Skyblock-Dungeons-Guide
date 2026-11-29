@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders;
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 
@@ -26,7 +27,7 @@ import java.util.List;
 
 public interface IDataRenderer {
     Dimension renderData(RenderingContext context, PlayerProfile playerProfile);
-    List<String> onHover(PlayerProfile playerProfile);
+    List<Component> onHover(PlayerProfile playerProfile);
 
 
     Dimension renderDummy(RenderingContext context);

@@ -18,8 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.widget;
 
-import java.util.stream.Collectors;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.Item;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
@@ -35,7 +34,6 @@ import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.ChatFormatting;
 
 import java.util.Collections;
 import java.util.List;
@@ -87,7 +85,7 @@ public class WidgetPlayerInventory extends Widget implements Renderer, Layouter 
     private boolean tooltipOpen;
     @Override
     public boolean mouseMoved(int absMouseX, int absMouseY, double relMouseX, double relMouseY, boolean childHandled) {
-        List<String> toHover = null;
+        List<Component> toHover = null;
         if (getDomElement().getAbsBounds().contains(absMouseX, absMouseY) && playerProfile.getInventory() != null) {
             ItemStack toHoverStack = null;
             for (int i = 0; i < playerProfile.getInventory().length; i++) {
@@ -100,18 +98,8 @@ public class WidgetPlayerInventory extends Widget implements Renderer, Layouter 
 
 
             if (toHoverStack != null) {
-                List<String> list = toHoverStack.getTooltipLines(Item.TooltipContext.of(Minecraft.getInstance().level), Minecraft.getInstance().player,
-                Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL)
-                // TODO: D5 stopgap (D125), 1.8.9 tooltips were legacy strings
-                .stream().map(TextUtils::getFormattedText).collect(Collectors.toList());
-                for (int i = 0; i < list.size(); ++i) {
-                    if (i == 0) {
-                        list.set(i, toHoverStack.getRarity().color() + list.get(i));
-                    } else {
-                        list.set(i, ChatFormatting.GRAY + list.get(i));
-                    }
-                }
-                toHover= list;
+                toHover = toHoverStack.getTooltipLines(Item.TooltipContext.of(Minecraft.getInstance().level), Minecraft.getInstance().player,
+                Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
             }
         }
 

@@ -18,8 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.customgui;
 
-import java.util.stream.Collectors;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.TooltipFlag;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
@@ -36,7 +35,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.ChatFormatting;
 import net.minecraft.resources.Identifier;
 
 import java.util.List;
@@ -51,7 +49,7 @@ public class WidgetPartyElement extends AnnotatedImportOnlyWidget {
     public final BindableAttribute<ItemStack> itemstack = new BindableAttribute<>(ItemStack.class);
 
     @Bind(variableName = "name")
-    public final BindableAttribute<String> name = new BindableAttribute<>(String.class, "");
+    public final BindableAttribute<Component> name = new BindableAttribute<>(Component.class, Component.empty());
     @Bind(variableName = "note")
     public final BindableAttribute<String> note = new BindableAttribute<>(String.class, "");
     @Bind(variableName = "sidenote")
@@ -154,17 +152,8 @@ public class WidgetPartyElement extends AnnotatedImportOnlyWidget {
 
     public MinecraftTooltip createTooltip() {
         if (party == null) return new MinecraftTooltip();
-        List<String> toHover = party.itemStack.getTooltipLines(Item.TooltipContext.of(Minecraft.getInstance().level), Minecraft.getInstance().player,
-                Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL)
-                // TODO: D5 stopgap (D125), 1.8.9 tooltips were legacy strings
-                .stream().map(TextUtils::getFormattedText).collect(Collectors.toList());
-        for (int i = 0; i < toHover.size(); ++i) {
-            if (i == 0) {
-                toHover.set(i, party.itemStack.getRarity().color() + toHover.get(i));
-            } else {
-                toHover.set(i, ChatFormatting.GRAY + toHover.get(i));
-            }
-        }
+        List<Component> toHover = party.itemStack.getTooltipLines(Item.TooltipContext.of(Minecraft.getInstance().level), Minecraft.getInstance().player,
+                Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
 
         MinecraftTooltip minecraftTooltip =  new MinecraftTooltip();
         minecraftTooltip.setTooltip(toHover);

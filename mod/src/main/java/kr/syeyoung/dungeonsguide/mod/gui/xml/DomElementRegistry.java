@@ -83,6 +83,7 @@ public class DomElementRegistry {
         register("line", new ExportedWidgetConverter(Line::new));
         register("border", new ExportedWidgetConverter(Border::new));
         register("Text", new ExportedWidgetConverter(Text::new));
+        register("ComponentText", new ExportedWidgetConverter(ComponentText::new));
         register("slot", new ExportedWidgetConverter(Slot::new));
         register("clip", new ExportedWidgetConverter(Clip::new));
         register("measure", new ExportedWidgetConverter(Measure::new));

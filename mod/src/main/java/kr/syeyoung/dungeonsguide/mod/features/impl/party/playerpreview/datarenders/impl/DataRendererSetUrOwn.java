@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.impl;
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.IDataRenderer;
 import net.minecraft.client.Minecraft;
@@ -39,7 +40,7 @@ public class DataRendererSetUrOwn implements IDataRenderer {
     }
 
     @Override
-    public List<String> onHover(PlayerProfile playerProfile) {
+    public List<Component> onHover(PlayerProfile playerProfile) {
         return null;
     }
 

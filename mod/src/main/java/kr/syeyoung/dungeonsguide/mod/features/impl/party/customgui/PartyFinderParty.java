@@ -22,9 +22,7 @@ import net.minecraft.core.component.DataComponents;
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.nbt.CompoundTag;
@@ -35,7 +33,7 @@ import java.util.List;
 
 public class PartyFinderParty {
     public ItemStack itemStack;
-    public String leader = "";
+    public Component leader = Component.empty();
     public List<MemberData> members = new ArrayList<>();
 
     public String note = "";
@@ -104,9 +102,7 @@ public class PartyFinderParty {
                 party.members.add(new MemberData(playerName, clazz, Integer.parseInt(clazzLv)));
             }
         }
-        TextColor color = name.getStyle().getColor();
-        ChatFormatting formatting = color == null ? null : ChatFormatting.getByName(color.serialize());
-        party.leader = (formatting == null ? "" : formatting.toString()) + name.getString().split("'")[0];
+        party.leader = Component.literal(name.getString().split("'")[0]).withStyle(name.getStyle());
         return party;
     }
 }

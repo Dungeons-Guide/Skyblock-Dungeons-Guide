@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.richtext.config;
 
+import java.util.stream.Collectors;
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
 import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
 import kr.syeyoung.dungeonsguide.mod.gui.Widget;
@@ -40,7 +42,7 @@ public class WidgetConstStyleGroupStyleLineDerivedColor extends AnnotatedImportO
     @Bind(variableName = "value")
     public final BindableAttribute<Widget> value = new BindableAttribute<>(Widget.class);
 
-    private List<String> hover;
+    private List<Component> hover;
     private Supplier<Boolean> eraseEvaluator;
     public WidgetConstStyleGroupStyleLineDerivedColor(String name, Supplier<Boolean> erase, boolean isPresent, AColor derivedColor, String eraseReason) {
         super(Identifier.parse("dungeonsguide:gui/config/text/styleline.gui"));
@@ -49,7 +51,7 @@ public class WidgetConstStyleGroupStyleLineDerivedColor extends AnnotatedImportO
         refresh();
 
         if (erase.get())
-            hover = Arrays.asList(eraseReason.split("\n"));
+            hover = Arrays.stream(eraseReason.split("\n")).map(Component::literal).collect(Collectors.toList());
 
         this.value.setValue(new WidgetConstColor(isPresent, derivedColor));
     }
@@ -65,7 +67,7 @@ public class WidgetConstStyleGroupStyleLineDerivedColor extends AnnotatedImportO
         if (childHandled) return false;
         if (hover == null) return false;
         getDomElement().setCursor(EnumCursor.NOT_ALLOWED);
-        List<String> toHover = hover;
+        List<Component> toHover = hover;
 
         if (toHover != null)
             tooltip.setTooltip(toHover);

@@ -18,8 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.widget;
 
-import java.util.stream.Collectors;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.Item;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
@@ -44,7 +43,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.ChatFormatting;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
@@ -154,17 +152,8 @@ public class PlayerModelRenderer extends AnnotatedExportOnlyWidget implements La
         }
         if (toHover != null && toHover.isEmpty()) toHover = null;
         if (toHover != null) {
-            List<String> list = toHover.getTooltipLines(Item.TooltipContext.of(Minecraft.getInstance().level), Minecraft.getInstance().player,
-                Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL)
-                // TODO: D5 stopgap (D125), 1.8.9 tooltips were legacy strings
-                .stream().map(TextUtils::getFormattedText).collect(Collectors.toList());
-            for (int i = 0; i < list.size(); ++i) {
-                if (i == 0) {
-                    list.set(i, toHover.getRarity().color() + list.get(i));
-                } else {
-                    list.set(i, ChatFormatting.GRAY + list.get(i));
-                }
-            }
+            List<Component> list = toHover.getTooltipLines(Item.TooltipContext.of(Minecraft.getInstance().level), Minecraft.getInstance().player,
+                Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
             tooltip.setTooltip(list);
         }
         if (toHover == null && tooltipOpen) {

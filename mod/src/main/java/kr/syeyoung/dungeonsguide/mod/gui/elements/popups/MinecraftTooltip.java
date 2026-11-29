@@ -36,15 +36,20 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
-import net.minecraft.locale.Language;
-import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Component;
 import org.joml.Vector2ic;
 
 public class MinecraftTooltip extends Widget implements Renderer, Layouter {
-    public List<String> tooltip = new ArrayList<>();
+    public List<Component> tooltip = new ArrayList<>();
+    private List<ClientTooltipComponent> lines = new ArrayList<>();
 
-    public void setTooltip(List<String> tooltip) {
+    public void setTooltip(List<Component> tooltip) {
         this.tooltip = tooltip;
+        List<ClientTooltipComponent> lines = new ArrayList<>();
+        for (Component line : tooltip) {
+            lines.add(ClientTooltipComponent.create(line.getVisualOrderText()));
+        }
+        this.lines = lines;
     }
 
     @Override
@@ -69,10 +74,6 @@ public class MinecraftTooltip extends Widget implements Renderer, Layouter {
     @Override
     public void doRender(float partialTicks, RenderingContext context, DomElement buildContext) {
         Font font = Minecraft.getInstance().font;
-        List<ClientTooltipComponent> lines = new ArrayList<>();
-        for (String line : tooltip) {
-            lines.add(ClientTooltipComponent.create(Language.getInstance().getVisualOrder(FormattedText.of(line))));
-        }
         if (lines.isEmpty()) return;
 
         int textWidth = 0;

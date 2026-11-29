@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.impl;
 
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.IDataRenderer;
 import net.minecraft.client.Minecraft;
@@ -52,19 +53,19 @@ public class DataRendererLilyWeight implements IDataRenderer {
     }
 
     @Override
-    public List<String> onHover(PlayerProfile playerProfile) {
+    public List<Component> onHover(PlayerProfile playerProfile) {
         PlayerProfile.LilyWeight lilyWeight= playerProfile.getLilyWeight();
         if (lilyWeight == null) return null;
         return Arrays.asList(
-                        "§bDungeon Weights§7: §e"+ String.format("%.3f",lilyWeight.getCatacombs_base()+lilyWeight.getCatacombs_master()+lilyWeight.getCatacombs_exp()),
-                        "   §bCatacomb Completion§7: §e"+String.format("%.3f",lilyWeight.getCatacombs_base()),
-                        "   §bMaster Completion§7: §e"+String.format("%.3f", lilyWeight.getCatacombs_master()),
-                        "   §bExperience§7: §e"+String.format("%.3f", lilyWeight.getCatacombs_exp()),
-                        "§bSkill Weights§7: §e"+ String.format("%.3f", lilyWeight.getSkill_base() + lilyWeight.getSkill_overflow()),
-                        "   §bSkill Weight§7: §e"+String.format("%.3f", lilyWeight.getSkill_base()),
-                        "   §bOverflow Weight§7: §e"+String.format("%.3f", lilyWeight.getSkill_overflow()),
-                        "§bSlayer Weight§7: §e"+String.format("%.3f", lilyWeight.getSlayer()),
-                        "§bTotal§7: §e"+String.format("%.3f", lilyWeight.getTotal())
+                        Component.literal("§bDungeon Weights§7: §e"+ String.format("%.3f",lilyWeight.getCatacombs_base()+lilyWeight.getCatacombs_master()+lilyWeight.getCatacombs_exp())),
+                        Component.literal("   §bCatacomb Completion§7: §e"+String.format("%.3f",lilyWeight.getCatacombs_base())),
+                        Component.literal("   §bMaster Completion§7: §e"+String.format("%.3f", lilyWeight.getCatacombs_master())),
+                        Component.literal("   §bExperience§7: §e"+String.format("%.3f", lilyWeight.getCatacombs_exp())),
+                        Component.literal("§bSkill Weights§7: §e"+ String.format("%.3f", lilyWeight.getSkill_base() + lilyWeight.getSkill_overflow())),
+                        Component.literal("   §bSkill Weight§7: §e"+String.format("%.3f", lilyWeight.getSkill_base())),
+                        Component.literal("   §bOverflow Weight§7: §e"+String.format("%.3f", lilyWeight.getSkill_overflow())),
+                        Component.literal("§bSlayer Weight§7: §e"+String.format("%.3f", lilyWeight.getSlayer())),
+                        Component.literal("§bTotal§7: §e"+String.format("%.3f", lilyWeight.getTotal()))
                 );
     }
 }

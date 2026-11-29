@@ -19,9 +19,8 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.customgui;
 
 import net.minecraft.network.chat.Component;
-import java.util.stream.Collectors;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.world.item.TooltipFlag;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.ItemLore;
@@ -57,7 +56,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.ChatFormatting;
 import net.minecraft.resources.Identifier;
 
 import java.util.*;
@@ -127,7 +125,7 @@ public class WidgetPartyFinder extends AnnotatedImportOnlyWidget {
     public final BindableAttribute<String> sort = new BindableAttribute<>(String.class, "");
 
     @Bind(variableName = "party")
-    public final BindableAttribute<String> party = new BindableAttribute<>(String.class, "");
+    public final BindableAttribute<Component> party = new BindableAttribute<>(Component.class, Component.empty());
 
     private void setDelistable(boolean delistable) {
         partyButtons.setValue((PartyManager.INSTANCE.getPartyContext() != null && !PartyManager.INSTANCE.isLeader()) ? "leave" : (delistable ? "delist" : "create"));
@@ -378,22 +376,13 @@ public class WidgetPartyFinder extends AnnotatedImportOnlyWidget {
 
     public void extractMyParty(ItemStack itemStack) {
         if (itemStack.isEmpty() || !itemStack.is(Items.PLAYER_HEAD)) {
-            party.setValue("");
+            party.setValue(Component.empty());
             return;
         }
 
-        List<String> list = itemStack.getTooltipLines(Item.TooltipContext.of(Minecraft.getInstance().level), Minecraft.getInstance().player,
-                Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL)
-                // TODO: D5 stopgap (D125), 1.8.9 tooltips were legacy strings
-                .stream().map(TextUtils::getFormattedText).collect(Collectors.toList());
-        for (int i = 0; i < list.size(); ++i) {
-            if (i == 0) {
-                list.set(i, itemStack.getRarity().color() + list.get(i));
-            } else {
-                list.set(i, ChatFormatting.GRAY + list.get(i));
-            }
-        }
-        party.setValue(String.join("\n", list));
+        List<Component> list = itemStack.getTooltipLines(Item.TooltipContext.of(Minecraft.getInstance().level), Minecraft.getInstance().player,
+                Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+        party.setValue(ComponentUtils.formatList(list, Component.literal("\n")));
     }
 
     private static final ComponentMatcher SEARCH_DUNGEON = ComponentMatcher.compile("^§aDungeon: ");

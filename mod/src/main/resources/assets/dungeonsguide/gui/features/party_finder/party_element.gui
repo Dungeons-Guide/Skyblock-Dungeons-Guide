@@ -30,7 +30,7 @@
                         <size width="3"/>
                         <size width="100">
                             <align vAlign="CENTER" hAlign="START">
-                                <Text bind:text="name" color="#FFFFFFFF"/>
+                                <ComponentText bind:text="name" color="#FFFFFFFF"/>
                             </align>
                         </size>
                         <Text bind:text="note" color="#FFFFFFFF"/>

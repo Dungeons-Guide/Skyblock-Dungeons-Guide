@@ -31,12 +31,10 @@ import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedExportOnlyWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Export;
 import net.minecraft.client.Minecraft;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -93,22 +91,12 @@ public class ItemStackRender extends AnnotatedExportOnlyWidget implements Render
     public boolean mouseMoved(int absMouseX, int absMouseY, double relMouseX, double relMouseY, boolean childHandled) {
         if (hover.getValue() == null || !hover.getValue()) return true;
 
-        List<String> toHover = null;
+        List<Component> toHover = null;
         if (getDomElement().getAbsBounds().contains(absMouseX, absMouseY)) {
             ItemStack toHoverStack = itemstack.getValue();
 
             if (toHoverStack != null) {
-                // TODO: D5, the lines lose their own formatting until DG's text model is decided
-                List<Component> lines = Screen.getTooltipFromItem(Minecraft.getInstance(), toHoverStack);
-                List<String> list = new ArrayList<>();
-                for (int i = 0; i < lines.size(); ++i) {
-                    if (i == 0) {
-                        list.add(toHoverStack.getRarity().color() + lines.get(i).getString());
-                    } else {
-                        list.add(ChatFormatting.GRAY + lines.get(i).getString());
-                    }
-                }
-                toHover= list;
+                toHover = Screen.getTooltipFromItem(Minecraft.getInstance(), toHoverStack);
             }
         }
 

@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.impl;
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 import net.minecraft.client.Minecraft;
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
@@ -70,8 +71,8 @@ public class DataRendererMagicPower extends DataRendererTalismanBase {
     }
 
     @Override
-    public List<String> onHover(PlayerProfile playerProfile) {
-        return Collections.singletonList(renderMagicPower(playerProfile));
+    public List<Component> onHover(PlayerProfile playerProfile) {
+        return Collections.singletonList(Component.literal(renderMagicPower(playerProfile)));
     }
 
 
