@@ -192,7 +192,6 @@ public class GeneralRoomProcessor implements RoomProcessor {
             ChatTransmitter.sendDebugChat(Component.empty().append(chat.copy()).append(" - received"));
         }
         if (!TextUtils.getVisibleText(chat).contains("/")) return;
-        // TODO: 1.8.9's getPosition() floored (x, y + 0.5, z), (x + 0.5, y + 0.5, z + 0.5) for the local player; blockPosition() floors (x, y, z)
         BlockPos pos = Minecraft.getInstance().player.blockPosition();
 
         DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();

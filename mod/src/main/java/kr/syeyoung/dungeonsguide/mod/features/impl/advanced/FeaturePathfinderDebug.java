@@ -180,7 +180,6 @@ public class FeaturePathfinderDebug extends SimpleFeature {
                 );
 
                 for (PathfindResult.PathfindNode pose : res.getNodeList()) {
-                    // TODO: 1.8.9's getPosition() floored (x, y + 0.5, z), (x + 0.5, y + 0.5, z + 0.5) for the local player; blockPosition() floors (x, y, z)
                     if (pose.getType() != null && pose.getType() != PathfindResult.PathfindNode.NodeType.WALK && pose.getType() != PathfindResult.PathfindNode.NodeType.STONK_WALK && pose.distanceSq(Minecraft.getInstance().player.blockPosition()) < 100) {
                         RenderUtils.drawTextAtWorld(event.container, pose.getType().toString(), pose.getX(), pose.getY() + 0.5f, pose.getZ(),
                                 0xFF000000 | c.getRGB(), 0.02f, false, true, event.partialTicks);
