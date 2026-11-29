@@ -311,7 +311,6 @@ public class FeatureRegistry {
 
     // Chat Utils
     public static final FeatureDisableMessage FIX_MESSAGES = register(new FeatureDisableMessage());
-    public static final FeatureCopyMessages ETC_COPY_MSG = register(new FeatureCopyMessages());
 
     // API
 

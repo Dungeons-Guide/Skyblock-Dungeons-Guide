@@ -112,7 +112,7 @@ public class FabricEventBridge {
             lastGameMessage = null;
             return event == null ? message : event.message;
         });
-        // TODO: there is no MODIFY for player chat on 26.1, so replacing the message does nothing here
+        // there is no MODIFY for player chat on 26.1, so replacing the message does nothing here; Hypixel sends player chat as system messages (MODIFY_GAME above)
         ClientReceiveMessageEvents.ALLOW_CHAT.register((message, playerChatMessage, sender, boundChatType, timestamp) ->
                 !fire(new ChatReceivedEvent((byte) 0, message)));
 

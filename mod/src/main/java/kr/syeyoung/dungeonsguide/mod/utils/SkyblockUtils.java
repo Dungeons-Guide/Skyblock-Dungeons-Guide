@@ -32,8 +32,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 public class SkyblockUtils {
-    // TODO: D125 stopgap until measured (dgdebug itemcapture): 1.8.9 kept SkyBlock's ExtraAttributes in the item's nbt,
-    // 26.1 has custom_data; this reads a nested ExtraAttributes compound, else custom_data's root. Empty if none
     public static CompoundTag getExtraAttributes(ItemStack itemStack) {
         CustomData customData = itemStack.get(DataComponents.CUSTOM_DATA);
         if (customData == null) return new CompoundTag();
