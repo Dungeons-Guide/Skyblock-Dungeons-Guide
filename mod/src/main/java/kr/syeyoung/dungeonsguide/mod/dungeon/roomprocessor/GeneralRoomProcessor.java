@@ -356,7 +356,7 @@ public class GeneralRoomProcessor implements RoomProcessor {
 
     }
 
-    public static final BlockState STONE = LegacyBlock.STONE.state(2);
+    public static final BlockState STONE = Blocks.POLISHED_GRANITE.defaultBlockState();
     @Override
     public void onBlockUpdate(BlockUpdateEvent blockUpdateEvent) {
         for (Tuple<BlockPos, BlockState> updatedBlock : blockUpdateEvent.getUpdatedBlocks()) {

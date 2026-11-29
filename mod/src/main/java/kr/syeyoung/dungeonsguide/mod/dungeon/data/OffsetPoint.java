@@ -115,12 +115,6 @@ public class OffsetPoint implements Cloneable {
         return dungeonRoom.getRelativeBlockPosAt(relBp.getX(), relBp.getY(), relBp.getZ());
     }
 
-    public int getData(DungeonRoom dungeonRoom) {
-        BlockPos relBp = toRotatedRelBlockPos(dungeonRoom);
-
-        return dungeonRoom.getRelativeBlockDataAt(relBp.getX(), relBp.getY(), relBp.getZ());
-    }
-
     @Override
     public Object clone() throws CloneNotSupportedException {
         return new OffsetPoint(x,y,z);

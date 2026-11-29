@@ -18,19 +18,17 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.bossfight;
 
+import net.minecraft.world.level.block.Block;
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.events.impl.LivingTickEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.BlockUpdateEvent;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import lombok.Getter;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Tuple;
 
@@ -63,18 +61,18 @@ public class BossfightProcessorLivid extends GeneralBossfightProcessor {
             put("Purple", "§5"); // dark purple
             put("Arcade", "§e"); // yellow
     }};
-    private static final Map<Integer, String> lividMetadata = new HashMap<Integer, String>() {{
-        put(0, "Vendetta"); // white
-        put(2, "Crossed"); // magenta
-        put(4, "Arcade"); // yellow
-        put(5, "Smile"); // light green
-        put(6, "Crossed"); // pink
-        put(7, "Doctor"); // gray
-        put(8, "Doctor"); // gray
-        put(10, "Purple"); // dark purple
-        put(11, "Scream"); // blue
-        put(13, "Frog"); // green
-        put(14, "Hockey"); // red
+    private static final Map<Block, String> lividMetadata = new HashMap<Block, String>() {{
+        put(Blocks.WHITE_WOOL, "Vendetta");
+        put(Blocks.MAGENTA_WOOL, "Crossed");
+        put(Blocks.YELLOW_WOOL, "Arcade");
+        put(Blocks.LIME_WOOL, "Smile");
+        put(Blocks.PINK_WOOL, "Crossed");
+        put(Blocks.GRAY_WOOL, "Doctor");
+        put(Blocks.LIGHT_GRAY_WOOL, "Doctor");
+        put(Blocks.PURPLE_WOOL, "Purple");
+        put(Blocks.BLUE_WOOL, "Scream");
+        put(Blocks.GREEN_WOOL, "Frog");
+        put(Blocks.RED_WOOL, "Hockey");
     }};
     private static final Map<String, ComponentMatcher> lividNameMatchers = new HashMap<>();
     private static final Map<String, ComponentMatcher> lividStandMatchers = new HashMap<>();
@@ -85,10 +83,10 @@ public class BossfightProcessorLivid extends GeneralBossfightProcessor {
         }
     }
 
-    private int correctLivid = 14;
+    private Block correctLivid = Blocks.RED_WOOL;
     @Override
     public void onEntityUpdate(LivingTickEvent updateEvent) {
-        correctLivid = LegacyBlock.meta(Minecraft.getInstance().level.getBlockState(new BlockPos(5, 108, 42)));
+        correctLivid = Minecraft.getInstance().level.getBlockState(new BlockPos(5, 108, 42)).getBlock();
         realLividName = lividMetadata.get(correctLivid);
         prefix = lividColorPrefix.get(realLividName);
         if (lividNameMatchers.get(realLividName).matches(updateEvent.entityLiving.getName()) && updateEvent.entityLiving instanceof RemotePlayer) {

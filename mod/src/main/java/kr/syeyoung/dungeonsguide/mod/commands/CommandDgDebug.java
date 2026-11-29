@@ -18,6 +18,9 @@
 
 package kr.syeyoung.dungeonsguide.mod.commands;
 
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import com.google.gson.JsonElement;
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
@@ -77,7 +80,6 @@ import kr.syeyoung.dungeonsguide.mod.utils.MapUtils;
 import kr.syeyoung.dungeonsguide.mod.wsresource.StaticResourceCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.CompoundTag;
@@ -1216,42 +1218,42 @@ public class CommandDgDebug {
                     OffsetPoint offsetPoint = ((DungeonSecretEssenceState.DungeonSecretEssenceData) value).getSecretPoint();
                     if (!(dungeonRoomInfo.getBlock(offsetPoint, 0).getBlock() instanceof AbstractSkullBlock)) {
                         System.out.println("setblock "+offsetPoint+" to skul on "+dungeonRoomInfo.getName());
-                        dungeonRoomInfo.setBlock(offsetPoint, LegacyBlock.SKULL.state(0));
+                        dungeonRoomInfo.setBlock(offsetPoint, Blocks.PLAYER_HEAD.defaultBlockState());
                     }
                 } else if (value instanceof DungeonRedstoneKeyState.DungeonRedstoneKeyData) {
                     OffsetPoint offsetPoint = ((DungeonRedstoneKeyState.DungeonRedstoneKeyData) value).getSecretPoint();
                     if (!(dungeonRoomInfo.getBlock(offsetPoint, 0).getBlock() instanceof AbstractSkullBlock)) {
                         System.out.println("setblock "+offsetPoint+" to skul on "+dungeonRoomInfo.getName());
-                        dungeonRoomInfo.setBlock(offsetPoint, LegacyBlock.SKULL.state(0));
+                        dungeonRoomInfo.setBlock(offsetPoint, Blocks.PLAYER_HEAD.defaultBlockState());
                     }
                 } else if (value instanceof DungeonWizardCrystalState.DungeonWizardCrystalData) {
                     OffsetPoint offsetPoint = ((DungeonWizardCrystalState.DungeonWizardCrystalData) value).getSecretPoint();
                         if (!(dungeonRoomInfo.getBlock(offsetPoint, 0).getBlock() instanceof AbstractSkullBlock)) {
                             System.out.println("setblock "+offsetPoint+" to skul on "+dungeonRoomInfo.getName());
-                            dungeonRoomInfo.setBlock(offsetPoint, LegacyBlock.SKULL.state(0));
+                            dungeonRoomInfo.setBlock(offsetPoint, Blocks.PLAYER_HEAD.defaultBlockState());
                         }
                 } else if (value instanceof DungeonSecretChestState.DungeonSecretChestData) {
                     OffsetPoint offsetPoint = ((DungeonSecretChestState.DungeonSecretChestData) value).getSecretPoint();
                         if (!dungeonRoomInfo.getBlock(offsetPoint, 0).is(Blocks.CHEST)) {
                             System.out.println("setblock "+offsetPoint+" to chest on "+dungeonRoomInfo.getName());
-                            dungeonRoomInfo.setBlock(offsetPoint, LegacyBlock.CHEST.state(0));
+                            dungeonRoomInfo.setBlock(offsetPoint, Blocks.CHEST.defaultBlockState());
                         }
                 } else if (value instanceof DungeonOnewayLeverState.DungeonOnewayLeverData) {
                     OffsetPoint offsetPoint = ((DungeonOnewayLeverState.DungeonOnewayLeverData) value).getLeverPoint();
                         if (!dungeonRoomInfo.getBlock(offsetPoint, 0).is(Blocks.LEVER)) {
                             System.out.println("setblock "+offsetPoint+" to lever on "+dungeonRoomInfo.getName());
-                            dungeonRoomInfo.setBlock(offsetPoint, LegacyBlock.LEVER.state(0));
+                            dungeonRoomInfo.setBlock(offsetPoint, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.CEILING).setValue(LeverBlock.FACING, Direction.WEST));
                         }
                 } else if (value instanceof DungeonSecretDoubleChestState.DungeonSecretDoubleChestData) {
                     OffsetPoint offsetPoint = ((DungeonSecretDoubleChestState.DungeonSecretDoubleChestData) value).getSecretPoint();
                         if (!dungeonRoomInfo.getBlock(offsetPoint, 0).is(Blocks.CHEST)) {
                             System.out.println("setblock "+offsetPoint+" to chest on "+dungeonRoomInfo.getName());
-                            dungeonRoomInfo.setBlock(offsetPoint, LegacyBlock.CHEST.state(0));
+                            dungeonRoomInfo.setBlock(offsetPoint, Blocks.CHEST.defaultBlockState());
                         }
                     OffsetPoint offsetPoint2 = ((DungeonSecretDoubleChestState.DungeonSecretDoubleChestData) value).getSecretPoint2();
                         if (!dungeonRoomInfo.getBlock(offsetPoint2, 0).is(Blocks.CHEST)) {
                             System.out.println("setblock "+offsetPoint2+" to chest on "+dungeonRoomInfo.getName());
-                            dungeonRoomInfo.setBlock(offsetPoint2, LegacyBlock.CHEST.state(0));
+                            dungeonRoomInfo.setBlock(offsetPoint2, Blocks.CHEST.defaultBlockState());
                         }
                 }
             }

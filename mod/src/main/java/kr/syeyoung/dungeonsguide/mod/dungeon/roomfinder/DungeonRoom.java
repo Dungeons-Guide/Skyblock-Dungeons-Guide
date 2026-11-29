@@ -68,7 +68,6 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.world.MinecraftWorld;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.EmptyLevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 
 @Getter
 public class DungeonRoom  {
@@ -357,16 +356,6 @@ public class DungeonRoom  {
 
     public Vec3 getRelativeVec3At(double x, double y, double z) {
         return new Vec3(x,y,z).add(roomBounds.getMin().getX(), roomBounds.getMin().getY(), roomBounds.getMin().getZ());
-    }
-
-    public int getRelativeBlockDataAt(int x, int y, int z) {
-        // validate x y z's
-        if (getRoomBounds().canAccessRelative(x,z)) {
-            BlockPos pos = new BlockPos(x,y,z).offset(roomBounds.getMin().getX(), roomBounds.getMin().getY(), roomBounds.getMin().getZ());
-            BlockState iBlockState = getCachedWorld().getBlockState(pos);
-            return LegacyBlock.meta(iBlockState);
-        }
-        return -1;
     }
 
     public void chunkUpdate(LevelChunk newChunk) {

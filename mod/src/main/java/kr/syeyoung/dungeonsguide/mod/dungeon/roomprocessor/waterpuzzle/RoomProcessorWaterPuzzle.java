@@ -18,9 +18,10 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.waterpuzzle;
 
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.core.registries.BuiltInRegistries;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderHUDEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -116,11 +117,10 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
                 Direction enumFacing = lever.getValue(LeverBlock.FACING);
                 BlockPos newPos = lever.getValue(LeverBlock.FACE) == AttachFace.WALL ? pos.offset(-enumFacing.getStepX(),0,-enumFacing.getStepZ()) : pos;
 
-                int id = LegacyBlock.legacyId(w.getBlockState(newPos));
-                int data = LegacyBlock.meta(w.getBlockState(newPos));
+                String key = BuiltInRegistries.BLOCK.getKey(w.getBlockState(newPos).getBlock()).toString();
 
-                switchFlips.put(id+":"+data, new ArrayList<>());
-                switchLoc.put(id+":"+data, pos);
+                switchFlips.put(key, new ArrayList<>());
+                switchLoc.put(key, pos);
             }
         }
         switchLoc.put("mainStream", ((OffsetPoint) getDungeonRoom().getDungeonRoomInfo().getProperties().get("water-lever")).getBlockPos(getDungeonRoom()));
@@ -140,20 +140,22 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
                 OffsetPoint back = backPoints.get(x * 25 +y);
 
                 ptMapping.put(new Simulator.Pt(x,y), front.getBlockPos(getDungeonRoom()));
-                int frontId = LegacyBlock.legacyId(front.getBlock(getDungeonRoom()));
-                int backId = LegacyBlock.legacyId(back.getBlock(getDungeonRoom()));
-                int frontData = front.getData(getDungeonRoom());
-                int backData = back.getData(getDungeonRoom());
+                BlockState frontBlock = front.getBlock(getDungeonRoom());
+                BlockState backBlock = back.getBlock(getDungeonRoom());
+                String frontKey = BuiltInRegistries.BLOCK.getKey(frontBlock.getBlock()).toString();
+                String backKey = BuiltInRegistries.BLOCK.getKey(backBlock.getBlock()).toString();
+                boolean frontWater = frontBlock.is(Blocks.WATER);
+                int frontLevel = frontWater ? frontBlock.getValue(LiquidBlock.LEVEL) : 0;
 
                 if (switchfips) {
                     String switchD;
 
-                    if (switchFlips.containsKey(switchD = (backId + ":" + backData)) || switchFlips.containsKey(switchD = (frontId + ":" + frontData))) {
+                    if (switchFlips.containsKey(switchD = backKey) || switchFlips.containsKey(switchD = frontKey)) {
                         switchFlips.get(switchD).add(new Simulator.Pt(x, y));
                     }
                 }
 
-                if (frontId == 0 || frontId == 8  /*flowing*/|| frontId == 9) {
+                if (frontBlock.isAir() || frontWater) {
                     if (y == 24) {
                         OffsetPoint pos;
                         if (x != 0) {
@@ -162,13 +164,11 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
                             pos = frontPoints.get((x+1) * 25 +y);
                         }
 
-                        int id = LegacyBlock.legacyId(pos.getBlock(getDungeonRoom()));
-                        int data= pos.getData(getDungeonRoom());
-                        waterNodeEnds.put(id+":"+data, new Simulator.Pt(x,y));
+                        waterNodeEnds.put(BuiltInRegistries.BLOCK.getKey(pos.getBlock(getDungeonRoom()).getBlock()).toString(), new Simulator.Pt(x,y));
                     }
 
-                    nodes[y][x] = new Simulator.Node(frontId != 0 ? frontData >= 8 ? 8 : 8-frontData : 0,
-                            frontId == 0 ? Simulator.NodeType.AIR :
+                    nodes[y][x] = new Simulator.Node(frontWater ? frontLevel >= 8 ? 8 : 8-frontLevel : 0,
+                            !frontWater ? Simulator.NodeType.AIR :
                             y == 0 ? Simulator.NodeType.SOURCE :
                                     Simulator.NodeType.WATER, false);
                 } else {
@@ -185,7 +185,7 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
         for (OffsetPoint offsetPoint : doorsClosed.getOffsetPointList()) {
             BlockState block = offsetPoint.getBlock(getDungeonRoom());
             if (block == null || !block.isAir()) {
-                targetDoors.add(LegacyBlock.legacyId(offsetPoint.getBlock(getDungeonRoom()))+":"+offsetPoint.getData(getDungeonRoom()));
+                targetDoors.add(BuiltInRegistries.BLOCK.getKey(block.getBlock()).toString());
             }
         }
     }
