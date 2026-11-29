@@ -1,11 +1,11 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.world;
 
+import net.minecraft.world.level.block.Blocks;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.RoomBounds;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import net.minecraft.world.level.block.Block;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.StairBlock;
@@ -129,13 +129,13 @@ public class CollisionStateCalculatingCoordinateMap implements ICoordinateMap<Co
 
                         int breakFactor = instaBreakCalc.getBlock(k1, i2, l1).getFactor();
                         if (breakFactor > 0) {
-                            if (i2 == maxY - 1 && (!LegacyBlock.IRON_BARS.is(state) && !(state.getBlock() instanceof FenceBlock)) && !(state.getBlock() instanceof AbstractSkullBlock)) {
+                            if (i2 == maxY - 1 && (!state.is(Blocks.IRON_BARS) && !(state.getBlock() instanceof FenceBlock)) && !(state.getBlock() instanceof AbstractSkullBlock)) {
                                 // head level no break
                                 notstonkable = 99;
                             } else {
                                 notstonkable+= breakFactor;
                             }
-                            if (LegacyBlock.BEDROCK.is(state)) {
+                            if (state.is(Blocks.BEDROCK)) {
                                 notstonkable = 99;
                             }
                         }

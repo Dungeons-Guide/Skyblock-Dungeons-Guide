@@ -98,7 +98,7 @@ public class RoomProcessorTeleportMazeSolver extends GeneralRoomProcessor {
                 return;
             }
             for (BlockPos allInBox : BlockPos.betweenClosed(lastPlayerLocation, pos2)) {
-                if (LegacyBlock.IRON_BARS.is(w.getBlockState(allInBox.offset(0,1,0)))) {
+                if (w.getBlockState(allInBox.offset(0,1,0)).is(Blocks.IRON_BARS)) {
                     teleport = true;
                     break;
                 }
@@ -112,14 +112,14 @@ public class RoomProcessorTeleportMazeSolver extends GeneralRoomProcessor {
                 }
 
                 for (BlockPos allInBox : BlockPos.betweenClosed(pos2.offset(-1, 0, -1), pos2.offset(1, 0, 1))) {
-                    if (LegacyBlock.END_PORTAL_FRAME.is(w.getBlockState(allInBox))) {
+                    if (w.getBlockState(allInBox).is(Blocks.END_PORTAL_FRAME)) {
                         if (!visitedPortals.contains(allInBox))
                         visitedPortals.add(allInBox.immutable());
                         break;
                     }
                 }
                 for (BlockPos allInBox : BlockPos.betweenClosed(lastPlayerLocation.offset(-1, -1, -1), lastPlayerLocation.offset(1, 1, 1))) {
-                    if (LegacyBlock.END_PORTAL_FRAME.is(w.getBlockState(allInBox))) {
+                    if (w.getBlockState(allInBox).is(Blocks.END_PORTAL_FRAME)) {
                         if (!visitedPortals.contains(allInBox))
                         visitedPortals.add(allInBox.immutable());
                         break;

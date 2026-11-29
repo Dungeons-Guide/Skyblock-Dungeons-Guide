@@ -18,7 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.actions;
 
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.actions.route.RoomState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -36,7 +36,8 @@ public class ActionBreakWithSuperBoom extends AbstractAction {
 
     @Override
     public boolean isComplete(DungeonRoom dungeonRoom) {
-        return LegacyBlock.AIR.is(target.getOffsetPointList().get(0).getBlock(dungeonRoom));
+        BlockState block = target.getOffsetPointList().get(0).getBlock(dungeonRoom);
+        return block != null && block.isAir();
     }
 
     public ActionBreakWithSuperBoom(OffsetPointSet target) {

@@ -120,10 +120,10 @@ public class FineGridStonkingBFS implements IPathfinder {
     private boolean emptyFor(BlockState blockState) {
         if (LegacyBlock.CARPET.is(blockState)) return true;
         if (blockState.getBlock() instanceof AbstractSkullBlock) return true;
-        if (LegacyBlock.STANDING_SIGN.is(blockState)) return false;
-        if (LegacyBlock.WALL_SIGN.is(blockState)) return false;
-        if (LegacyBlock.AIR.is(blockState)) return true;
-        if (LegacyBlock.QUARTZ_ORE.is(blockState)) return true;
+        if (blockState.is(Blocks.OAK_SIGN)) return false;
+        if (blockState.is(Blocks.OAK_WALL_SIGN)) return false;
+        if (blockState.isAir()) return true;
+        if (blockState.is(Blocks.NETHER_QUARTZ_ORE)) return true;
         if (blockState.getShape(Minecraft.getInstance().level, new BlockPos(0,0,0)).isEmpty()) return true;
         if (blockState.getCollisionShape(Minecraft.getInstance().level, new BlockPos(0,0,0)).isEmpty()) return true;
         return false;
@@ -153,7 +153,7 @@ public class FineGridStonkingBFS implements IPathfinder {
             BlockState b = dungeonRoom.getActualBlock((n.coordinate.x-1) / 2, n.coordinate.y / 2 - 1, (n.coordinate.z-1) / 2);
             BlockState b2 = dungeonRoom.getActualBlock((n.coordinate.x-1) / 2, n.coordinate.y / 2, (n.coordinate.z-1) / 2);
             if (b.getBlock() instanceof FenceBlock || b.getBlock() instanceof WallBlock) {
-                if (LegacyBlock.AIR.is(b2)) {
+                if (b2.isAir()) {
                     Node neighbor = openNode(n.coordinate.x, n.coordinate.y + 1, n.coordinate.z);
                     CollisionStateCalculatingCoordinateMap.CollisionState neighborState = dungeonRoom.getBlock(neighbor.coordinate.x, neighbor.coordinate.y, neighbor.coordinate.z);
                     neighbor.blocked = neighborState.isBlocked();
@@ -183,7 +183,7 @@ public class FineGridStonkingBFS implements IPathfinder {
                         n.coordinate.y / 2 - 1,
                         (n.coordinate.z-1) / 2);
 
-                for (BlockPos target : ShadowCast.realShadowcast((x,y,z) -> !LegacyBlock.AIR.is(dungeonRoom.getActualBlock(x,y,z)), start.getX(), start.getY(), start.getZ(),
+                for (BlockPos target : ShadowCast.realShadowcast((x,y,z) -> !dungeonRoom.getActualBlock(x,y,z).isAir(), start.getX(), start.getY(), start.getZ(),
                         algorithmSetting.getEtherwarpRadius(), algorithmSetting.getEtherwarpLeeway(), algorithmSetting.getEtherwarpOffset())) {
                     if (start.distToLowCornerSqr(target.getX()/2.0, target.getY()/2.0 - 1.5 , target.getZ()/2.0) >57 * 57) continue;
                     if (target.getX()  < dungeonRoom.getMinX()) continue;
@@ -314,7 +314,7 @@ public class FineGridStonkingBFS implements IPathfinder {
 //                    if (neighborState)
 
                     boolean elligibleForTntPearl = algorithmSetting.isTntpearl() && neighborState.isOnGround() && !neighborState.isClip()
-                            && value.getStepY() == 0 && neighbor.coordinate.y % 2 == 0 && originalPearlType == PearlCalculatingCoordinateMap.PearlLandType.FLOOR_WALL && LegacyBlock.AIR.is(dungeonRoom.getActualBlock((int) Math.floor(neighbor.coordinate.x / 2.0), neighbor.coordinate.y / 2, (int) Math.floor(neighbor.coordinate.z / 2.0)));
+                            && value.getStepY() == 0 && neighbor.coordinate.y % 2 == 0 && originalPearlType == PearlCalculatingCoordinateMap.PearlLandType.FLOOR_WALL && dungeonRoom.getActualBlock((int) Math.floor(neighbor.coordinate.x / 2.0), neighbor.coordinate.y / 2, (int) Math.floor(neighbor.coordinate.z / 2.0)).isAir();
 
                     if (!neighborState.isClip() && !elligibleForTntPearl) {
                         continue; // can not go from non-clip to blocked.

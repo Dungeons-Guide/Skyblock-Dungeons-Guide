@@ -18,7 +18,6 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.actions;
 
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetVec3;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.PossibleClickingSpot;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.PossibleMoveSpot;
@@ -494,8 +493,8 @@ public class RaytraceHelper {
                     boolean isAir = false;
                     for (int xp = Mth.floor(x - 0.3); xp < Mth.floor(x + 0.3) + 1; xp++) {
                         for (int zp = Mth.floor(z - 0.3); zp < Mth.floor(z + 0.3) + 1; zp++) {
-                            isAir |= LegacyBlock.AIR.is(w.getBlockState(BlockPos.containing(xp, posToCheck.y, zp)));
-                            isAir |= LegacyBlock.AIR.is(w.getBlockState(BlockPos.containing(xp, posToCheck.y-1, zp)));
+                            isAir |= w.getBlockState(BlockPos.containing(xp, posToCheck.y, zp)).isAir();
+                            isAir |= w.getBlockState(BlockPos.containing(xp, posToCheck.y-1, zp)).isAir();
                         }
                     }
                     if ((int)(y*2) % 2 == 1) {

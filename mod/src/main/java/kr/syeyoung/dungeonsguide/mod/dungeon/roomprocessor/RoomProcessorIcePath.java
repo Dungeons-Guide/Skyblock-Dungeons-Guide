@@ -18,11 +18,11 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 
+import net.minecraft.world.level.block.state.BlockState;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.Level;
 import net.minecraft.client.Minecraft;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import com.google.common.base.Predicate;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -105,7 +105,8 @@ public class RoomProcessorIcePath extends GeneralRoomProcessor {
             for (int x =0; x < width; x++) {
                 OffsetPoint op = ops.getOffsetPointList().get(y * width + x);
                 map2[y][x] = op;
-                map[y][x] = LegacyBlock.AIR.is(op.getBlock(getDungeonRoom())) ? 0 : 1;
+                BlockState block = op.getBlock(getDungeonRoom());
+                map[y][x] = block != null && block.isAir() ? 0 : 1;
             }
         }
         endNode.addAll(endNodes.getOffsetPointList());

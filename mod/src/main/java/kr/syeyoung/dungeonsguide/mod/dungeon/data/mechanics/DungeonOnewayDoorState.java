@@ -18,8 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import net.minecraft.world.level.block.state.BlockState;
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -100,7 +100,8 @@ public class DungeonOnewayDoorState implements DungeonMechanicState, WorldMutati
     public boolean isBlocking(DungeonRoom dungeonRoom) {
 
         for (OffsetPoint offsetPoint : data.secretPoint.getOffsetPointList()) {
-            if (!LegacyBlock.AIR.is(offsetPoint.getBlock(dungeonRoom))) {
+            BlockState block = offsetPoint.getBlock(dungeonRoom);
+            if (block == null || !block.isAir()) {
                 BlockPos blockPos = offsetPoint.getBlockPos(dungeonRoom);
                 if (Minecraft.getInstance().level != null && !Minecraft.getInstance().level.getEntitiesOfClass(FallingBlockEntity.class, new AABB(
                             blockPos.getX(), blockPos.getY() - 4, blockPos.getZ(),

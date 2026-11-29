@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder;
 
+import net.minecraft.world.level.block.Blocks;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.DungeonRoomInfo;
 import kr.syeyoung.dungeonsguide.mod.utils.ArrayUtils;
 import kr.syeyoung.dungeonsguide.mod.utils.ShortUtils;
@@ -120,7 +121,7 @@ public class RoomMatcher {
                 }
 
                 BlockState b = dungeonRoom.getRelativeBlockAt(x,0,z);
-                if (b == null || LegacyBlock.CHEST.is(b) || LegacyBlock.TRAPPED_CHEST.is(b)) {
+                if (b == null || b.is(Blocks.CHEST) || b.is(Blocks.TRAPPED_CHEST)) {
                     data[z][x] = -1;
                 } else {
                     data[z][x] = roomInfo.getPaletteIndex(b);

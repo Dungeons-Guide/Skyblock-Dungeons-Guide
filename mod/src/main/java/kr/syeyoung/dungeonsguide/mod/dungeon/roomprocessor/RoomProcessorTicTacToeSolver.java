@@ -20,7 +20,6 @@ package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 import net.minecraft.client.Minecraft;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
@@ -58,9 +57,9 @@ public class RoomProcessorTicTacToeSolver extends GeneralRoomProcessor {
                 OffsetPoint op = this.board.getOffsetPointList().get(x * 3 + y);
                 BlockPos bpos = op.getBlockPos(getDungeonRoom());
                 BlockState b = w.getBlockState(bpos);
-                if (LegacyBlock.STONE_BUTTON.is(b)) {
+                if (b.is(Blocks.STONE_BUTTON)) {
                     board[y][x] = 0;
-                } else if (LegacyBlock.AIR.is(b)){
+                } else if (b.isAir()){
                     AABB abab = new AABB(bpos.getX() , bpos.getY(), bpos.getZ(), bpos.getX() +1, bpos.getY() +1, bpos.getZ() +1);
                     List<ItemFrame> frames = Minecraft.getInstance().level.getEntitiesOfClass(ItemFrame.class, abab);
                     if (frames.isEmpty()) board[y][x] = 0;

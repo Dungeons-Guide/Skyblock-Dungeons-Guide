@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 
+import net.minecraft.world.level.block.Blocks;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 import com.google.common.base.Predicate;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
@@ -26,7 +27,6 @@ import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -98,7 +98,7 @@ public class RoomProcessorRiddle extends GeneralRoomProcessor {
                 for (BlockPos allInBox : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) {
                     BlockState b = w.getBlockState(allInBox);
 
-                    if ((LegacyBlock.CHEST.is(b) || LegacyBlock.TRAPPED_CHEST.is(b))&& allInBox.distSqr(pos) == 1 ) {
+                    if ((b.is(Blocks.CHEST) || b.is(Blocks.TRAPPED_CHEST))&& allInBox.distSqr(pos) == 1 ) {
                         this.chest = allInBox.immutable();
                         return;
                     }

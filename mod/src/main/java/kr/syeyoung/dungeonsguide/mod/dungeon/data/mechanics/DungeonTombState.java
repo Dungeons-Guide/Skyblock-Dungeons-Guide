@@ -19,7 +19,6 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -100,7 +99,8 @@ public class DungeonTombState implements DungeonMechanicState, WorldMutatingMech
     @Override
     public boolean isBlocking(DungeonRoom dungeonRoom) {
         for (OffsetPoint offsetPoint : data.secretPoint.getOffsetPointList()) {
-            if (!LegacyBlock.AIR.is(offsetPoint.getBlock(dungeonRoom))) return true;
+            BlockState block = offsetPoint.getBlock(dungeonRoom);
+            if (block == null || !block.isAir()) return true;
         }
         return false;
     }
@@ -115,7 +115,7 @@ public class DungeonTombState implements DungeonMechanicState, WorldMutatingMech
         BlockState b = Blocks.AIR.defaultBlockState();
         if (!data.secretPoint.getOffsetPointList().isEmpty())
             b = data.secretPoint.getOffsetPointList().get(0).getBlock(room);
-        return LegacyBlock.AIR.is(b) ? "open" : "closed";
+        return b != null && b.isAir() ? "open" : "closed";
     }
 
     @Override

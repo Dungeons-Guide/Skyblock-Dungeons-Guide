@@ -1231,24 +1231,24 @@ public class CommandDgDebug {
                         }
                 } else if (value instanceof DungeonSecretChestState.DungeonSecretChestData) {
                     OffsetPoint offsetPoint = ((DungeonSecretChestState.DungeonSecretChestData) value).getSecretPoint();
-                        if (!LegacyBlock.CHEST.is(dungeonRoomInfo.getBlock(offsetPoint, 0))) {
+                        if (!dungeonRoomInfo.getBlock(offsetPoint, 0).is(Blocks.CHEST)) {
                             System.out.println("setblock "+offsetPoint+" to chest on "+dungeonRoomInfo.getName());
                             dungeonRoomInfo.setBlock(offsetPoint, LegacyBlock.CHEST.state(0));
                         }
                 } else if (value instanceof DungeonOnewayLeverState.DungeonOnewayLeverData) {
                     OffsetPoint offsetPoint = ((DungeonOnewayLeverState.DungeonOnewayLeverData) value).getLeverPoint();
-                        if (!LegacyBlock.LEVER.is(dungeonRoomInfo.getBlock(offsetPoint, 0))) {
+                        if (!dungeonRoomInfo.getBlock(offsetPoint, 0).is(Blocks.LEVER)) {
                             System.out.println("setblock "+offsetPoint+" to lever on "+dungeonRoomInfo.getName());
                             dungeonRoomInfo.setBlock(offsetPoint, LegacyBlock.LEVER.state(0));
                         }
                 } else if (value instanceof DungeonSecretDoubleChestState.DungeonSecretDoubleChestData) {
                     OffsetPoint offsetPoint = ((DungeonSecretDoubleChestState.DungeonSecretDoubleChestData) value).getSecretPoint();
-                        if (!LegacyBlock.CHEST.is(dungeonRoomInfo.getBlock(offsetPoint, 0))) {
+                        if (!dungeonRoomInfo.getBlock(offsetPoint, 0).is(Blocks.CHEST)) {
                             System.out.println("setblock "+offsetPoint+" to chest on "+dungeonRoomInfo.getName());
                             dungeonRoomInfo.setBlock(offsetPoint, LegacyBlock.CHEST.state(0));
                         }
                     OffsetPoint offsetPoint2 = ((DungeonSecretDoubleChestState.DungeonSecretDoubleChestData) value).getSecretPoint2();
-                        if (!LegacyBlock.CHEST.is(dungeonRoomInfo.getBlock(offsetPoint2, 0))) {
+                        if (!dungeonRoomInfo.getBlock(offsetPoint2, 0).is(Blocks.CHEST)) {
                             System.out.println("setblock "+offsetPoint2+" to chest on "+dungeonRoomInfo.getName());
                             dungeonRoomInfo.setBlock(offsetPoint2, LegacyBlock.CHEST.state(0));
                         }

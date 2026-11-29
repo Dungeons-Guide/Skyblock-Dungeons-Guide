@@ -31,7 +31,6 @@ import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.BlockPos;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
@@ -82,7 +81,7 @@ public class FeatureSimonSaysSolver extends SimpleFeature {
             orderClick.clear();
             orderBuild.clear();
             wasButton = false;
-        } else if (!wasButton && LegacyBlock.STONE_BUTTON.is(w.getBlockState(new BlockPos(110, 121, 92)))){
+        } else if (!wasButton && w.getBlockState(new BlockPos(110, 121, 92)).is(Blocks.STONE_BUTTON)){
             orderClick.addAll(orderBuild);
             wasButton = true;
         }
@@ -90,7 +89,7 @@ public class FeatureSimonSaysSolver extends SimpleFeature {
 
         if (!wasButton) {
             for (BlockPos allInBox : BlockPos.betweenClosed(new BlockPos(111, 120, 92), new BlockPos(111, 123, 95))) {
-                if (LegacyBlock.SEA_LANTERN.is(w.getBlockState(allInBox)) && !orderBuild.contains(allInBox)) {
+                if (w.getBlockState(allInBox).is(Blocks.SEA_LANTERN) && !orderBuild.contains(allInBox)) {
                     orderBuild.add(allInBox.immutable());
                 }
             }
@@ -109,7 +108,7 @@ public class FeatureSimonSaysSolver extends SimpleFeature {
 
         BlockPos pos = event.pos.offset(1,0,0);
         if (120 <= pos.getY() && pos.getY() <= 123 && pos.getX() == 111 && 92 <= pos.getZ() && pos.getZ() <= 95) {
-            if (!LegacyBlock.STONE_BUTTON.is(w.getBlockState(event.pos))) return;
+            if (!w.getBlockState(event.pos).is(Blocks.STONE_BUTTON)) return;
             if (pos.equals(orderClick.peek())) {
                 orderClick.poll();
             }

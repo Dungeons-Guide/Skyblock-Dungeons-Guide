@@ -106,9 +106,9 @@ public class DungeonSecretEssenceState implements DungeonMechanicState, ISecret 
                     }
                 }
             }
-        } else if (LegacyBlock.AIR.is(blockState) && essenceWasThere) {
+        } else if (blockState.isAir() && essenceWasThere) {
             found = true;
-        } else if (LegacyBlock.AIR.is(blockState) && !essenceWasThere) {
+        } else if (blockState.isAir() && !essenceWasThere) {
             if (pos.distToLowCornerSqr(Minecraft.getInstance().player.getX(), Minecraft.getInstance().player.getY(), Minecraft.getInstance().player.getZ()) < 25) {
                 nearbyTicks++;
             }

@@ -20,7 +20,6 @@ package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.boxpuzzle;
 
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderHUDEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
@@ -87,7 +86,7 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
                 }
                 BlockPos pos = poses[y][x];
                 BlockState b = w.getBlockState(pos);
-                if (LegacyBlock.AIR.is(b))
+                if (b.isAir())
                     board[y][x] = 0;
                 else
                     board[y][x] = 1;

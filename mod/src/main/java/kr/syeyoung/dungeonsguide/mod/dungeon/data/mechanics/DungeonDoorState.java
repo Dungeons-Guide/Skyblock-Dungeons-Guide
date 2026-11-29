@@ -18,8 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import net.minecraft.world.level.block.state.BlockState;
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -110,7 +110,8 @@ public class DungeonDoorState implements WorldMutatingMechanicState {
     @Override
     public boolean isBlocking(DungeonRoom dungeonRoom) {
         for (OffsetPoint offsetPoint : data.secretPoint.getOffsetPointList()) {
-            if (!LegacyBlock.AIR.is(offsetPoint.getBlock(dungeonRoom))) return true;
+            BlockState block = offsetPoint.getBlock(dungeonRoom);
+            if (block == null || !block.isAir()) return true;
         }
         return false;
     }

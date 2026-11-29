@@ -262,7 +262,7 @@ public class GeneralRoomProcessor implements RoomProcessor {
 
         if (event.pos != null) {
             BlockState iBlockState = event.world.getBlockState(event.pos);
-            if (LegacyBlock.CHEST.is(iBlockState) || LegacyBlock.TRAPPED_CHEST.is(iBlockState))
+            if (iBlockState.is(Blocks.CHEST) || iBlockState.is(Blocks.TRAPPED_CHEST))
                 lastChest = event.pos;
         }
 

@@ -108,7 +108,8 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
 
     private void buildLeverStates(){
         for (OffsetPoint offsetPoint : levers.getOffsetPointList()) {
-            if (LegacyBlock.LEVER.is(offsetPoint.getBlock(getDungeonRoom()))){
+            BlockState block = offsetPoint.getBlock(getDungeonRoom());
+            if (block != null && block.is(Blocks.LEVER)){
                 BlockPos pos = offsetPoint.getBlockPos(getDungeonRoom());
                 DGWorld w=  getDungeonRoom().getContext().getWorld();
                 BlockState lever = w.getBlockState(pos);
@@ -182,7 +183,8 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
     private void targetDoors() {
         targetDoors.clear();
         for (OffsetPoint offsetPoint : doorsClosed.getOffsetPointList()) {
-            if (!LegacyBlock.AIR.is(offsetPoint.getBlock(getDungeonRoom()))) {
+            BlockState block = offsetPoint.getBlock(getDungeonRoom());
+            if (block == null || !block.isAir()) {
                 targetDoors.add(LegacyBlock.legacyId(offsetPoint.getBlock(getDungeonRoom()))+":"+offsetPoint.getData(getDungeonRoom()));
             }
         }

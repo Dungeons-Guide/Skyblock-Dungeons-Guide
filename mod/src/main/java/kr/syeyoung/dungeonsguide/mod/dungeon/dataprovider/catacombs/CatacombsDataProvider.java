@@ -18,9 +18,9 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.dataprovider.catacombs;
 
+import net.minecraft.world.level.block.Blocks;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.dataprovider.DungeonSpecificDataProvider;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -47,7 +47,7 @@ public abstract class CatacombsDataProvider implements DungeonSpecificDataProvid
         for (int i = 0; i < 5; i++) {
             for (Vector2d vector2d: directions) {
                 BlockPos test = BlockPos.containing(pos.getX() + vector2d.x * i, pos.getY(), pos.getZ() + vector2d.y * i);
-                if (LegacyBlock.IRON_BARS.is(w.getBlockState(test))) {
+                if (w.getBlockState(test).is(Blocks.IRON_BARS)) {
                     return vector2d;
                 }
             }
@@ -87,7 +87,7 @@ public abstract class CatacombsDataProvider implements DungeonSpecificDataProvid
             for (int i = 0; i < 5; i++) {
                 for (Vector2d vector2d:directions) {
                     BlockPos test = BlockPos.containing(pos.getX() + vector2d.x * i, pos.getY(), pos.getZ() + vector2d.y * i);
-                    if (LegacyBlock.IRON_BARS.is(w.getBlockState(test))) {
+                    if (w.getBlockState(test).is(Blocks.IRON_BARS)) {
                         return BlockPos.containing(pos.getX() + vector2d.x * (i + 2), pos.getY() - 2, pos.getZ() + vector2d.y * (i+2));
                     }
                 }

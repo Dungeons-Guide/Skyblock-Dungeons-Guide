@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.bossfight;
 
+import net.minecraft.world.level.block.Blocks;
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
@@ -72,7 +73,7 @@ public class BossfightProcessorThorn extends GeneralBossfightProcessor {
                 for (int y = -30; y <= 30; y++) {
                     BlockPos newPos = new BlockPos(5 + x, 77, 5 + y);
                     BlockState b = w.getBlockState(newPos);
-                    if ((LegacyBlock.COAL_BLOCK.is(b) || LegacyBlock.SEA_LANTERN.is(b)) && !LegacyBlock.CARPET.is(w.getBlockState(newPos.offset(0, 1, 0))))
+                    if ((b.is(Blocks.COAL_BLOCK) || b.is(Blocks.SEA_LANTERN)) && !LegacyBlock.CARPET.is(w.getBlockState(newPos.offset(0, 1, 0))))
                         progressBar.add(newPos);
                 }
             }
@@ -98,7 +99,7 @@ public class BossfightProcessorThorn extends GeneralBossfightProcessor {
         int total = progressBar.size(), lit = 0;
         if (total == 0) return 0;
         for (BlockPos pos : progressBar) {
-            if (LegacyBlock.SEA_LANTERN.is(w.getBlockState(pos))) lit++;
+            if (w.getBlockState(pos).is(Blocks.SEA_LANTERN)) lit++;
         }
 
         return lit / (double)total;
@@ -112,7 +113,7 @@ public class BossfightProcessorThorn extends GeneralBossfightProcessor {
             BlockPos pos = new BlockPos(205,77, 205);
             RenderUtils.highlightBlock(event.container, pos, new Color(0, 255, 255, 50), event.partialTicks, false);
             for (BlockPos pos2 : progressBar) {
-                RenderUtils.highlightBlock(event.container, pos2, LegacyBlock.SEA_LANTERN.is(w.getBlockState(pos2)) ?
+                RenderUtils.highlightBlock(event.container, pos2, w.getBlockState(pos2).is(Blocks.SEA_LANTERN) ?
                             new Color(0, 255, 0, 50) : new Color(255,0,0, 50), event.partialTicks, false);
             }
         } catch (Exception e) {

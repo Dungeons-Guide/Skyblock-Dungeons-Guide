@@ -19,7 +19,6 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -111,7 +110,8 @@ public class DungeonFakeChestTrapState implements DungeonMechanicState {
 
     public boolean isBlocking(DungeonRoom dungeonRoom) {
         for (OffsetPoint offsetPoint : data.tnts.getOffsetPointList()) {
-            if (!LegacyBlock.AIR.is(offsetPoint.getBlock(dungeonRoom))) return true;
+            BlockState block = offsetPoint.getBlock(dungeonRoom);
+            if (block == null || !block.isAir()) return true;
         }
         return false;
     }
@@ -121,7 +121,7 @@ public class DungeonFakeChestTrapState implements DungeonMechanicState {
         BlockState b = Blocks.AIR.defaultBlockState();
         if (!data.tnts.getOffsetPointList().isEmpty())
             b = data.tnts.getOffsetPointList().get(0).getBlock(room);
-        return LegacyBlock.AIR.is(b) ? "triggered" : "untriggered";
+        return b != null && b.isAir() ? "triggered" : "untriggered";
     }
 
     @Override

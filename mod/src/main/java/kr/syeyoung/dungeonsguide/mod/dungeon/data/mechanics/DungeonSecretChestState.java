@@ -19,7 +19,6 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.PrecalculatedStonk;
@@ -70,7 +69,7 @@ public class DungeonSecretChestState implements DungeonMechanicState, ISecret {
     public void tick(DungeonRoom dungeonRoom) {
         BlockPos pos = data.secretPoint.getBlockPos(dungeonRoom);
         BlockState blockState = dungeonRoom.getContext().getWorld().getBlockState(pos);
-        if (LegacyBlock.CHEST.is(blockState) || LegacyBlock.TRAPPED_CHEST.is(blockState)) {
+        if (blockState.is(Blocks.CHEST) || blockState.is(Blocks.TRAPPED_CHEST)) {
             ChestBlockEntity chest = (ChestBlockEntity) dungeonRoom.getContext().getWorld().getBlockEntity(pos);
             if (chest != null) {
                 if (chest.getOpenNess(1.0f) > 0) {
@@ -94,11 +93,11 @@ public class DungeonSecretChestState implements DungeonMechanicState, ISecret {
         BlockPos pos = data.secretPoint.getBlockPos(dungeonRoom);
         BlockState blockState = dungeonRoom.getCachedWorld().getBlockState(pos);
         if (lastMeasuredChestStatus != LastMeasuredChestStatus.WASNT_THERE)
-            return (lastMeasuredChestStatus == LastMeasuredChestStatus.OPENED || LegacyBlock.AIR.is(blockState)) ? SecretStatus.FOUND : SecretStatus.CREATED;
+            return (lastMeasuredChestStatus == LastMeasuredChestStatus.OPENED || blockState.isAir()) ? SecretStatus.FOUND : SecretStatus.CREATED;
 
-        if (LegacyBlock.AIR.is(blockState)) {
+        if (blockState.isAir()) {
             return SecretStatus.DEFINITELY_NOT;
-        } else if (!LegacyBlock.CHEST.is(blockState) && !LegacyBlock.TRAPPED_CHEST.is(blockState)) {
+        } else if (!blockState.is(Blocks.CHEST) && !blockState.is(Blocks.TRAPPED_CHEST)) {
             return SecretStatus.ERROR;
         } else {
             ChestBlockEntity chest = (ChestBlockEntity) dungeonRoom.getContext().getWorld().getBlockEntity(pos);

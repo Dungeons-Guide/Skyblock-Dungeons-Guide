@@ -67,9 +67,9 @@ public class RoomProcessorCreeperSolver extends GeneralRoomProcessor {
 
         for (BlockPos pos : BlockPos.betweenClosed(low, high)) {
             BlockState b = DungeonsGuide.getDungeonsGuide().getBlockCache().getBlockState(pos);
-            if (LegacyBlock.PRISMARINE.is(b) || LegacyBlock.SEA_LANTERN.is(b)) {
+            if (LegacyBlock.PRISMARINE.is(b) || b.is(Blocks.SEA_LANTERN)) {
                 for (Direction face:Direction.values()) {
-                    if (LegacyBlock.AIR.is(w.getBlockState(pos.relative(face)))) {
+                    if (w.getBlockState(pos.relative(face)).isAir()) {
                         prismarines.add(pos.immutable());
                         break;
                     }
@@ -137,8 +137,8 @@ public class RoomProcessorCreeperSolver extends GeneralRoomProcessor {
         for (int i = 0; i < poses.size(); i++) {
             BlockPos[] poset = poses.get(i);
             Color color = colors[i % colors.length];
-            boolean oneIsConnected = !LegacyBlock.SEA_LANTERN.is(w.getBlockState(poset[0])) &&
-                    !LegacyBlock.SEA_LANTERN.is(w.getBlockState(poset[1]));
+            boolean oneIsConnected = !w.getBlockState(poset[0]).is(Blocks.SEA_LANTERN) &&
+                    !w.getBlockState(poset[1]).is(Blocks.SEA_LANTERN);
             RenderUtils.drawLine(event.container, new Vec3(poset[0].getX() +0.5, poset[0].getY() +0.5, poset[0].getZ()+0.5),
                     new Vec3(poset[1].getX() +0.5, poset[1].getY() +0.5, poset[1].getZ()+0.5), oneIsConnected ? new Color(0,0,0,50) : color, event.partialTicks, true);
         }
