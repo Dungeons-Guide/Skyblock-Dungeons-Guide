@@ -18,7 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.pathfinding.pathfinder;
 
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
+import net.minecraft.tags.BlockTags;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.BoundingBox;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.PathfindResult;
@@ -118,7 +118,7 @@ public class FineGridStonkingBFS implements IPathfinder {
     private boolean finished = false;
 
     private boolean emptyFor(BlockState blockState) {
-        if (LegacyBlock.CARPET.is(blockState)) return true;
+        if (blockState.is(BlockTags.WOOL_CARPETS)) return true;
         if (blockState.getBlock() instanceof AbstractSkullBlock) return true;
         if (blockState.is(Blocks.OAK_SIGN)) return false;
         if (blockState.is(Blocks.OAK_WALL_SIGN)) return false;

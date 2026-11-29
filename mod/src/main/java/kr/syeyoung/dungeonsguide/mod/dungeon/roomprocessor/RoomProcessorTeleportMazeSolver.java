@@ -18,8 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 
+import java.util.Set;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
@@ -40,6 +40,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class RoomProcessorTeleportMazeSolver extends GeneralRoomProcessor {
+    private static final Set<Block> TELEPORT_PAD_SLABS = Set.of(Blocks.BRICK_SLAB, Blocks.COBBLESTONE_SLAB, Blocks.NETHER_BRICK_SLAB, Blocks.PETRIFIED_OAK_SLAB,
+            Blocks.QUARTZ_SLAB, Blocks.SANDSTONE_SLAB, Blocks.SMOOTH_STONE_SLAB, Blocks.STONE_BRICK_SLAB, Blocks.RED_SANDSTONE_SLAB);
     @Nullable
     private BlockPos lastPlayerLocation;
 
@@ -89,7 +91,7 @@ public class RoomProcessorTeleportMazeSolver extends GeneralRoomProcessor {
             times++;
         }
 
-        if (LegacyBlock.STONE_SLAB.is(b) || LegacyBlock.STONE_SLAB2.is(b)) {
+        if (TELEPORT_PAD_SLABS.contains(b.getBlock())) {
             boolean teleport = false;
             if (lastPlayerLocation == null) {
                 return;

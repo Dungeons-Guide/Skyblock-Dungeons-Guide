@@ -18,8 +18,9 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.AbstractSkullBlock;
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -94,7 +95,8 @@ public class DungeonRedstoneKeySlotState implements DungeonMechanicState {
     @Override
     public String getCurrentState() {
         for (OffsetPoint offsetPoint : data.headPoint.getOffsetPointList()) {
-            if (LegacyBlock.SKULL.is(offsetPoint.getBlock(room))) {
+            BlockState block = offsetPoint.getBlock(room);
+            if (block != null && block.getBlock() instanceof AbstractSkullBlock) {
                 return "triggered";
             }
         }

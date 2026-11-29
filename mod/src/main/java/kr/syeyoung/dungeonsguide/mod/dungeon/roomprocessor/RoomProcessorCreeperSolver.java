@@ -19,7 +19,6 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
@@ -67,7 +66,7 @@ public class RoomProcessorCreeperSolver extends GeneralRoomProcessor {
 
         for (BlockPos pos : BlockPos.betweenClosed(low, high)) {
             BlockState b = DungeonsGuide.getDungeonsGuide().getBlockCache().getBlockState(pos);
-            if (LegacyBlock.PRISMARINE.is(b) || b.is(Blocks.SEA_LANTERN)) {
+            if (b.is(Blocks.PRISMARINE) || b.is(Blocks.PRISMARINE_BRICKS) || b.is(Blocks.DARK_PRISMARINE) || b.is(Blocks.SEA_LANTERN)) {
                 for (Direction face:Direction.values()) {
                     if (w.getBlockState(pos.relative(face)).isAir()) {
                         prismarines.add(pos.immutable());

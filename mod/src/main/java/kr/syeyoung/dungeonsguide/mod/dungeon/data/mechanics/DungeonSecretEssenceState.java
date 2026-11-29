@@ -18,11 +18,11 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import net.minecraft.world.level.block.AbstractSkullBlock;
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EquipmentSlot;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import com.google.common.collect.Sets;
 import com.mojang.authlib.GameProfile;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
@@ -74,7 +74,7 @@ public class DungeonSecretEssenceState implements DungeonMechanicState, ISecret 
     public void tick(DungeonRoom dungeonRoom) {
         BlockPos pos = data.secretPoint.getBlockPos(dungeonRoom);
         BlockState blockState = dungeonRoom.getCachedWorld().getBlockState(pos);
-        if (LegacyBlock.SKULL.is(blockState)) {
+        if (blockState.getBlock() instanceof AbstractSkullBlock) {
             essenceWasThere = true;
             List<ArmorStand> entities = Minecraft.getInstance().level.getEntitiesOfClass(ArmorStand.class, new AABB(pos.getX(),pos.getY()-3,pos.getZ(), pos.getX()+1, pos.getY()+2, pos.getZ()+1));
             BlockEntity tileEntity = dungeonRoom.getCachedWorld().getBlockEntity(pos);

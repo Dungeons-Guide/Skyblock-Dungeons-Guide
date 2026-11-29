@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.commands;
 
+import net.minecraft.world.level.block.AbstractSkullBlock;
 import com.google.gson.JsonElement;
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
@@ -1213,19 +1214,19 @@ public class CommandDgDebug {
             for (DungeonMechanicData value : dungeonRoomInfo.getMechanics().values()) {
                 if (value instanceof DungeonSecretEssenceState.DungeonSecretEssenceData) {
                     OffsetPoint offsetPoint = ((DungeonSecretEssenceState.DungeonSecretEssenceData) value).getSecretPoint();
-                    if (!LegacyBlock.SKULL.is(dungeonRoomInfo.getBlock(offsetPoint, 0))) {
+                    if (!(dungeonRoomInfo.getBlock(offsetPoint, 0).getBlock() instanceof AbstractSkullBlock)) {
                         System.out.println("setblock "+offsetPoint+" to skul on "+dungeonRoomInfo.getName());
                         dungeonRoomInfo.setBlock(offsetPoint, LegacyBlock.SKULL.state(0));
                     }
                 } else if (value instanceof DungeonRedstoneKeyState.DungeonRedstoneKeyData) {
                     OffsetPoint offsetPoint = ((DungeonRedstoneKeyState.DungeonRedstoneKeyData) value).getSecretPoint();
-                    if (!LegacyBlock.SKULL.is(dungeonRoomInfo.getBlock(offsetPoint, 0))) {
+                    if (!(dungeonRoomInfo.getBlock(offsetPoint, 0).getBlock() instanceof AbstractSkullBlock)) {
                         System.out.println("setblock "+offsetPoint+" to skul on "+dungeonRoomInfo.getName());
                         dungeonRoomInfo.setBlock(offsetPoint, LegacyBlock.SKULL.state(0));
                     }
                 } else if (value instanceof DungeonWizardCrystalState.DungeonWizardCrystalData) {
                     OffsetPoint offsetPoint = ((DungeonWizardCrystalState.DungeonWizardCrystalData) value).getSecretPoint();
-                        if (!LegacyBlock.SKULL.is(dungeonRoomInfo.getBlock(offsetPoint, 0))) {
+                        if (!(dungeonRoomInfo.getBlock(offsetPoint, 0).getBlock() instanceof AbstractSkullBlock)) {
                             System.out.println("setblock "+offsetPoint+" to skul on "+dungeonRoomInfo.getName());
                             dungeonRoomInfo.setBlock(offsetPoint, LegacyBlock.SKULL.state(0));
                         }

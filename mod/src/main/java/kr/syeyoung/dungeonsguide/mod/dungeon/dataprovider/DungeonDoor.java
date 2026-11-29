@@ -18,14 +18,12 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.dataprovider;
 
-import com.google.common.collect.Sets;
 import lombok.Getter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
 import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
 
-import java.util.Set;
 
 @Getter
 public class DungeonDoor {
@@ -33,8 +31,6 @@ public class DungeonDoor {
     private final BlockPos position;
     private final EDungeonDoorType type;
     private boolean isZDir;
-
-    private static final Set<LegacyBlock> legalBlocks = Sets.newHashSet(LegacyBlock.COAL_BLOCK, LegacyBlock.BARRIER, LegacyBlock.MONSTER_EGG, LegacyBlock.AIR, LegacyBlock.STAINED_HARDENED_CLAY);
 
     public DungeonDoor(DGWorld world, BlockPos pos, EDungeonDoorType type) {
         this.w = world;

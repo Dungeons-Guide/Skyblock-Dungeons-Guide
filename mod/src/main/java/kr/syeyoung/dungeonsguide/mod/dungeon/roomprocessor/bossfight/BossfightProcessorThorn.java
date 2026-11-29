@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.bossfight;
 
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
@@ -26,7 +27,6 @@ import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.entity.Entity;
@@ -73,7 +73,7 @@ public class BossfightProcessorThorn extends GeneralBossfightProcessor {
                 for (int y = -30; y <= 30; y++) {
                     BlockPos newPos = new BlockPos(5 + x, 77, 5 + y);
                     BlockState b = w.getBlockState(newPos);
-                    if ((b.is(Blocks.COAL_BLOCK) || b.is(Blocks.SEA_LANTERN)) && !LegacyBlock.CARPET.is(w.getBlockState(newPos.offset(0, 1, 0))))
+                    if ((b.is(Blocks.COAL_BLOCK) || b.is(Blocks.SEA_LANTERN)) && !w.getBlockState(newPos.offset(0, 1, 0)).is(BlockTags.WOOL_CARPETS))
                         progressBar.add(newPos);
                 }
             }

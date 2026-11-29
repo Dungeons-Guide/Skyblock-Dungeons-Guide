@@ -18,9 +18,10 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.AbstractSkullBlock;
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.PrecalculatedStonk;
@@ -102,7 +103,8 @@ public class DungeonWizardCrystalState implements DungeonMechanicState {
             if (!stack.is(Items.PLAYER_HEAD)) continue;
             if (WIZARD_CRYSTAL.matches(stack.getHoverName())) return "obtained-self";
         }
-        if (LegacyBlock.SKULL.is(data.secretPoint.getBlock(room))) {
+        BlockState block = data.secretPoint.getBlock(room);
+        if (block != null && block.getBlock() instanceof AbstractSkullBlock) {
             return "unobtained";
         }
         return "obtained-other";
@@ -110,7 +112,8 @@ public class DungeonWizardCrystalState implements DungeonMechanicState {
 
     @Override
     public Set<String> getAvailableActions() {
-        if (LegacyBlock.SKULL.is(data.secretPoint.getBlock(room))) {
+        BlockState block = data.secretPoint.getBlock(room);
+        if (block != null && block.getBlock() instanceof AbstractSkullBlock) {
             return Sets.newHashSet("obtained-self", "navigate");
         }
         return Sets.newHashSet("navigate");

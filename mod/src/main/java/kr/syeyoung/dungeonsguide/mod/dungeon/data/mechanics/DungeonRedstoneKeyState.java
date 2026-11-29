@@ -18,8 +18,9 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.AbstractSkullBlock;
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.PrecalculatedStonk;
@@ -120,7 +121,8 @@ public class DungeonRedstoneKeyState implements DungeonMechanicState {
         if (didClickOnRedstoneKey) {
             return "obtained-self";
         }
-        if (LegacyBlock.SKULL.is(data.secretPoint.getBlock(room))) {
+        BlockState block = data.secretPoint.getBlock(room);
+        if (block != null && block.getBlock() instanceof AbstractSkullBlock) {
             return "unobtained";
         }
         return "obtained-other";
