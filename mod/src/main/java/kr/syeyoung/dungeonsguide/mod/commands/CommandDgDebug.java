@@ -1486,23 +1486,6 @@ public class CommandDgDebug {
         }).start();
     }
 
-    @DGCommand("dgdebug convertroomdata")
-    public void convertRoomDataCommand() {
-        try {
-            File out = new File(Main.getConfigDir(), "convertedroomdata");
-            BlockState[] table = RoomDataConverter.buildLegacyTable();
-            RoomDataConverter.writeTable(table, new File(out, "legacy_blocks.json"));
-            for (DungeonRoomInfo dungeonRoomInfo : DungeonRoomInfoRegistry.getRegistered()) {
-                RoomDataConverter.convert(dungeonRoomInfo, table);
-            }
-            DungeonRoomInfoRegistry.saveAll(new File(out, "roomdata"));
-            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §fConverted room data to " + out.getAbsolutePath()));
-        } catch (Exception e) {
-            e.printStackTrace();
-            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §cRoom data conversion failed: " + e));
-        }
-    }
-
     @DGCommand("dgdebug processroomcollection")
     public void processRoomCollectionCommand() {
         File[] dirs = new File(Main.getConfigDir(), "roomcollection").listFiles(File::isDirectory);

@@ -18,6 +18,11 @@
 
 package kr.syeyoung.dungeonsguide.mod.pathfinding.world;
 
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
+import java.io.ByteArrayOutputStream;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.DungeonRoomInfo;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetVec3;
 import kr.syeyoung.dungeonsguide.mod.dungeon.world.DRIWorld;
@@ -39,7 +44,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.LegacyBlock;
 
 @Getter @Setter
 public class PathfindRequest { // TODO: fix data flow.
@@ -98,12 +102,12 @@ public class PathfindRequest { // TODO: fix data flow.
         return id == null ? 0 : id.hashCode();
     }
 
-    /*    Bytes. BTW. Version 1 Format.
+    /*    Bytes. BTW. Version 2 Format.
     *      0                                       1
     *      0   1   2   3   4   5   6   7   8   9   0   1   2   3   4   5
     *    +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
     *    |   real Magic Value (DGPFREQ2) |    Version    |               |
-    *    +---+---+---+---+---+---+---+---+---+---+---+---+               | // following is version 1
+    *    +---+---+---+---+---+---+---+---+---+---+---+---+               | // following is version 2
     *    |           Target ID (Variable Size) (Java UTF8)               |
     *    +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
     *    |         Target Hash (Variable Size) (Java UTF8)               |
@@ -122,11 +126,11 @@ public class PathfindRequest { // TODO: fix data flow.
     *    +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
     *    |  Target[0] Z  |  Target[1] X  |  Target[1] Y  |  Target[1] Z  |
     *    +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
-    *    |Magic Val(WRLD)|                                               |
-    *    +---+---+---+---+                                               |
-    *    |                                                               |
-    *    |                            World                              |
-    *    |                                                               |
+    *    |Magic Val(WRLD)|  Section Len  | Palette Len(#)|               |
+    *    +---+---+---+---+---+---+---+---+---+---+---+---+               |
+    *    |     Palette[0..#] Block State (Variable Size) (Java UTF8)     |
+    *    +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+    *    |   X*Y*Z unsigned short palette indices, order y, z, x         |
     *    +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
     *    |Magic Val(CLPL)|                                               |
     *    +---+---+---+---+                                               |
@@ -138,7 +142,7 @@ public class PathfindRequest { // TODO: fix data flow.
 
     public void write(DRIWorld driWorld, DataOutputStream dataOutputStream) throws IOException {
         dataOutputStream.writeBytes("DGPFREQ2");
-        dataOutputStream.writeInt(1); // versioning
+        dataOutputStream.writeInt(2); // versioning
 
         dataOutputStream.writeUTF(getId());
         dataOutputStream.writeUTF(getHash());
@@ -171,16 +175,35 @@ public class PathfindRequest { // TODO: fix data flow.
         if (dungeonRoomInfo.getWidth() == 0 || dungeonRoomInfo.getLength() == 0 || !dungeonRoomInfo.hasSchematic()) throw new IllegalStateException("World doesnot have blocks");
         // write data
 
-            for (int y = 0; y < 256; y++) {
-                for (int z = 0; z < dungeonRoomInfo.getLength(); z++) {
-                    for (int x = 0; x < dungeonRoomInfo.getWidth(); x++) {
-                        BlockState blockState = driWorld.getBlockState(new BlockPos(x, y, z));
-                        int legacy = Math.max(0, LegacyBlock.legacy(blockState));
-                        dataOutputStream.write((byte) (legacy >> 4));
-                        dataOutputStream.write((byte) (legacy & 15));
+        List<String> palette = new ArrayList<>();
+        Map<BlockState, Integer> paletteIndices = new HashMap<>();
+        ByteArrayOutputStream blocks = new ByteArrayOutputStream();
+        DataOutputStream blockOutputStream = new DataOutputStream(blocks);
+        for (int y = 0; y < 256; y++) {
+            for (int z = 0; z < dungeonRoomInfo.getLength(); z++) {
+                for (int x = 0; x < dungeonRoomInfo.getWidth(); x++) {
+                    BlockState blockState = driWorld.getBlockState(new BlockPos(x, y, z));
+                    Integer index = paletteIndices.get(blockState);
+                    if (index == null) {
+                        index = palette.size();
+                        paletteIndices.put(blockState, index);
+                        palette.add(BlockStateParser.serialize(blockState));
                     }
+                    blockOutputStream.writeShort(index);
                 }
             }
+        }
+        if (palette.size() > 65536) throw new IllegalStateException("World has more than 65536 block states");
+
+        ByteArrayOutputStream section = new ByteArrayOutputStream();
+        DataOutputStream sectionOutputStream = new DataOutputStream(section);
+        sectionOutputStream.writeInt(palette.size());
+        for (String state : palette) sectionOutputStream.writeUTF(state);
+        blocks.writeTo(sectionOutputStream);
+        sectionOutputStream.flush();
+
+        dataOutputStream.writeInt(section.size());
+        section.writeTo(dataOutputStream);
 
 
         // export nodestatemap

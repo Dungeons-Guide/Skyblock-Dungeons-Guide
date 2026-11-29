@@ -30,7 +30,6 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.dunegonmechanic.Dung
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.dunegonmechanic.DungeonMechanicState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.serialization.DungeonRoomInfoBlocksDeserializer;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.serialization.DungeonRoomInfoBlocksSerializer;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.serialization.DungeonRoomInfoWorldDeserializer;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
@@ -128,10 +127,6 @@ public class DungeonRoomInfo {
     private Map<String, DungeonMechanicData> mechanics = new HashMap<>();
     private int totalSecrets = -1;
 
-    // format 1 only, read by dgdebug convertroomdata
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    @JsonDeserialize(using = DungeonRoomInfoWorldDeserializer.class)
-    private char[] world;
     private int width, length;
 
     private byte[] schematic;
@@ -173,7 +168,7 @@ public class DungeonRoomInfo {
     private transient BlockState[] paletteStates;
 
     private BlockState[] getPaletteStates() {
-        if (formatVersion != 2) throw new IllegalStateException("Room data " + uuid + " is still 1.8.9 data, run dgdebug convertroomdata");
+        if (formatVersion != 2) throw new IllegalStateException("Room data " + uuid + " is in an unsupported format");
         if (paletteStates == null || paletteStates.length != palette.size()) {
             BlockState[] states = new BlockState[palette.size()];
             for (int i = 0; i < states.length; i++) {
@@ -226,7 +221,7 @@ public class DungeonRoomInfo {
         if (x <= 0 || x >= width) return Blocks.BEDROCK.defaultBlockState();
         if (z <= 0 || z >= length) return Blocks.BEDROCK.defaultBlockState();
 
-        if (spongeSchematic == null) throw new IllegalStateException("Room data " + uuid + " has no schematic, run dgdebug convertroomdata");
+        if (spongeSchematic == null) throw new IllegalStateException("Room data " + uuid + " has no schematic");
         int[] offset = spongeSchematic.getOffset();
         BlockState blockState = spongeSchematic.getBlock(x - offset[0], y - offset[1], z - offset[2]);
         if (rot != 0) {
