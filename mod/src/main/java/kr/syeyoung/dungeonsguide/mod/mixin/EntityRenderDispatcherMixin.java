@@ -22,7 +22,6 @@ import com.llamalad7.mixinextras.sugar.Local;
 import kr.syeyoung.dungeonsguide.launcher.FabricEventBridge;
 import kr.syeyoung.dungeonsguide.mod.events.impl.EntityRenderersReloadEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderLivingEvent;
-import kr.syeyoung.dungeonsguide.mod.events.impl.RenderPlayerEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -32,7 +31,6 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -56,10 +54,6 @@ public class EntityRenderDispatcherMixin {
         double z = Mth.lerp(partialTicks, entity.zo, entity.getZ()) - camZ;
         EntityRenderer<?, ?> renderer = ((EntityRenderDispatcher) (Object) this).getRenderer(entity);
 
-        if (entity instanceof Player player && FabricEventBridge.fire(new RenderPlayerEvent.Pre(player, renderer, partialTicks, x, y, z))) {
-            cir.setReturnValue(false);
-            return;
-        }
         if (FabricEventBridge.fire(new RenderLivingEvent.Pre(living, renderer, partialTicks, x, y, z)))
             cir.setReturnValue(false);
     }

@@ -27,7 +27,6 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.LivingEntity;
 
 // fired when minecraft decides to render the entity this frame, cancel to not render it
-// TODO: on 26.1 entities are drawn later from render states, so drawing inside this event does not work like 1.8.9. ported with rendering
 public abstract class RenderLivingEvent extends DGEvent implements Cancelable {
     public final LivingEntity entity;
     public final EntityRenderer<?, ?> renderer;
