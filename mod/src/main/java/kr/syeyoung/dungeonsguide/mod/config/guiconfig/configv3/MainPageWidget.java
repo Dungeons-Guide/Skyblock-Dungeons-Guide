@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3;
 
+import net.minecraft.util.Util;
 import kr.syeyoung.dungeonsguide.mod.config.guiconfig.location2.HUDLocationConfig;
 import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingPage;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
@@ -36,10 +37,6 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.data.WidgetList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
-import java.awt.*;
-import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -73,48 +70,28 @@ public class MainPageWidget extends AnnotatedImportOnlyWidget {
     @On(functionName = "discord")
     public void discord() {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        try {
-            Desktop.getDesktop().browse(new URI("https://dungeons.guide/discord"));
-        } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
-        }
+        Util.getPlatform().openUri("https://dungeons.guide/discord");
     }
 
     @On(functionName = "github")
     public void github() {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        try {
-            Desktop.getDesktop().browse(new URI("https://github.com/Dungeons-Guide/Skyblock-Dungeons-Guide/"));
-        } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
-        }
+        Util.getPlatform().openUri("https://github.com/Dungeons-Guide/Skyblock-Dungeons-Guide/");
     }
     @On(functionName = "store")
     public void store() {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        try {
-            Desktop.getDesktop().browse(new URI("https://store.dungeons.guide/"));
-        } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
-        }
+        Util.getPlatform().openUri("https://store.dungeons.guide/");
     }
     @On(functionName = "modrinth")
     public void modrinth() {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        try {
-            Desktop.getDesktop().browse(new URI("https://modrinth.com/mod/dungeons-guide"));
-        } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
-        }
+        Util.getPlatform().openUri("https://modrinth.com/mod/dungeons-guide");
     }
     @On(functionName = "docs")
     public void docs() {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        try {
-            Desktop.getDesktop().browse(new URI("https://docs.dungeons.guide/"));
-        } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
-        }
+        Util.getPlatform().openUri("https://docs.dungeons.guide/");
     }
 
     @On(functionName = "setupwizard")

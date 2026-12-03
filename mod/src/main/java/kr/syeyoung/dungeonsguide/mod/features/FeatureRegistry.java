@@ -288,7 +288,6 @@ public class FeatureRegistry {
 
 
     public static final FeatureDungeonMap2 DUNGEON_MAP2 = register(new FeatureDungeonMap2());
-//    public static final FeatureChestPrice BOSSFIGHT_CHESTPRICE = register(new FeatureChestPrice());
     public static final FeatureWarningOnPortal BOSSFIGHT_WARNING_ON_PORTAL = register(new FeatureWarningOnPortal());
     public static final FeatureEpicCountdown EPIC_COUNTDOWN = register(new FeatureEpicCountdown());
 
@@ -299,7 +298,6 @@ public class FeatureRegistry {
     public static final FeatureBoxSkelemaster DUNGEON_BOXSKELEMASTER = register(new FeatureBoxSkelemaster());
     public static final FeaturePenguins ETC_PENGUIN = register(new FeaturePenguins());
     public static final FeatureHideNameTags DUNGEON_HIDENAMETAGS = register(new FeatureHideNameTags());
-    public static final FeaturePlayerESP DUNGEON_PLAYERESP = register(new FeaturePlayerESP());
 
     // Misc
 
