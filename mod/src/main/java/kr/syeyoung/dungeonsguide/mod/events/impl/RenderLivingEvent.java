@@ -23,6 +23,7 @@ import kr.syeyoung.dungeonsguide.mod.events.DGEvent;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.LivingEntity;
 
 // fired when minecraft decides to render the entity this frame, cancel to not render it
@@ -50,6 +51,16 @@ public abstract class RenderLivingEvent extends DGEvent implements Cancelable {
     public static class Pre extends RenderLivingEvent {
         public Pre(LivingEntity entity, EntityRenderer<?, ?> renderer, float partialRenderTick, double x, double y, double z) {
             super(entity, renderer, partialRenderTick, x, y, z);
+        }
+    }
+
+    public static class Extract extends DGEvent {
+        public final LivingEntity entity;
+        public final LivingEntityRenderState state;
+
+        public Extract(LivingEntity entity, LivingEntityRenderState state) {
+            this.entity = entity;
+            this.state = state;
         }
     }
 }

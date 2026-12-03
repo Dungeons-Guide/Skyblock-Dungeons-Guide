@@ -153,12 +153,27 @@ public class DGRenderTypes {
     private static final RenderType BLOCK_HIGHLIGHT_SEE_THROUGH = blockHighlightType("block_highlight_see_through", new ColorTargetState(BlendFunction.TRANSLUCENT), HIGHLIGHT_DEPTH_EQUAL);
     private static final RenderType MODEL_HIGHLIGHT_SEE_THROUGH = modelHighlightType("model_highlight_see_through", new ColorTargetState(BlendFunction.TRANSLUCENT), HIGHLIGHT_DEPTH_EQUAL);
 
+    private static final RenderPipeline ENTITY_HIGHLIGHT_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/entity_highlight"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("dungeonsguide", "entity_highlight"))
+            .withShaderDefine("NO_CARDINAL_LIGHTING")
+            .withShaderDefine("NO_OVERLAY")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .build();
+
     private static final Map<Identifier, RenderType> IMAGE = new HashMap<>();
+    private static final Map<Identifier, RenderType> ENTITY_HIGHLIGHT = new HashMap<>();
     private static final Map<Identifier, RenderType> IMAGE_SEE_THROUGH = new HashMap<>();
     private static final Map<Identifier, RenderType> TEXTURED_QUAD = new HashMap<>();
     private static final Map<Identifier, RenderType> TEXTURED_QUAD_SEE_THROUGH = new HashMap<>();
     private static final Map<Identifier, RenderType> REPEAT = new HashMap<>();
     private static final Map<Identifier, RenderType> REPEAT_SEE_THROUGH = new HashMap<>();
+
+    public static RenderType entityHighlight(Identifier texture) {
+        return ENTITY_HIGHLIGHT.computeIfAbsent(texture, t -> RenderType.create("dungeonsguide_entity_highlight",
+                RenderSetup.builder(ENTITY_HIGHLIGHT_PIPELINE).withTexture("Sampler0", t).useLightmap().sortOnUpload().createRenderSetup()));
+    }
 
     public static RenderType filledSeeThrough() {
         return FILLED_SEE_THROUGH;
