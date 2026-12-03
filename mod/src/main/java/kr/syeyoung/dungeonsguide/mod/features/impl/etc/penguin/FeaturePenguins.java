@@ -51,6 +51,7 @@ public class FeaturePenguins extends SimpleFeature {
         if (modelName == null) return;
         PenguinRenderState state = renderer.createRenderState(player, event.partialTicks);
         state.modelName = modelName;
+        renderer.extractFromAvatar(event.state, state);
         event.replace(renderer, state);
     }
 

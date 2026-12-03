@@ -20,11 +20,17 @@ package kr.syeyoung.dungeonsguide.mod.features.impl.etc.penguin;
 
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 
 public class PenguinRenderState extends LivingEntityRenderState {
     public boolean crouching;
     public String modelName;
+    public Identifier capeTexture;
+    public boolean capeOverArmor;
+    public float capeFlap;
+    public float capeLean;
+    public float capeLean2;
     public final ItemStackRenderState heldItem = new ItemStackRenderState();
     public final Matrix4f heldItemPose = new Matrix4f();
 }

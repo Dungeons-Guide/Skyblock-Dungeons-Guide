@@ -22,6 +22,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
@@ -31,6 +32,7 @@ import java.util.Map;
 public class PenguinRenderer extends LivingEntityRenderer<Player, PenguinRenderState, PenguinModel> {
     private final Map<String, PenguinModel> models;
     private final PenguinHeldItemLayer heldItemLayer;
+    private final PenguinCapeLayer capeLayer;
 
     public PenguinRenderer(EntityRendererProvider.Context context) {
         super(context, new PenguinModel(PenguinModel.createPenguinLayer().bakeRoot()), 0.5F);
@@ -40,6 +42,8 @@ public class PenguinRenderer extends LivingEntityRenderer<Player, PenguinRenderS
         );
         this.heldItemLayer = new PenguinHeldItemLayer(this, context.getItemModelResolver());
         this.addLayer(heldItemLayer);
+        this.capeLayer = new PenguinCapeLayer(this, context.getEquipmentAssets());
+        this.addLayer(capeLayer);
     }
 
     @Override
@@ -57,6 +61,10 @@ public class PenguinRenderer extends LivingEntityRenderer<Player, PenguinRenderS
         super.extractRenderState(entity, state, partialTicks);
         state.crouching = entity.isCrouching();
         heldItemLayer.extractRenderState(entity, state);
+    }
+
+    public void extractFromAvatar(AvatarRenderState avatar, PenguinRenderState state) {
+        capeLayer.extractRenderState(avatar, state);
     }
 
     @Override
