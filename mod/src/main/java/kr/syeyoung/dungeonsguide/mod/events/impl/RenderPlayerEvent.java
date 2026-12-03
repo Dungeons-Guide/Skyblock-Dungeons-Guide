@@ -22,7 +22,11 @@ import kr.syeyoung.dungeonsguide.mod.events.Cancelable;
 import kr.syeyoung.dungeonsguide.mod.events.DGEvent;
 import lombok.Getter;
 import lombok.Setter;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
@@ -53,6 +57,26 @@ public abstract class RenderPlayerEvent extends DGEvent implements Cancelable {
     public static class Pre extends RenderPlayerEvent {
         public Pre(Player entityPlayer, EntityRenderer<?, ?> renderer, float partialRenderTick, double x, double y, double z) {
             super(entityPlayer, renderer, partialRenderTick, x, y, z);
+        }
+    }
+
+    public static class Extract extends DGEvent {
+        public static final RenderStateDataKey<EntityRenderer<?, ?>> REPLACEMENT_RENDERER = RenderStateDataKey.create(() -> "dungeonsguide:replacement_renderer");
+        public static final RenderStateDataKey<EntityRenderState> REPLACEMENT_STATE = RenderStateDataKey.create(() -> "dungeonsguide:replacement_state");
+
+        public final Avatar avatar;
+        public final AvatarRenderState state;
+        public final float partialTicks;
+
+        public Extract(Avatar avatar, AvatarRenderState state, float partialTicks) {
+            this.avatar = avatar;
+            this.state = state;
+            this.partialTicks = partialTicks;
+        }
+
+        public <S extends EntityRenderState> void replace(EntityRenderer<?, S> renderer, S replacementState) {
+            state.setData(REPLACEMENT_RENDERER, renderer);
+            state.setData(REPLACEMENT_STATE, replacementState);
         }
     }
 }

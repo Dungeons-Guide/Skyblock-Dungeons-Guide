@@ -13,3 +13,6 @@ accessible field net/minecraft/network/chat/Style underlined Ljava/lang/Boolean;
 accessible field net/minecraft/network/chat/Style strikethrough Ljava/lang/Boolean;
 accessible field net/minecraft/network/chat/Style obfuscated Ljava/lang/Boolean;
 accessible field net/minecraft/network/chat/Style font Lnet/minecraft/network/chat/FontDescription;
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState activeLayerCount I
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState layers [Lnet/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState;
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState itemTransform Lnet/minecraft/client/resources/model/cuboid/ItemTransform;

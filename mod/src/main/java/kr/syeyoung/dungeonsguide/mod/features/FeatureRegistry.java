@@ -35,6 +35,7 @@ import kr.syeyoung.dungeonsguide.mod.features.impl.dungeon.map.FeatureDungeonMap
 import kr.syeyoung.dungeonsguide.mod.features.impl.dungeon.spiritleap.FeatureCustomLeapGui;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.*;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.ability.FeatureAbilityCooldown;
+import kr.syeyoung.dungeonsguide.mod.features.impl.etc.penguin.FeaturePenguins;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.tooltip.FeatureNotifications;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.FeaturePartyList;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.FeaturePartyReady;

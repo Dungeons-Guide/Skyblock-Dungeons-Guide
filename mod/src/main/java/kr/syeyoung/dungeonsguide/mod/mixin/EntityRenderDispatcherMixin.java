@@ -18,13 +18,17 @@
 
 package kr.syeyoung.dungeonsguide.mod.mixin;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import kr.syeyoung.dungeonsguide.launcher.FabricEventBridge;
+import kr.syeyoung.dungeonsguide.mod.events.impl.EntityRenderersReloadEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderLivingEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderPlayerEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,10 +36,16 @@ import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(EntityRenderDispatcher.class)
 public class EntityRenderDispatcherMixin {
+    @Inject(method = "onResourceManagerReload", at = @At("TAIL"))
+    private void dungeonsguide$onResourceManagerReload(ResourceManager resourceManager, CallbackInfo ci, @Local EntityRendererProvider.Context context) {
+        FabricEventBridge.fire(new EntityRenderersReloadEvent(context));
+    }
+
     @Inject(method = "shouldRender", at = @At("RETURN"), cancellable = true)
     private void dungeonsguide$shouldRender(Entity entity, Frustum frustum, double camX, double camY, double camZ, CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValue() || !(entity instanceof LivingEntity living)) return;
