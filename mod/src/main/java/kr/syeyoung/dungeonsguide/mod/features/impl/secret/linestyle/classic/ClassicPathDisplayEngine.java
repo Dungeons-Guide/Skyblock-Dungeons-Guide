@@ -229,9 +229,8 @@ public class ClassicPathDisplayEngine implements IPathDisplayEngine<ClassicPathE
         float partialTicks = event.partialTicks;
         BlockPos blockpos = superBoom.getTarget().getOffsetPointList().get(0).getBlockPos(dungeonRoom);
 
-        // TODO: 1.8.9 rendered the tnt model with depth off
         event.container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.TNT.defaultBlockState(),
-                new Matrix4f().translate(blockpos.getX(), blockpos.getY(), blockpos.getZ()), false));
+                new Matrix4f().translate(blockpos.getX(), blockpos.getY(), blockpos.getZ())));
 
         RenderUtils.highlightBlock(event.container, blockpos, new Color(0, 255,255,50), partialTicks, true);
         RenderUtils.drawTextAtWorld(event.container, "Superboom", blockpos.getX() + 0.5f, blockpos.getY() + 0.5f, blockpos.getZ() + 0.5f, 0xFFFFFF00, 0.03f, false, false, partialTicks);

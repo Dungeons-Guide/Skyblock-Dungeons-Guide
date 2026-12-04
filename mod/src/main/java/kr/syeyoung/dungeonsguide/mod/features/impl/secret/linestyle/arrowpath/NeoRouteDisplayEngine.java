@@ -548,7 +548,7 @@ public class NeoRouteDisplayEngine implements IPathDisplayEngine<NeoRouteDisplay
         float partialTicks = event.partialTicks;
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
 
-        boolean flag = camera.position().distanceToSqr(segment.from.x, segment.from.y, segment.from.z) > 0.25;
+        boolean flag = camera.position().distanceToSqr(segment.from.x, segment.from.y, segment.from.z) > 0.0625;
         Vec3 fixedFrom = flag ? segment.from.add(0, 1.5, 0) : segment.from;
         Vec3 dir = segment.to.subtract(fixedFrom);
         if (path){
@@ -564,7 +564,6 @@ public class NeoRouteDisplayEngine implements IPathDisplayEngine<NeoRouteDisplay
             double len = segment.to.subtract(segment.from).length();
             int i = RenderUtils.getColorAt(0, 0, 0, colour);
             Vec3 quadBL = fixedFrom.add(normal), quadBR = fixedFrom.subtract(normal), quadTL = segment.to.add(normal), quadTR = segment.to.subtract(normal);
-            // TODO: 1.8.9 turned depth off when the segment starts at the camera
             event.container.quadRenderStates.add(new QuadRenderState(new Vec3[] {quadBL, quadBR, quadTR, quadTL}, i, flag));
 
             i = RenderUtils.getColorAt(0,0,0, texture);
@@ -602,7 +601,6 @@ public class NeoRouteDisplayEngine implements IPathDisplayEngine<NeoRouteDisplay
                 {u / 512, v / 512}
         }, 0xFFFFFFFF, true));
 
-        // TODO: 1.8.9 drew this highlight with polygon offset (-1, -1), 26.1 draws it as is
         BlockPos pos = BlockPos.containing(segment.to.x, Math.floor(segment.to.y) -1 , segment.to.z);
         RenderUtils._highlightBlock(event.container, pos, Color.green, partialTicks, true);
     }

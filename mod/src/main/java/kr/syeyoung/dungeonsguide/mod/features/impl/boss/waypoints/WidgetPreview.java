@@ -63,10 +63,10 @@ public class WidgetPreview extends Widget implements Renderer {
         for (int x = 0; x < 5; x++) {
             for (int z = 0; z < 5; z++) {
                 container.blockModelRenderStates.add(new DGBlockModelRenderState((x + z) % 2 == 0 ? Blocks.SNOW_BLOCK.defaultBlockState() : Blocks.COAL_BLOCK.defaultBlockState(),
-                        new Matrix4f().translation(x, 0, z), true));
+                        new Matrix4f().translation(x, 0, z)));
             }
         }
-        container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.COMMAND_BLOCK.defaultBlockState(), new Matrix4f().translation(2, 2, 4), true));
+        container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.COMMAND_BLOCK.defaultBlockState(), new Matrix4f().translation(2, 2, 4)));
 
         if (waypoints.isBeam())
             RenderUtils._renderBeaconBeam(container, 2.5,2.5,4.5, waypoints.getBeamColor(), partialTicks);

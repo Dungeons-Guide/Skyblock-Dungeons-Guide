@@ -44,6 +44,11 @@ public class DGRenderTypes {
             .withCull(false)
             .withDepthStencilState(NO_DEPTH)
             .build();
+    private static final RenderPipeline FILLED_DEPTH_TESTED_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/filled_depth_tested"))
+            .withCull(false)
+            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false, -1.0F, -1.0F))
+            .build();
     private static final RenderPipeline LINES_SEE_THROUGH_PIPELINE = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/lines_see_through"))
             .withDepthStencilState(NO_DEPTH)
@@ -56,6 +61,8 @@ public class DGRenderTypes {
 
     private static final RenderType FILLED_SEE_THROUGH = RenderType.create("dungeonsguide_filled_see_through",
             RenderSetup.builder(FILLED_SEE_THROUGH_PIPELINE).sortOnUpload().createRenderSetup());
+    private static final RenderType FILLED_DEPTH_TESTED = RenderType.create("dungeonsguide_filled_depth_tested",
+            RenderSetup.builder(FILLED_DEPTH_TESTED_PIPELINE).sortOnUpload().createRenderSetup());
     private static final RenderType LINES_SEE_THROUGH = RenderType.create("dungeonsguide_lines_see_through",
             RenderSetup.builder(LINES_SEE_THROUGH_PIPELINE).createRenderSetup());
     private static final RenderType BEACON_BEAM_SEE_THROUGH = RenderType.create("dungeonsguide_beacon_beam_see_through",
@@ -177,6 +184,10 @@ public class DGRenderTypes {
 
     public static RenderType filledSeeThrough() {
         return FILLED_SEE_THROUGH;
+    }
+
+    public static RenderType filledDepthTested() {
+        return FILLED_DEPTH_TESTED;
     }
 
     public static RenderType linesSeeThrough() {

@@ -34,18 +34,14 @@ import org.joml.Matrix4f;
 public class DGBlockModelRenderState implements RenderState, RenderStateSubmitter<DGBlockModelRenderState> {
     public final BlockModelRenderState renderState = new BlockModelRenderState();
     public Matrix4f transform;
-    public boolean depth;
 
-    public DGBlockModelRenderState(BlockState blockState, Matrix4f transform, boolean depth) {
+    public DGBlockModelRenderState(BlockState blockState, Matrix4f transform) {
         Minecraft.getInstance().blockModelResolver.update(renderState, blockState, DisplayRenderer.BLOCK_DISPLAY_CONTEXT);
         this.transform = transform;
-        this.depth = depth;
     }
 
     @Override
     public void submit(DGBlockModelRenderState state, CameraRenderState camera, PoseStack poseStack, SubmitNodeCollector collector) {
-        // TODO: see-through models (depth false, 1.8.9 drew them with depth off) are depth tested: vanilla's block model
-        // submit picks its own render type. decided later
         poseStack.pushPose();
         poseStack.translate(-camera.pos.x, -camera.pos.y, -camera.pos.z);
         poseStack.mulPose(state.transform);

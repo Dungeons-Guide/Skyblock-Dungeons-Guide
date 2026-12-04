@@ -25,7 +25,6 @@ import kr.syeyoung.dungeonsguide.mod.render.world.RenderState;
 import kr.syeyoung.dungeonsguide.mod.render.world.RenderStateSubmitter;
 import lombok.AllArgsConstructor;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.phys.AABB;
 
@@ -41,7 +40,7 @@ public class FilledBoxRenderState implements RenderState, RenderStateSubmitter<F
         int color = state.color;
         float x0 = (float) (box.minX - camera.pos.x), y0 = (float) (box.minY - camera.pos.y), z0 = (float) (box.minZ - camera.pos.z);
         float x1 = (float) (box.maxX - camera.pos.x), y1 = (float) (box.maxY - camera.pos.y), z1 = (float) (box.maxZ - camera.pos.z);
-        collector.submitCustomGeometry(poseStack, state.depth ? RenderTypes.debugQuads() : DGRenderTypes.filledSeeThrough(), (pose, consumer) -> {
+        collector.submitCustomGeometry(poseStack, state.depth ? DGRenderTypes.filledDepthTested() : DGRenderTypes.filledSeeThrough(), (pose, consumer) -> {
             quad(consumer, pose, color, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
             quad(consumer, pose, color, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1);
             quad(consumer, pose, color, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1);

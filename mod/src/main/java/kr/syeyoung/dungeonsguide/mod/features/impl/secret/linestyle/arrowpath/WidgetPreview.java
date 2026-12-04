@@ -78,14 +78,14 @@ public class WidgetPreview extends Widget implements Renderer {
         for (int x = 0; x < 5; x++) {
             for (int z = 0; z < 5; z++) {
                 container.blockModelRenderStates.add(new DGBlockModelRenderState((x + z) % 2 == 0 ? Blocks.SNOW_BLOCK.defaultBlockState() : Blocks.COAL_BLOCK.defaultBlockState(),
-                        new Matrix4f().translation(x, 0, z), true));
+                        new Matrix4f().translation(x, 0, z)));
             }
         }
-        container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.STONE_BRICKS.defaultBlockState(), new Matrix4f().translation(2, 1, 4), true));
-        container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH), new Matrix4f().translation(2, 1, 3), true));
-        container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST), new Matrix4f().translation(1, 1, 4), true));
-        container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST), new Matrix4f().translation(3, 1, 4), true));
-        container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.CHEST.defaultBlockState(), new Matrix4f().translation(2, 2, 4), true));
+        container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.STONE_BRICKS.defaultBlockState(), new Matrix4f().translation(2, 1, 4)));
+        container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH), new Matrix4f().translation(2, 1, 3)));
+        container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST), new Matrix4f().translation(1, 1, 4)));
+        container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST), new Matrix4f().translation(3, 1, 4)));
+        container.blockModelRenderStates.add(new DGBlockModelRenderState(Blocks.CHEST.defaultBlockState(), new Matrix4f().translation(2, 2, 4)));
 
         float scale = 0.2f;
         RenderUtils.drawTextAtWorld(container, "Destination", 2.5f, 2.5f + scale, 4.5f, 0xFF00FF00,lineProperties.getDestinationSize().floatValue()*2f, true, false, partialTicks);
