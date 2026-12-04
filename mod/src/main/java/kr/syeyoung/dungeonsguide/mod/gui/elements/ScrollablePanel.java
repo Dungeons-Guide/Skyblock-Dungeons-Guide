@@ -96,6 +96,14 @@ public class ScrollablePanel extends AnnotatedWidget {
             contentHeight.setValue(Math.max(0, contentSize.getValue().getHeight() - viewportHeight.getValue()));
         });
 
+        contentHeight.addOnUpdate((old, neu) -> {
+            if (y.getValue() <= neu) return;
+            y.setValue(neu);
+        });
+        contentWidth.addOnUpdate((old, neu) -> {
+            if (x.getValue() <= neu) return;
+            x.setValue(neu);
+        });
         x.addOnUpdate((old, neu) -> {
             if (direction.getValue().isHorizontal())
                 contentX.setValue(-neu);

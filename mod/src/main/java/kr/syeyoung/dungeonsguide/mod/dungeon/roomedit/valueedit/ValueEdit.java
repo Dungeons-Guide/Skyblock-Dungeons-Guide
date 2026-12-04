@@ -18,10 +18,9 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit;
 
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingWorldInteraction;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
 
-public interface ValueEdit<T extends Object> {
+public interface ValueEdit<T extends Object> extends EditingWorldInteraction {
     void setParameter(Parameter parameter);
-
-    void renderWorld(float partialTicks);
 }

@@ -19,10 +19,11 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit;
 
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
 
 public class ValueEditNull implements ValueEditCreator {
     @Override
-    public ValueEdit createValueEdit(Parameter parameter) {
+    public Widget createValueEdit(Parameter parameter) {
         return null;
     }
 

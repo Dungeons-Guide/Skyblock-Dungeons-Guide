@@ -18,119 +18,71 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui;
 
-
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingWorldInteraction;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEdit;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEditCreator;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEditRegistry;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MButton;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MPanelScaledGUI;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.elements.Navigator;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.data.WidgetList;
 import lombok.Getter;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 
-import java.awt.*;
 import java.util.List;
 
-public class GuiDungeonValueEdit extends MGui {
-    private DungeonRoom dungeonRoom;
+public class GuiDungeonValueEdit extends AnnotatedImportOnlyWidget implements EditingWorldInteraction {
 
-
-    private MPanel currentValueEdit;
-
-    private MButton save;
+    @Bind(variableName = "valueEdit")
+    public final BindableAttribute<Widget> valueEditWidget = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "addons")
+    public final BindableAttribute addons = new BindableAttribute<>(WidgetList.class);
 
     @Getter
     private ValueEdit valueEdit;
 
-    private List<MPanel> addons;
+    public GuiDungeonValueEdit(final Object object, final List<Widget> addons) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/value_edit.gui"));
+        this.addons.setValue(addons);
 
-    private Object editingObj;
-
-    public GuiDungeonValueEdit(final Object object, final List<MPanel> addons) {
-        try {
-            MPanelScaledGUI scaledGUI = new MPanelScaledGUI();
-            scaledGUI.setScale(new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor());
-            getMainPanel().add(scaledGUI);
-
-            dungeonRoom = EditingContext.getEditingContext().getRoom();
-            this.addons = addons;
-            this.editingObj = object;
-            scaledGUI.setBackgroundColor(new Color(17, 17, 17, 179));
-            {
-                currentValueEdit = new MPanel() {
-                    @Override
-                    public void resize(int parentWidth, int parentHeight) {
-                        setBounds(new Rectangle(0, 0, parentWidth, parentHeight - 20 - addons.size() * 20));
-                    }
-                };
-                scaledGUI.add(currentValueEdit);
-            }
-
-            for (MPanel addon : addons) {
-                scaledGUI.add(addon);
-            }
-            {
-                save = new MButton() {
-                    @Override
-                    public void resize(int parentWidth, int parentHeight) {
-                        setBounds(new Rectangle(0, parentHeight - 20, parentWidth, 20));
-                    }
-                };
-                save.setText("Go back");
-                save.setBackgroundColor(Color.green);
-                save.setOnActionPerformed(new Runnable() {
-                    @Override
-                    public void run() {
-                        EditingContext.getEditingContext().goBack();
-                    }
-                });
-                scaledGUI.add(save);
-            }
-            updateClassSelection();
-        } catch (Exception e){}
+        ValueEditCreator valueEditCreator = ValueEditRegistry.getValueEditMap(object == null ?"null":object.getClass().getName());
+        Widget valueEdit = valueEditCreator.createValueEdit(new Parameter("", object, object));
+        this.valueEdit = (ValueEdit) valueEdit;
+        valueEditWidget.setValue(valueEdit);
     }
 
-    public void updateClassSelection() {
-        currentValueEdit.getChildComponents().clear();
-
-        ValueEditCreator valueEditCreator = ValueEditRegistry.getValueEditMap(editingObj == null ?"null":editingObj.getClass().getName());
-
-        MPanel valueEdit = (MPanel) valueEditCreator.createValueEdit(new Parameter("", editingObj, editingObj));
-        if (valueEdit == null) {
-            MLabel valueEdit2 = new MLabel() {
-                @Override
-                public void resize(int parentWidth, int parentHeight) {
-                    setBounds(new Rectangle(0, 0, parentWidth,20));
-                }
-            };
-            valueEdit2.setText("No Value Edit");
-            valueEdit2.setBounds(new Rectangle(0,0,150,20));
-            valueEdit = valueEdit2;
-            this.valueEdit = null;
-        } else{
-            this.valueEdit = (ValueEdit) valueEdit;
-        }
-        valueEdit.resize0(currentValueEdit.getBounds().width, currentValueEdit.getBounds().height);
-        currentValueEdit.add(valueEdit);
+    @On(functionName = "back")
+    public void back() {
+        Navigator.getNavigator(getDomElement()).goBack();
     }
+
     @Override
-    public void initGui() {
-        super.initGui();
-        // update bounds
-        int w = 200 * new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor(),
-                h = 300 * new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
-        getMainPanel().getChildComponents().get(0).setBounds(new Rectangle(10, Math.min((Minecraft.getMinecraft().displayHeight - h) / 2, Minecraft.getMinecraft().displayHeight),w,h));
-
-
-        Rectangle referenceBounds = getMainPanel().getChildComponents().get(0).getBounds();
-        for (int i = 0; i < addons.size(); i++) {
-            addons.get(i).setBounds(new Rectangle(0, 300 - (i+1) * 20 - 20, 200, 20));
-        }
-        save.setBounds(new Rectangle(0 ,300- 20,200, 20));
+    public void onMount() {
+        EditingContext.getEditingContext().setWorldInteraction(this);
     }
 
+    @Override
+    public void onUnmount() {
+        super.onUnmount();
+        EditingContext.getEditingContext().setWorldInteraction(null);
+    }
+
+    @Override
+    public void renderWorld(RenderWorldEvent event) {
+        if (valueEdit == null) return;
+        valueEdit.renderWorld(event);
+    }
+
+    @Override
+    public void onBlockClicked(BlockPos pos) {
+        if (valueEdit == null) return;
+        valueEdit.onBlockClicked(pos);
+    }
 }

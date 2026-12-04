@@ -18,57 +18,76 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui;
 
-
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.panes.*;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MPanelScaledGUI;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MTabbedPane;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import lombok.Getter;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.resources.Identifier;
 
-import java.awt.*;
+public class GuiDungeonRoomEdit extends AnnotatedImportOnlyWidget {
 
-public class GuiDungeonRoomEdit extends MGui {
+    @Bind(variableName = "tab")
+    public final BindableAttribute<String> tab = new BindableAttribute<>(String.class, "General");
 
-    private final DungeonRoom room;
+    @Bind(variableName = "general")
+    public final BindableAttribute<Widget> general = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "match")
+    public final BindableAttribute<Widget> match = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "secrets")
+    public final BindableAttribute<Widget> secrets = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "action")
+    public final BindableAttribute<Widget> action = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "test")
+    public final BindableAttribute<Widget> test = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "procParams")
+    public final BindableAttribute<Widget> procParams = new BindableAttribute<>(Widget.class);
 
-    private final MTabbedPane tabbedPane;
     @Getter
     private final SecretEditPane sep;
 
     public GuiDungeonRoomEdit(DungeonRoom room) {
-        this.room = room;
-        MPanelScaledGUI scaledGUI = new MPanelScaledGUI();
-        scaledGUI.setScale(new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor());
-        getMainPanel().add(scaledGUI);
-
-        MTabbedPane tabbedPane = new MTabbedPane();
-        scaledGUI.add(tabbedPane);
-        tabbedPane.setBackground2(new Color(17, 17, 17, 179));
-
-
-        tabbedPane.addTab("General", new GeneralEditPane(room));
-        tabbedPane.addTab("Match", new RoomDataDisplayPane(room));
-        tabbedPane.addTab("Secrets", sep = new SecretEditPane(room));
-        tabbedPane.addTab("Action", new ActionDisplayPane(room));
-        tabbedPane.addTab("Test", new RoommatchingPane(room));
-        tabbedPane.addTab("Proc.Params", new ProcessorParameterEditPane(room));
-        this.tabbedPane = tabbedPane;
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/roomedit.gui"));
+        general.setValue(new GeneralEditPane(room));
+        match.setValue(new RoomDataDisplayPane(room));
+        secrets.setValue(sep = new SecretEditPane(room));
+        action.setValue(new ActionDisplayPane(room));
+        test.setValue(new RoommatchingPane(room));
+        procParams.setValue(new ProcessorParameterEditPane(room));
     }
 
     public boolean isEditingSelected() {
-        return "Secrets".equals(tabbedPane.getSelectedKey());
+        return "Secrets".equals(tab.getValue());
     }
     public void endEditing() {
-        tabbedPane.setSelectedKey("General");
+        tab.setValue("General");
     }
 
-    @Override
-    public void initGui() {
-        super.initGui();
-        int w = 500 * new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
-        int h = 300 * new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
-        getMainPanel().getChildComponents().get(0).setBounds(new Rectangle(Math.min((Minecraft.getMinecraft().displayWidth - w) / 2, Minecraft.getMinecraft().displayWidth), Math.min((Minecraft.getMinecraft().displayHeight - h) / 2, Minecraft.getMinecraft().displayHeight),w,h));
+    @On(functionName = "general")
+    public void general() {
+        tab.setValue("General");
+    }
+    @On(functionName = "match")
+    public void match() {
+        tab.setValue("Match");
+    }
+    @On(functionName = "secrets")
+    public void secrets() {
+        tab.setValue("Secrets");
+    }
+    @On(functionName = "action")
+    public void action() {
+        tab.setValue("Action");
+    }
+    @On(functionName = "test")
+    public void test() {
+        tab.setValue("Test");
+    }
+    @On(functionName = "procParams")
+    public void procParams() {
+        tab.setValue("ProcParams");
     }
 }

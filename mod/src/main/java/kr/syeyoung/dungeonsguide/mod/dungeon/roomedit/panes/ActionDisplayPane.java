@@ -18,69 +18,45 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.panes;
 
-
 import kr.syeyoung.dungeonsguide.mod.dungeon.actions.ActionChangeState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.actions.tree.ActionDAG;
 import kr.syeyoung.dungeonsguide.mod.dungeon.actions.tree.ActionDAGBuilder;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.GeneralRoomProcessor;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MButton;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MTextField;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
+import net.minecraft.resources.Identifier;
 
-import java.awt.*;
-
-public class ActionDisplayPane extends MPanel {
+public class ActionDisplayPane extends AnnotatedImportOnlyWidget {
     private final DungeonRoom dungeonRoom;
 
-    private ActionTreeDisplayPane displayPane;
+    @Bind(variableName = "text")
+    public final BindableAttribute<String> textField = new BindableAttribute<>(String.class, "");
+    @Bind(variableName = "buttonText")
+    public final BindableAttribute<String> buttonText = new BindableAttribute<>(String.class, "calculate");
+    @Bind(variableName = "display")
+    public final BindableAttribute<Widget> displayPane = new BindableAttribute<>(Widget.class);
 
-    private final MTextField textField;
-    private final MButton calculate;
     public ActionDisplayPane(final DungeonRoom dungeonRoom) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/query_pane.gui"));
         this.dungeonRoom = dungeonRoom;
-
-        {
-            textField = new MTextField();
-            textField.setBounds(new Rectangle(0,0,getBounds().width - 100, 20));
-            add(textField);
-        }
-        {
-            calculate = new MButton();
-            calculate.setBounds(new Rectangle(getBounds().width - 100,0,100, 20));
-            calculate.setText("calculate");
-            calculate.setOnActionPerformed(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        remove(displayPane);
-
-                        String text = textField.getText();
-                        String target = text.split(":")[0];
-                        String state = text.split(":")[1];
-                        ActionChangeState actionChangeState = new ActionChangeState(target, state);
-                        ActionDAG tree= new ActionDAGBuilder(dungeonRoom).requires(actionChangeState, ((GeneralRoomProcessor) dungeonRoom.getRoomProcessor()).getAlgorithmSetting()).build();
-
-                        displayPane = new ActionTreeDisplayPane(dungeonRoom, tree);
-                        displayPane.setBounds(new Rectangle(0,25,getBounds().width,getBounds().height-25));
-                        add(displayPane);
-                    } catch (Exception t) {
-                        t.printStackTrace();
-                    }
-                }
-            });
-            add(calculate);
-        }
     }
 
-    @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(5,5,parentWidth-10,parentHeight-10));
-    }
-
-    @Override
-    public void onBoundsUpdate() {
-        textField.setBounds(new Rectangle(0,0,getBounds().width - 100, 20));
-        calculate.setBounds(new Rectangle(getBounds().width - 100,0,100, 20));
+    @On(functionName = "run")
+    public void calculate() {
+        try {
+            displayPane.setValue(null);
+            String text = textField.getValue();
+            String target = text.split(":")[0];
+            String state = text.split(":")[1];
+            ActionChangeState actionChangeState = new ActionChangeState(target, state);
+            ActionDAG tree= new ActionDAGBuilder(dungeonRoom).requires(actionChangeState, ((GeneralRoomProcessor) dungeonRoom.getRoomProcessor()).getAlgorithmSetting()).build();
+            displayPane.setValue(new ActionTreeDisplayPane(dungeonRoom, tree));
+        } catch (Exception t) {
+            t.printStackTrace();
+        }
     }
 }

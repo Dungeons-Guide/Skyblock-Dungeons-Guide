@@ -18,164 +18,114 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui;
 
-
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingWorldInteraction;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.*;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.panes.DynamicEditor;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEdit;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEditCreator;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEditRegistry;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.elements.Navigator;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import lombok.Getter;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 
-import java.awt.*;
+import java.util.List;
 
-public class GuiDungeonParameterEdit extends MGui {
+public class GuiDungeonParameterEdit extends AnnotatedImportOnlyWidget implements EditingWorldInteraction {
+
+    @Bind(variableName = "name")
+    public final BindableAttribute<String> name = new BindableAttribute<>(String.class);
+    @Bind(variableName = "classSelection")
+    public final BindableAttribute<String> classSelectionText = new BindableAttribute<>(String.class);
+    @Bind(variableName = "valueEdit")
+    public final BindableAttribute<Widget> valueEditWidget = new BindableAttribute<>(Widget.class);
 
     private final Parameter parameter;
-    private final DungeonRoom dungeonRoom;
+    private final RoomEditParameterRow parameterRow;
+    private final DynamicEditor processorParameterEditPane;
 
     private String classSelection;
-
-    private final MPanel currentValueEdit;
-
-    private final MButton save;
-    private final MButton delete;
 
     @Getter
     private ValueEdit valueEdit;
 
-    public GuiDungeonParameterEdit(final MParameter parameter2, final DynamicEditor processorParameterEditPane) {
-        MPanelScaledGUI scaledGUI = new MPanelScaledGUI();
-        scaledGUI.setScale(new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor());
-        getMainPanel().add(scaledGUI);
-
-
-        dungeonRoom = EditingContext.getEditingContext().getRoom();
-        scaledGUI.setBackgroundColor(new Color(17, 17, 17, 179));
+    public GuiDungeonParameterEdit(final RoomEditParameterRow parameter2, final DynamicEditor processorParameterEditPane) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/parameter_edit.gui"));
+        this.parameterRow = parameter2;
+        this.processorParameterEditPane = processorParameterEditPane;
         this.parameter = parameter2.getParameter();
-        {
-            MTextField mTextField = new MTextField() {
-                @Override
-                public void edit(String str) {
-                    parameter.setName(str);
-                }
-            };
-            MLabelAndElement mLabelAndElement = new MLabelAndElement("Name", mTextField);
 
-            mTextField.setText(parameter.getName());
-            mLabelAndElement.setBounds(new Rectangle(0,0,200, 20));
-            scaledGUI.add(mLabelAndElement);
-        }
-        {
-            classSelection = parameter.getNewData() == null ?"null" : parameter.getNewData().getClass().getName();
-            final MStringSelectionButton mStringSelectionButton = new MStringSelectionButton(processorParameterEditPane.allowedClass(), classSelection) {
-                @Override
-                public void resize(int parentWidth, int parentHeight) {
-                    setBounds(new Rectangle(0, 20, parentWidth,20));
-                }
+        name.setValue(parameter.getName());
+        name.addOnUpdate((old, neu) -> parameter.setName(neu));
 
-                @Override
-                public String selectionToDisplay(String selection) {
-                    String[] split = selection.split("\\.");
-                    return super.selectionToDisplay(split[split.length - 1]);
-                }
-            };
+        classSelection = parameter.getNewData() == null ?"null" : parameter.getNewData().getClass().getName();
+        updateClassSelection();
+    }
 
-            mStringSelectionButton.setOnUpdate(new Runnable() {
-                @Override
-                public void run() {
-                    classSelection = mStringSelectionButton.getSelected();
-                    updateClassSelection();
-                }
-            });
-            mStringSelectionButton.setBounds(new Rectangle(0,20,150,20));
-            scaledGUI.add(mStringSelectionButton);
-        }
-        {
-            currentValueEdit = new MPanel(){
-                @Override
-                public void resize(int parentWidth, int parentHeight) {
-                    setBounds(new Rectangle(0, 40, parentWidth,parentHeight - 60));
-                }
-            };
-            scaledGUI.add(currentValueEdit);
-        }
-        {
-            delete = new MButton() {
-                @Override
-                public void resize(int parentWidth, int parentHeight) {
-                    setBounds(new Rectangle(0,parentHeight - 20, parentWidth / 2, 20));
-                }
-            };
-            delete.setText("Delete");
-            delete.setBackgroundColor(Color.red);
-            delete.setOnActionPerformed(new Runnable() {
-                @Override
-                public void run() {
-                    processorParameterEditPane.delete(parameter2);
-                    EditingContext.getEditingContext().goBack();
-                }
-            });
+    @On(functionName = "prevClass")
+    public void prevClass() {
+        List<String> allowed = processorParameterEditPane.allowedClass();
+        classSelection = allowed.get((allowed.indexOf(classSelection) + allowed.size() - 1) % allowed.size());
+        updateClassSelection();
+    }
 
-            save = new MButton(){
-                @Override
-                public void resize(int parentWidth, int parentHeight) {
-                    setBounds(new Rectangle(parentWidth / 2,parentHeight - 20, parentWidth / 2, 20));
-                }
-            };
-            save.setText("Go back");
-            save.setBackgroundColor(Color.green);
-            save.setOnActionPerformed(new Runnable() {
-                @Override
-                public void run() {
-                    EditingContext.getEditingContext().goBack();
-                }
-            });
-            scaledGUI.add(delete);
-            scaledGUI.add(save);
-        }
+    @On(functionName = "nextClass")
+    public void nextClass() {
+        List<String> allowed = processorParameterEditPane.allowedClass();
+        classSelection = allowed.get((allowed.indexOf(classSelection) + 1) % allowed.size());
         updateClassSelection();
     }
 
     public void updateClassSelection() {
-        currentValueEdit.getChildComponents().clear();
+        String[] split = classSelection.split("\\.");
+        classSelectionText.setValue(split[split.length - 1]);
 
         ValueEditCreator valueEditCreator = ValueEditRegistry.getValueEditMap(classSelection);
-
         if (!classSelection.equals(parameter.getNewData() == null ?"null" :parameter.getNewData().getClass().getName())) {
             parameter.setNewData(valueEditCreator.createDefaultValue(parameter));
             parameter.setPreviousData(valueEditCreator.cloneObj(parameter.getNewData()));
         }
-
-        MPanel valueEdit = (MPanel) valueEditCreator.createValueEdit(parameter);
-        if (valueEdit == null) {
-            MLabel valueEdit2 = new MLabel() {
-                @Override
-                public void resize(int parentWidth, int parentHeight) {
-                    setBounds(new Rectangle(0, 0, parentWidth,20));
-                }
-            };
-            valueEdit2.setText("No Value Edit");
-            valueEdit2.setBounds(new Rectangle(0,0,150,20));
-            valueEdit = valueEdit2;
-            this.valueEdit = null;
-        } else{
-            this.valueEdit = (ValueEdit) valueEdit;
-        }
-        valueEdit.resize0(currentValueEdit.getBounds().width, currentValueEdit.getBounds().height);
-        currentValueEdit.add(valueEdit);
+        Widget valueEdit = valueEditCreator.createValueEdit(parameter);
+        this.valueEdit = (ValueEdit) valueEdit;
+        valueEditWidget.setValue(valueEdit);
     }
-    @Override
-    public void initGui() {
-        super.initGui();
-        // update bounds
 
-        int w = 200 * new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor(),
-                h = 300 * new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
-        getMainPanel().getChildComponents().get(0).setBounds(new Rectangle(10, Math.min((Minecraft.getMinecraft().displayHeight - h) / 2, Minecraft.getMinecraft().displayHeight),w,h));
+    @On(functionName = "delete")
+    public void delete() {
+        processorParameterEditPane.delete(parameterRow);
+        Navigator.getNavigator(getDomElement()).goBack();
+    }
+
+    @On(functionName = "back")
+    public void back() {
+        Navigator.getNavigator(getDomElement()).goBack();
+    }
+
+    @Override
+    public void onMount() {
+        EditingContext.getEditingContext().setWorldInteraction(this);
+    }
+
+    @Override
+    public void onUnmount() {
+        super.onUnmount();
+        EditingContext.getEditingContext().setWorldInteraction(null);
+    }
+
+    @Override
+    public void renderWorld(RenderWorldEvent event) {
+        if (valueEdit == null) return;
+        valueEdit.renderWorld(event);
+    }
+
+    @Override
+    public void onBlockClicked(BlockPos pos) {
     }
 }

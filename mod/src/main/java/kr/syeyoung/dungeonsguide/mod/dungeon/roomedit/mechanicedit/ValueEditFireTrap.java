@@ -18,83 +18,56 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.mechanicedit;
 
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonFireTrapState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonFireTrapState.DungeonFireTrapData;
+import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonFireTrapState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.RoomEditValueRow;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEdit;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEditCreator;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabelAndElement;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MTextField;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MValue;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 
 import java.awt.*;
 import java.util.Arrays;
 import java.util.Collections;
 
-public class ValueEditFireTrap extends MPanel implements ValueEdit<DungeonFireTrapData> {
+public class ValueEditFireTrap extends AnnotatedImportOnlyWidget implements ValueEdit<DungeonFireTrapData> {
     private final DungeonFireTrapState dummyState;
-
-    public ValueEditFireTrap(final Parameter parameter2) {
-        this.parameter = parameter2;
-        this.DungeonFireTrap = (DungeonFireTrapData) parameter2.getNewData();
-        this.dummyState = DungeonFireTrap.createState(EditingContext.getEditingContext().getRoom());
-        label = new MLabel();
-        label.setText("Trap Points");
-        label.setAlignment(MLabel.Alignment.LEFT);
-        add(label);
-
-        value = new MValue(DungeonFireTrap.getDangerRegion(), Collections.emptyList());
-        add(value);
-
-
-        label2 = new MLabel();
-        label2.setText("Dispensers");
-        label2.setAlignment(MLabel.Alignment.LEFT);
-        add(label2);
-
-        value2 = new MValue(DungeonFireTrap.getDispensers(), Collections.emptyList());
-        add(value2);
-
-
-        preRequisite = new MTextField() {
-            @Override
-            public void edit(String str) {
-                DungeonFireTrap.setPreRequisite(Arrays.asList(str.split(",")));
-            }
-        };
-        preRequisite.setText(TextUtils.join(DungeonFireTrap.getPreRequisite(), ","));
-        preRequisite2 = new MLabelAndElement("Req.", preRequisite);
-        preRequisite2.setBounds(new Rectangle(0, 40, getBounds().width, 20));
-        add(preRequisite2);
-    }
 
     private Parameter parameter;
 
-    // scroll pane
-    // just create
-    // add set
     private final DungeonFireTrapData DungeonFireTrap;
 
-    private final MLabel label;
-    private final MValue<OffsetPointSet> value;
+    @Bind(variableName = "pointLabel")
+    public final BindableAttribute<String> pointLabel = new BindableAttribute<>(String.class, "Trap Points");
+    @Bind(variableName = "point")
+    public final BindableAttribute<Widget> point = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "point2Label")
+    public final BindableAttribute<String> point2Label = new BindableAttribute<>(String.class, "Dispensers");
+    @Bind(variableName = "point2")
+    public final BindableAttribute<Widget> point2 = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "text1Label")
+    public final BindableAttribute<String> text1Label = new BindableAttribute<>(String.class, "Req.");
+    @Bind(variableName = "text1")
+    public final BindableAttribute<String> text1 = new BindableAttribute<>(String.class);
 
-    private final MLabel label2;
-    private final MValue<OffsetPointSet> value2;
-    private final MTextField preRequisite;
-    private final MLabelAndElement preRequisite2;
+    public ValueEditFireTrap(final Parameter parameter2) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/mechanicedit/two_points.gui"));
+        this.parameter = parameter2;
+        this.DungeonFireTrap = (DungeonFireTrapData) parameter2.getNewData();
+        this.dummyState = DungeonFireTrap.createState(EditingContext.getEditingContext().getRoom());
 
-    @Override
-    public void onBoundsUpdate() {
-        label.setBounds(new Rectangle(0, 0, getBounds().width, 20));
-        value.setBounds(new Rectangle(0, 20, getBounds().width, 20));
-        label2.setBounds(new Rectangle(0, 40, getBounds().width, 20));
-        value2.setBounds(new Rectangle(0, 60, getBounds().width, 20));
-        preRequisite2.setBounds(new Rectangle(0, 80, getBounds().width, 20));
+        point.setValue(new RoomEditValueRow(DungeonFireTrap.getDangerRegion(), Collections.emptyList()));
+        point2.setValue(new RoomEditValueRow(DungeonFireTrap.getDispensers(), Collections.emptyList()));
+        text1.setValue(TextUtils.join(DungeonFireTrap.getPreRequisite(), ","));
+        text1.addOnUpdate((old, neu) -> DungeonFireTrap.setPreRequisite(Arrays.asList(neu.split(","))));
     }
 
     @Override
@@ -103,13 +76,12 @@ public class ValueEditFireTrap extends MPanel implements ValueEdit<DungeonFireTr
     }
 
     @Override
-    public void renderWorld(float partialTicks) {
-        dummyState.highlight(new Color(0, 255, 255, 50), parameter.getName(), partialTicks);
+    public void renderWorld(RenderWorldEvent event) {
+        dummyState.highlight(event.container, new Color(0, 255, 255, 50), parameter.getName(), event.partialTicks);
     }
 
     @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(0, 0, parentWidth, parentHeight));
+    public void onBlockClicked(BlockPos pos) {
     }
 
     public static class Generator implements ValueEditCreator<ValueEditFireTrap> {

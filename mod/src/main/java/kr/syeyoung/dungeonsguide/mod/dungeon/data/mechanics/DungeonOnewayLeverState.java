@@ -84,7 +84,7 @@ public class DungeonOnewayLeverState implements DungeonMechanicState {
 
 
         if (data.leverCache != null && FeatureRegistry.DEBUG_ST.isEnabled())
-            data.leverCache.render(partialTicks, room);
+            data.leverCache.render(container, partialTicks, room);
     }
 
 

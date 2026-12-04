@@ -23,181 +23,74 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.GuiDungeonAddSet;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MButton;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MValue;
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.RoomEditValueRow;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.elements.Navigator;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.data.WidgetList;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-public class ValueEditOffsetPointSet extends MPanel implements ValueEdit<OffsetPointSet> {
+public class ValueEditOffsetPointSet extends AnnotatedImportOnlyWidget implements ValueEdit<OffsetPointSet> {
     private Parameter parameter;
 
-    // scroll pane
-    // just create
-    // add set
+    @Bind(variableName = "points")
+    public final BindableAttribute points = new BindableAttribute<>(WidgetList.class);
 
-    private final MPanel scroll;
     @Getter
-    private final List<MPanel> MParameters = new ArrayList<MPanel>();
-
-    private final MButton add;
-    private final MButton addSet;
+    private final List<RoomEditValueRow> MParameters = new ArrayList<RoomEditValueRow>();
 
     public void delete(OffsetPoint offsetPoint) {
         ((OffsetPointSet)parameter.getNewData()).getOffsetPointList().remove(offsetPoint);
-        Iterator<MPanel> iterator = MParameters.iterator();
+        Iterator<RoomEditValueRow> iterator = MParameters.iterator();
         while (iterator.hasNext()) {
-            MValue panel = (MValue) iterator.next();
+            RoomEditValueRow panel = iterator.next();
             if (panel.getData() == offsetPoint) {
                 iterator.remove();
                 break;
             }
         }
-
+        points.setValue(new ArrayList<>(MParameters));
     }
 
     public ValueEditOffsetPointSet(final Parameter parameter2) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/valueedit/offset_point_set.gui"));
         this.parameter = parameter2;
-        {
-            scroll = new MPanel() {
-                private int offsetY = 0;
-
-                @Override
-                public List<MPanel> getChildComponents() {
-                    return MParameters;
-                }
-
-                @Override
-                public void render(int absMousex, int absMousey, int relMousex0, int relMousey0, float partialTicks, Rectangle scissor) {
-                    int heights = 0;
-                    for (MPanel panel:getChildComponents()) {
-                        panel.setPosition(new Point(0, -offsetY + heights));
-                        heights += panel.getBounds().height;
-                    }
-                }
-
-                @Override
-                public boolean mouseClicked0(int absMouseX, int absMouseY, int relMouseX0, int relMouseY0, int mouseButton) {
-                    if (!getBounds().contains(relMouseX0, relMouseY0)) {
-                        return false;
-                    }
-
-                    int relMousex = relMouseX0 - getBounds().x;
-                    int relMousey = relMouseY0 - getBounds().y;
-
-                    boolean noClip = true;
-                    boolean focusedOverall = false;
-                    for (MPanel childComponent  : getChildComponents()) {
-                        if (childComponent.mouseClicked0(absMouseX, absMouseY, relMousex, relMousey, mouseButton)) {
-                            noClip = false;
-                            focusedOverall = true;
-                        }
-                    }
-
-                    if (getBounds().contains(relMouseX0, relMouseY0) && noClip) {
-                        isFocused = true;
-                        focusedOverall = true;
-                    } else {
-                        isFocused = false;
-                    }
-
-                    mouseClicked(absMouseX, absMouseY, relMousex, relMousey, mouseButton);
-                    return focusedOverall;
-                }
-
-                @Override
-                public void onBoundsUpdate() {
-                    for (MPanel panel :getChildComponents()){
-                        panel.setSize(new Dimension(getBounds().width, 20));
-                    }
-                }
-                @Override
-                public void resize(int parentWidth, int parentHeight) {
-                    this.setBounds(new Rectangle(5,5,parentWidth-10,parentHeight-10));
-                }
-
-                @Override
-                public void mouseScrolled(int absMouseX, int absMouseY, int relMouseX0, int relMouseY0, int scrollAmount) {
-                    if (new Rectangle(new Point(0,0), getSize()).contains(relMouseX0, relMouseY0)) {
-                        if (scrollAmount >0) offsetY += 20;
-                        else if (scrollAmount < 0) offsetY -= 20;
-                        if (offsetY <0) offsetY = 0;
-                    }
-                }
-            };
-            scroll.setBounds(new Rectangle(0,0,getBounds().width, getBounds().height-20));
-            add(scroll);
-        }
-
-        {
-            add = new MButton() {
-                @Override
-                public void resize(int parentWidth, int parentHeight) {
-                    setBounds(new Rectangle(0,parentHeight - 20, parentWidth / 2, 20));
-                }
-            };
-            add.setText("Add");
-            add.setBackgroundColor(Color.green);
-            add.setOnActionPerformed(new Runnable() {
-                @Override
-                public void run() {
-                    OffsetPoint offsetPoint = new OffsetPoint(EditingContext.getEditingContext().getRoom(), Minecraft.getMinecraft().thePlayer.getPosition());
-                    MValue mValue;
-                    MParameters.add(mValue = new MValue(offsetPoint, buildAddonsFor(offsetPoint)));
-                    ((OffsetPointSet)parameter.getNewData()).getOffsetPointList().add(offsetPoint);
-                    mValue.setSize(new Dimension(getBounds().width, 20));
-                }
-            });
-
-            addSet = new MButton(){
-                @Override
-                public void resize(int parentWidth, int parentHeight) {
-                    setBounds(new Rectangle(parentWidth / 2,parentHeight - 20, parentWidth / 2, 20));
-                }
-            };
-            addSet.setText("Add Set");
-            addSet.setBackgroundColor(Color.cyan);
-            addSet.setOnActionPerformed(new Runnable() {
-                @Override
-                public void run() {
-                    EditingContext.getEditingContext().openGui(new GuiDungeonAddSet(ValueEditOffsetPointSet.this));
-                }
-            });
-            add(add);
-            add(addSet);
-        }
         for (OffsetPoint offsetPoint : ((OffsetPointSet)parameter.getNewData()).getOffsetPointList()) {
-            MParameters.add(new MValue(offsetPoint, buildAddonsFor(offsetPoint)));
+            MParameters.add(new RoomEditValueRow(offsetPoint, buildAddonsFor(offsetPoint)));
         }
+        points.setValue(new ArrayList<>(MParameters));
     }
 
-    public List<MPanel> buildAddonsFor(final OffsetPoint offsetPoint) {
-        ArrayList<MPanel> panels = new ArrayList<MPanel>();
-        MButton mButton = new MButton();
-        mButton.setText("Delete");
-        mButton.setForeground(Color.white);
-        mButton.setBackgroundColor(Color.red);
-        mButton.setOnActionPerformed(new Runnable() {
-            @Override
-            public void run() {
-                delete(offsetPoint);
-            }
-        });
-        panels.add(mButton);
+    @On(functionName = "add")
+    public void add() {
+        OffsetPoint offsetPoint = new OffsetPoint(EditingContext.getEditingContext().getRoom(), Minecraft.getInstance().player.blockPosition());
+        MParameters.add(new RoomEditValueRow(offsetPoint, buildAddonsFor(offsetPoint)));
+        ((OffsetPointSet)parameter.getNewData()).getOffsetPointList().add(offsetPoint);
+        points.setValue(new ArrayList<>(MParameters));
+    }
+
+    @On(functionName = "addSet")
+    public void addSet() {
+        Navigator.getNavigator(getDomElement()).openPage(new GuiDungeonAddSet(ValueEditOffsetPointSet.this));
+    }
+
+    public List<Widget> buildAddonsFor(final OffsetPoint offsetPoint) {
+        ArrayList<Widget> panels = new ArrayList<Widget>();
+        panels.add(new DeleteAddon(offsetPoint));
         return panels;
-    }
-
-    @Override
-    public void onBoundsUpdate() {
-        scroll.setBounds(new Rectangle(0,0,getBounds().width, getBounds().height-20));
-        add.setBounds(new Rectangle(0,getBounds().height-20,getBounds().width / 2, 20));
-        addSet.setBounds(new Rectangle(getBounds().width / 2,getBounds().height-20,getBounds().width / 2, 20));
     }
 
     @Override
@@ -206,21 +99,35 @@ public class ValueEditOffsetPointSet extends MPanel implements ValueEdit<OffsetP
     }
 
     @Override
-    public void renderWorld(float partialTicks) {
+    public void renderWorld(RenderWorldEvent event) {
         for (OffsetPoint offsetPoint :((OffsetPointSet)parameter.getNewData()).getOffsetPointList()) {
-            RenderUtils.highlightBlock(offsetPoint.getBlockPos(EditingContext.getEditingContext().getRoom()), new Color(0,255,255,50), partialTicks);
+            RenderUtils.highlightBlock(event.container, offsetPoint.getBlockPos(EditingContext.getEditingContext().getRoom()), new Color(0,255,255,50), event.partialTicks);
         }
     }
 
     @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(0,0,parentWidth, parentHeight));
+    public void onBlockClicked(BlockPos pos) {
     }
 
     public void addAll(List<OffsetPoint> blockPoses) {
         ((OffsetPointSet)parameter.getNewData()).getOffsetPointList().addAll(blockPoses);
         for (OffsetPoint blockPose : blockPoses) {
-            MParameters.add(new MValue(blockPose, buildAddonsFor(blockPose)));
+            MParameters.add(new RoomEditValueRow(blockPose, buildAddonsFor(blockPose)));
+        }
+        points.setValue(new ArrayList<>(MParameters));
+    }
+
+    public class DeleteAddon extends AnnotatedImportOnlyWidget {
+        private final OffsetPoint offsetPoint;
+
+        public DeleteAddon(OffsetPoint offsetPoint) {
+            super(Identifier.parse("dungeonsguide:gui/features/roomedit/valueedit/delete_addon.gui"));
+            this.offsetPoint = offsetPoint;
+        }
+
+        @On(functionName = "delete")
+        public void delete() {
+            ValueEditOffsetPointSet.this.delete(offsetPoint);
         }
     }
 

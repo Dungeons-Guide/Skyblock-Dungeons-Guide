@@ -18,30 +18,30 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.panes;
 
-
 import kr.syeyoung.dungeonsguide.mod.dungeon.actions.AbstractAction;
 import kr.syeyoung.dungeonsguide.mod.dungeon.actions.tree.ActionDAG;
 import kr.syeyoung.dungeonsguide.mod.dungeon.actions.tree.ActionDAGNode;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
+import kr.syeyoung.dungeonsguide.mod.gui.DomElement;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.layouter.Layouter;
+import kr.syeyoung.dungeonsguide.mod.gui.primitive.ConstraintBox;
+import kr.syeyoung.dungeonsguide.mod.gui.primitive.Size;
+import kr.syeyoung.dungeonsguide.mod.gui.renderer.Renderer;
+import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.ScaledResolution;
-import net.minecraft.client.renderer.GlStateManager;
-import org.lwjgl.opengl.GL11;
+import net.minecraft.client.gui.Font;
 
 import java.awt.*;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class ActionTreeDisplayPane extends MPanel {
-
+public class ActionTreeDisplayPane extends Widget implements Renderer, Layouter {
     private int offsetX = 0;
     private int offsetY = 0;
-
     private float scale;
 
     private final DungeonRoom dungeonRoom;
@@ -52,7 +52,6 @@ public class ActionTreeDisplayPane extends MPanel {
         this.tree = tree;
         try {
             List<ActionDAGNode> dagNodes = tree.topologicalSortIterator(tree.getCount() - 1).next();
-
             this.linearified = dagNodes.stream().map(ActionDAGNode::getAction).collect(Collectors.toList());
         } catch (Exception e) {
             linearified = new ArrayList<AbstractAction>();
@@ -62,160 +61,108 @@ public class ActionTreeDisplayPane extends MPanel {
     }
 
     @Override
-    public void render(int absMousex, int absMousey, int relMousex0, int relMousey0, float partialTicks, Rectangle clip) {
-        ScaledResolution sr = new ScaledResolution(Minecraft.getMinecraft());
-
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
-
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(offsetX, offsetY, 0);
-        GlStateManager.scale(scale,scale,1);
-        int x = renderTree(tree.getActionDAGNode(), 5, 5, Minecraft.getMinecraft().fontRendererObj, null, new HashMap<ActionDAGNode, Point>());
-        renderLinearified(linearified, x, 5, fr);
-        GlStateManager.popMatrix();
+    public List<Widget> build(DomElement buildContext) {
+        return Collections.emptyList();
     }
 
-    public int renderTree(ActionDAGNode actionTree, int x, int y, FontRenderer fr, Point drawLineFrom, HashMap<ActionDAGNode, Point> drawnPoints) {
+    @Override
+    public Size layout(DomElement buildContext, ConstraintBox constraintBox) {
+        return new Size(constraintBox.getMaxWidth(), constraintBox.getMaxHeight());
+    }
+
+    @Override
+    public void doRender(float partialTicks, RenderingContext context, DomElement buildContext) {
+        Font fr = Minecraft.getInstance().font;
+        context.pushClip(buildContext.getAbsBounds(), buildContext.getSize(), 0, 0, buildContext.getSize().getWidth(), buildContext.getSize().getHeight());
+        context.pose().pushMatrix();
+        context.pose().translate(offsetX, offsetY);
+        context.pose().scale(scale,scale);
+        int x = renderTree(context, tree.getActionDAGNode(), 5, 5, fr, null, new HashMap<ActionDAGNode, Point>());
+        renderLinearified(context, linearified, x, 5, fr);
+        context.pose().popMatrix();
+        context.popClip();
+    }
+
+    public int renderTree(RenderingContext context, ActionDAGNode actionTree, int x, int y, Font fr, Point drawLineFrom, HashMap<ActionDAGNode, Point> drawnPoints) {
         if (drawnPoints.containsKey(actionTree)) {
             // recursive, fu
             Point pt = drawnPoints.get(actionTree);
-
-            GlStateManager.pushMatrix();
-
-            GlStateManager.enableBlend();
-            GlStateManager.disableDepth();
-            GlStateManager.disableTexture2D();
-            GlStateManager.blendFunc(770, 771);
-            GlStateManager.enableBlend();
-            GL11.glLineWidth(1);
-            GlStateManager.color(1, 0, 0, 1);
-            GL11.glBegin(2);
-            GL11.glVertex2d(drawLineFrom.x, drawLineFrom.y);
-            GL11.glVertex2d(pt.x, pt.y);
-            GL11.glEnd();
-            GlStateManager.disableBlend();
-            GlStateManager.enableTexture2D();
-            GlStateManager.enableDepth();
-            GlStateManager.disableBlend();
-            GlStateManager.popMatrix();
-
+            context.drawLine(drawLineFrom.x, drawLineFrom.y, pt.x, pt.y, 1, 0xFFFF0000);
             return 0;
         }
 
-        Dimension dim = renderAction(actionTree.getAction(), x, y, fr);
+        Dimension dim = renderAction(context, actionTree.getAction(), x, y, fr);
         if (drawLineFrom != null) {
-            GlStateManager.pushMatrix();
-
-
-            GlStateManager.enableBlend();
-            GlStateManager.disableDepth();
-            GlStateManager.disableTexture2D();
-            GlStateManager.blendFunc(770, 771);
-            GlStateManager.enableBlend();
-            GL11.glLineWidth(1);
-            GlStateManager.color(1, 1, 1, 1);
-            GL11.glBegin(2);
-            GL11.glVertex2d(drawLineFrom.x, drawLineFrom.y);
-            GL11.glVertex2d(x + dim.width / 2, y);
-            GL11.glEnd();
-            GlStateManager.disableBlend();
-            GlStateManager.enableTexture2D();
-            GlStateManager.enableDepth();
-            GlStateManager.disableBlend();
-            GlStateManager.popMatrix();
-
+            context.drawLine(drawLineFrom.x, drawLineFrom.y, x + dim.width / 2, y, 1, 0xFFFFFFFF);
         }
         Point pt = new Point(x + dim.width / 2, y + dim.height);
 
         drawnPoints.put(actionTree, new Point(x + dim.width / 2, y + dim.height / 2));
+
         int xOff = 0;
         for (ActionDAGNode tree:actionTree.getAllChildren()) {
-            xOff += renderTree(tree, x + xOff, y + dim.height + 10, fr, pt, drawnPoints) + 10;
+            xOff += renderTree(context, tree, x + xOff, y + dim.height + 10, fr, pt, drawnPoints) + 10;
         }
+
         return Math.max(xOff, dim.width);
     }
 
-    public void renderLinearified(List<AbstractAction> actions, int x, int y, FontRenderer fr) {
+    public void renderLinearified(RenderingContext context, List<AbstractAction> actions, int x, int y, Font fr) {
         Point lastPt = null;
         int y2 = y;
 
         for (AbstractAction action : actions) {
-            Dimension dim = renderAction(action, x, y2, fr);
+            Dimension dim = renderAction(context, action, x, y2, fr);
             if (lastPt != null) {
-                GlStateManager.pushMatrix();
-
-
-                GlStateManager.enableBlend();
-                GlStateManager.disableDepth();
-                GlStateManager.disableTexture2D();
-                GlStateManager.blendFunc(770, 771);
-                GlStateManager.enableBlend();
-                GL11.glLineWidth(1);
-                GlStateManager.color(1, 1, 1, 1);
-                GL11.glBegin(2);
-                GL11.glVertex2d(lastPt.x, lastPt.y);
-                GL11.glVertex2d(x + dim.width / 2, y2);
-                GL11.glEnd();
-                GlStateManager.disableBlend();
-                GlStateManager.enableTexture2D();
-                GlStateManager.enableDepth();
-                GlStateManager.disableBlend();
-                GlStateManager.popMatrix();
-
+                context.drawLine(lastPt.x, lastPt.y, x + dim.width / 2, y2, 1, 0xFFFFFFFF);
             }
             lastPt = new Point(x + dim.width / 2, y2 + dim.height);
-
             y2 += dim.height + 10;
         }
     }
 
-    public Dimension renderAction(AbstractAction action, int x, int y, FontRenderer fr) {
+    public Dimension renderAction(RenderingContext context, AbstractAction action, int x, int y, Font fr) {
         String[] lines = action.toString().split("\n");
         int maxWidth = 0;
         for (String line : lines) {
-            if (fr.getStringWidth(line) > maxWidth) maxWidth= fr.getStringWidth(line);
+            if (fr.width(line) > maxWidth) maxWidth= fr.width(line);
         }
         int offset = 2;
-        int height = (fr.FONT_HEIGHT + offset) * lines.length;
+        int height = (fr.lineHeight + offset) * lines.length;
 
-        Gui.drawRect(x,y,x + maxWidth +10, y + height + 10, 0xff000000);
-        Gui.drawRect(x+1,y+1,x + maxWidth +8, y + height + 8, 0xff4d4d4d);
+        context.drawRect(x,y,x + maxWidth +10, y + height + 10, 0xff000000);
+        context.drawRect(x+1,y+1,x + maxWidth +8, y + height + 8, 0xff4d4d4d);
         for (int i = 0; i < lines.length; i++) {
-            fr.drawString(lines[i], x + 5, y + 5 + i*(fr.FONT_HEIGHT + offset), 0xffffffff);
+            context.drawString(lines[i], x + 5, y + 5 + i*(fr.lineHeight + offset), 0xffffffff, false);
         }
 
         return new Dimension(maxWidth + 10, height + 10);
     }
 
+    private double lastX;
+    private double lastY;
     @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(0,25,parentWidth,parentHeight-25));
-    }
-
-
-    private int lastX;
-    private int lastY;
-    @Override
-    public void mouseClicked(int absMouseX, int absMouseY, int relMouseX, int relMouseY, int mouseButton) {
-        lastX = absMouseX;
-        lastY = absMouseY;
+    public boolean mouseClicked(int absMouseX, int absMouseY, double relMouseX, double relMouseY, int mouseButton, boolean childHandled) {
+        if (childHandled) return false;
+        getDomElement().obtainFocus();
+        lastX = relMouseX;
+        lastY = relMouseY;
+        return true;
     }
 
     @Override
-    public void mouseClickMove(int absMouseX, int absMouseY, int relMouseX, int relMouseY, int clickedMouseButton, long timeSinceLastClick) {
-        int dX = absMouseX - lastX;
-        int dY = absMouseY - lastY;
-        offsetX += dX;
-        offsetY += dY;
-        lastX = absMouseX;
-        lastY = absMouseY;
+    public void mouseClickMove(int absMouseX, int absMouseY, double relMouseX, double relMouseY, int clickedMouseButton, long timeSinceLastClick) {
+        offsetX += (int) (relMouseX - lastX);
+        offsetY += (int) (relMouseY - lastY);
+        lastX = relMouseX;
+        lastY = relMouseY;
     }
 
     @Override
-    public void mouseScrolled0(int absMouseX, int absMouseY, int relMouseX0, int relMouseY0, int scrollAmount) {
+    public boolean mouseScrolled(int absMouseX, int absMouseY, double relMouseX0, double relMouseY0, int scrollAmount, boolean childHandled) {
         if (scrollAmount > 0) scale += 0.1;
         if (scrollAmount < 0) scale -= 0.1;
-
         if (scale < 0) scale = 0.1f;
+        return true;
     }
 }

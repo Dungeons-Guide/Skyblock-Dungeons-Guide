@@ -18,313 +18,193 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.panes;
 
-
 import kr.syeyoung.dungeonsguide.launcher.Main;
-import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
+import kr.syeyoung.dungeonsguide.mod.dungeon.data.SpongeSchematic;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.*;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoomInfoRegistry;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.ProcessorFactory;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
-import net.minecraft.block.Block;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.ChatComponentText;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
 
-import java.awt.*;
-import java.io.*;
-import java.lang.reflect.Method;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.zip.GZIPOutputStream;
 
-public class GeneralEditPane extends MPanel {
+public class GeneralEditPane extends AnnotatedImportOnlyWidget {
     private final DungeonRoom dungeonRoom;
 
-    private final MLabelAndElement uuid;
-    private final MLabelAndElement name;
-    private final MLabelAndElement secrets;
+    @Bind(variableName = "uuid")
+    public final BindableAttribute<String> uuid = new BindableAttribute<>(String.class);
+    @Bind(variableName = "name")
+    public final BindableAttribute<String> name = new BindableAttribute<>(String.class);
+    @Bind(variableName = "secrets")
+    public final BindableAttribute<String> secrets = new BindableAttribute<>(String.class);
 
-    private final MLabelAndElement shape;
-    private final MLabelAndElement rotation;
-    private final MLabelAndElement shape2;
+    @Bind(variableName = "shape")
+    public final BindableAttribute<String> shape = new BindableAttribute<>(String.class);
+    @Bind(variableName = "rotation")
+    public final BindableAttribute<String> rotation = new BindableAttribute<>(String.class);
+    @Bind(variableName = "shape2")
+    public final BindableAttribute<String> shape2 = new BindableAttribute<>(String.class);
 
-    private MButton save;
-    private final MButton end;
-    private final MButton schematic;
+    @Bind(variableName = "roomProcessor")
+    public final BindableAttribute<String> roomProcessor = new BindableAttribute<>(String.class);
 
-    private final MLabelAndElement roomProcessor;
+    @Bind(variableName = "save")
+    public final BindableAttribute<String> save = new BindableAttribute<>(String.class);
+
+    private final List<String> processors;
 
     public GeneralEditPane(final DungeonRoom dungeonRoom) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/general.gui"));
         this.dungeonRoom = dungeonRoom;
-        {
-            MLabel la;
-            uuid = new MLabelAndElement("Room UUID: ", la = new MLabel());
-            la.setText(dungeonRoom.getDungeonRoomInfo().getUuid().toString());
-            uuid.setBounds(new Rectangle(0,0,getBounds().width, 20));
-            add(uuid);
-        }
-        {
-            MTextField la = new MTextField() {
-                @Override
-                public void edit(String str) {
-                    dungeonRoom.getDungeonRoomInfo().setName(str);
-                }
-            };
-            name = new MLabelAndElement("Room Name: ", la);
-            la.setText(dungeonRoom.getDungeonRoomInfo().getName());
-            name.setBounds(new Rectangle(0,20,getBounds().width, 20));
-            add(name);
-        }
-        {
-            final MIntegerSelectionButton la = new MIntegerSelectionButton(dungeonRoom.getDungeonRoomInfo().getTotalSecrets());
-            la.setOnUpdate(new Runnable() {
-                @Override
-                public void run() {
-                    dungeonRoom.getDungeonRoomInfo().setTotalSecrets(la.getData());
-                }
-            });
-            secrets = new MLabelAndElement("Room Secrets: ", la);
-            secrets.setBounds(new Rectangle(0,40,getBounds().width, 20));
-            add(secrets);
-        }
 
-        {
-            MLabel la;
-            shape = new MLabelAndElement("Room Shape: ", la = new MLabel());
-            la.setText(dungeonRoom.getDungeonRoomInfo().getShape()+"");
-            shape.setBounds(new Rectangle(0,60,getBounds().width, 20));
-            add(shape);
-        }
+        uuid.setValue(dungeonRoom.getDungeonRoomInfo().getUuid().toString());
 
-        {
-            MLabel la;
-            rotation = new MLabelAndElement("Found Room Rotation: ", la = new MLabel());
-            la.setText(dungeonRoom.getRoomMatcher().getRotation()+"");
-            rotation.setBounds(new Rectangle(0,80,getBounds().width, 20));
-            add(rotation);
-        }
-        {
-            MLabel la;
-            shape2 = new MLabelAndElement("Found Room Shape: ", la = new MLabel());
-            la.setText(dungeonRoom.getRoomBounds().getShape()+"");
-            shape2.setBounds(new Rectangle(0,100,getBounds().width, 20));
-            add(shape2);
-        }
-        {
-            final MStringSelectionButton mStringSelectionButton = new MStringSelectionButton(new ArrayList<String>(ProcessorFactory.getProcessors()), dungeonRoom.getDungeonRoomInfo().getProcessorId());
-            roomProcessor = new MLabelAndElement("Room Processor: ", mStringSelectionButton);
-            roomProcessor.setBounds(new Rectangle(0,120,getBounds().width, 20));
-            add(roomProcessor);
+        name.setValue(dungeonRoom.getDungeonRoomInfo().getName());
+        name.addOnUpdate((old, neu) -> dungeonRoom.getDungeonRoomInfo().setName(neu));
 
-            mStringSelectionButton.setOnUpdate(new Runnable() {
-                @Override
-                public void run() {
-                    dungeonRoom.getDungeonRoomInfo().setProcessorId(mStringSelectionButton.getSelected());
-                    dungeonRoom.updateRoomProcessor();
-                }
-            });
-        }
-        {
-            end = new MButton();
-            end.setText("End Editing Session");
-            end.setOnActionPerformed(new Runnable() {
-                @Override
-                public void run() {
-                    EditingContext.endEditingSession();
-                }
-            });
-            end.setBackgroundColor(Color.green);
-            end.setBounds(new Rectangle(0,140,getBounds().width, 20));
-            add(end);
-        }
-        {
-            schematic = new MButton();
-            schematic.setText("Save Schematic");
-            schematic.setOnActionPerformed(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        NBTTagCompound nbtTagCompound2 = createNBT();
+        secrets.setValue(String.valueOf(dungeonRoom.getDungeonRoomInfo().getTotalSecrets()));
+        secrets.addOnUpdate((old, neu) -> {
+            try {
+                dungeonRoom.getDungeonRoomInfo().setTotalSecrets(Integer.parseInt(neu));
+            } catch (Exception e) {}
+        });
 
-                        File f=new File(Main.getConfigDir(), "schematics/"+
-                                dungeonRoom.getDungeonRoomInfo().getName()+"-"+dungeonRoom.getDungeonRoomInfo().getUuid().toString()+"-"+ UUID.randomUUID()+".schematic");
+        shape.setValue(dungeonRoom.getDungeonRoomInfo().getShape()+"");
+        rotation.setValue(dungeonRoom.getRoomMatcher().getRotation()+"");
+        shape2.setValue(dungeonRoom.getRoomBounds().getShape()+"");
 
-                        Method method = ReflectionHelper.findMethod(NBTTagCompound.class, nbtTagCompound2, new String[] {"write", "method_5062", "a"}, DataOutput.class);
+        processors = new ArrayList<String>(ProcessorFactory.getProcessors());
+        roomProcessor.setValue(dungeonRoom.getDungeonRoomInfo().getProcessorId());
+        roomProcessor.addOnUpdate((old, neu) -> {
+            dungeonRoom.getDungeonRoomInfo().setProcessorId(neu);
+            dungeonRoom.updateRoomProcessor();
+        });
 
-                        FileOutputStream fos = new FileOutputStream(f);
-                        DataOutputStream dataoutputstream = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(fos)));
+        save.setValue(dungeonRoom.getDungeonRoomInfo().isRegistered() ? "hide" : "show");
+    }
 
-                        try
-                        {
-                            dataoutputstream.writeByte(nbtTagCompound2.getId());
+    @On(functionName = "incSecrets")
+    public void incSecrets() {
+        secrets.setValue(String.valueOf(dungeonRoom.getDungeonRoomInfo().getTotalSecrets() + (InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL) ? 5 : 1)));
+    }
 
-                            dataoutputstream.writeUTF("Schematic");
-                            method.invoke(nbtTagCompound2, dataoutputstream);
-                        }
-                        finally
-                        {
-                            dataoutputstream.close();
-                        }
+    @On(functionName = "decSecrets")
+    public void decSecrets() {
+        secrets.setValue(String.valueOf(dungeonRoom.getDungeonRoomInfo().getTotalSecrets() - (InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL) ? 5 : 1)));
+    }
 
-//                        NBTTagCompound compound = nbtTagCompound2;
-//                        int w = compound.getShort("Width");
-//                        int l = compound.getShort("Length");
-//                        if (dungeonRoom.getRoomMatcher().getRotation() % 2 == 1) {
-//                            int temp = l;
-//                            l = w;
-//                            w = temp;
-//                        }
-////                        if (!dungeonRoom.getDungeonRoomInfo().hasSchematic())
-//                        dungeonRoom.getDungeonRoomInfo().setSize(w,l,256);
-//
-//                        byte[] blocks = compound.getByteArray("Blocks");
-//                        byte[] meta = compound.getByteArray("Data");
-//                        BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
-//                        OffsetPoint offsetPoint = new OffsetPoint();
-//                        for (int x = 1; x < compound.getShort("Width"); x++) {
-//                            for (int y = 0; y < compound.getShort("Height"); y++) {
-//                                for (int z = 1; z < compound.getShort("Length"); z++) {
-//                                    int index = x + (y * compound.getShort("Length") + z) * compound.getShort("Width");
-//                                    mpos.set(x+dungeonRoom.getRoomBounds().getMinX(),y,z+dungeonRoom.getRoomBounds().getMinZ());
-//                                    offsetPoint.setPosInWorld(dungeonRoom, mpos);
-//
-//                                    Block b = Block.getBlockById(blocks[index] & 0xFF);
-//                                    Optional<PropertyDirection> propertyDirection = b.getDefaultState().getPropertyNames().stream()
-//                                            .filter(a -> a instanceof PropertyDirection)
-//                                            .map(PropertyDirection.class::cast).findFirst();
-//
-//                                    if (!dungeonRoom.getRoomBounds().canAccessRelative(x,z)) {
-//                                        continue;
-//                                    }
-//
-//
-//                                    IBlockState blockState = b.getStateFromMeta(meta[index] & 0xFF);
-//                                    if (propertyDirection.isPresent()) {
-//                                        EnumFacing enumFacing = blockState.getValue(propertyDirection.get());
-//                                        if (!(enumFacing == EnumFacing.UP || enumFacing == EnumFacing.DOWN)) {
-//                                            for (int i = 0; i < dungeonRoom.getRoomMatcher().getRotation(); i++)
-//                                                enumFacing = enumFacing.rotateY();
-//                                            blockState = blockState.withProperty(propertyDirection.get(), enumFacing);
-//                                        }
-//                                    }
-//
-//                                    dungeonRoom.getDungeonRoomInfo().setBlock(offsetPoint, blockState);
-//                                }
-//                            }
-//                        }
+    @On(functionName = "prevProcessor")
+    public void prevProcessor() {
+        roomProcessor.setValue(processors.get((processors.indexOf(roomProcessor.getValue()) + processors.size() - 1) % processors.size()));
+    }
 
-                        ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §fSaved to "+f.getName()));
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
+    @On(functionName = "nextProcessor")
+    public void nextProcessor() {
+        roomProcessor.setValue(processors.get((processors.indexOf(roomProcessor.getValue()) + 1) % processors.size()));
+    }
 
-                }
-            });
-            schematic.setBackgroundColor(Color.orange);
-            schematic.setBounds(new Rectangle(0,180,getBounds().width, 20));
-            add(schematic);
-        }
-        {
-            if (dungeonRoom.getDungeonRoomInfo().isRegistered()) return;
-            save = new MButton();
-            save.setText("Save RoomData");
-            save.setOnActionPerformed(new Runnable() {
-                @Override
-                public void run() {
-                    DungeonRoomInfoRegistry.register(dungeonRoom.getDungeonRoomInfo());
-                    remove(save);
-                }
-            });
-            save.setBackgroundColor(Color.green);
-            save.setBounds(new Rectangle(0,10,getBounds().width, 20));
-            add(save);
+    @On(functionName = "end")
+    public void end() {
+        EditingContext.endEditingSession();
+    }
+
+    @On(functionName = "schematic")
+    public void schematic() {
+        try {
+            SpongeSchematic schematic = createSchematic();
+
+            File f=new File(Main.getConfigDir(), "schematics/"+
+                    dungeonRoom.getDungeonRoomInfo().getName()+"-"+dungeonRoom.getDungeonRoomInfo().getUuid().toString()+"-"+ UUID.randomUUID()+".schem");
+            f.getParentFile().mkdirs();
+            try (OutputStream out = new GZIPOutputStream(new FileOutputStream(f))) {
+                out.write(schematic.write());
+            }
+
+            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §fSaved to "+f.getName()));
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
-    @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(5,5,parentWidth-10,parentHeight-10));
+    @On(functionName = "save")
+    public void saveRoomData() {
+        DungeonRoomInfoRegistry.register(dungeonRoom.getDungeonRoomInfo());
+        save.setValue("hide");
     }
 
-    @Override
-    public void onBoundsUpdate() {
-        if (save != null)
-            save.setBounds(new Rectangle(0,160,getBounds().width, 20));
-        end.setBounds(new Rectangle(1,140,getBounds().width-2, 20));
-        if (schematic != null)
-        schematic.setBounds(new Rectangle(0,180,getBounds().width, 20));
-    }
-
-    private NBTTagCompound createNBT() {
-        NBTTagCompound compound = new NBTTagCompound();
-        compound.setShort("Width", (short) (dungeonRoom.getRoomBounds().getMax().getX() - dungeonRoom.getRoomBounds().getMin().getX() + 1));
-        compound.setShort("Height", (short) 255);
-        compound.setShort("Length", (short) (dungeonRoom.getRoomBounds().getMax().getZ() - dungeonRoom.getRoomBounds().getMin().getZ() + 1));
-        int size =compound.getShort("Width") * compound.getShort("Height") * compound.getShort("Length");
-
-        byte[] blocks = new byte[size];
-        byte[] meta = new byte[size];
-        byte[] extra = new byte[size];
-        byte[] extraNibble = new byte[(int) Math.ceil(size / 2.0)];
-
-        boolean extraEx = false;
-        NBTTagList tileEntitiesList = new NBTTagList();
-        for (int x = 0; x < compound.getShort("Width"); x++) {
-            for (int y = 0; y <  compound.getShort("Height"); y++) {
-                for (int z = 0; z < compound.getShort("Length"); z++) {
-                    int index = x + (y * compound.getShort("Length") + z) * compound.getShort("Width");
-                    BlockPos pos = dungeonRoom.getRelativeBlockPosAt(x,y - 70,z);
-                    IBlockState blockState = DungeonsGuide.getDungeonsGuide().getBlockCache().getBlockState(pos);
-                    boolean acc = dungeonRoom.getRoomBounds().canAccessRelative(x,z);
-                    int id = Block.getIdFromBlock(blockState.getBlock());
-                    blocks[index] = acc ? (byte) id : 0;
-                    meta[index] = acc ? (byte) blockState.getBlock().getMetaFromState(blockState) : 0;
-                    if ((extra[index] = (byte) ((acc ? id : 0) >> 8)) > 0) {
-                        extraEx = true;
-                    }
-
-                    if (blockState.getBlock().hasTileEntity(blockState)) {
-                        TileEntity tileEntity = dungeonRoom.getContext().getWorld().getTileEntity(pos);
-                        try {
-                            final NBTTagCompound tileEntityCompound = new NBTTagCompound();
-                            tileEntity.writeToNBT(tileEntityCompound);
-                            tileEntitiesList.appendTag(tileEntityCompound);
-                        } catch (final Exception e) {
-                            final BlockPos tePos = tileEntity.getPos();
-
-                            blocks[index] = (byte) 7;
-                            meta[index] = 0;
-                            extra[index] = 0;
-                        }
-                    }
+    private SpongeSchematic createSchematic() {
+        ClientLevel level = Minecraft.getInstance().level;
+        BlockPos min = dungeonRoom.getRoomBounds().getMin();
+        int width = dungeonRoom.getRoomBounds().getMax().getX() - min.getX() + 1;
+        int length = dungeonRoom.getRoomBounds().getMax().getZ() - min.getZ() + 1;
+        SpongeSchematic schematic = new SpongeSchematic(width, 256, length, new int[]{0, -70, 0});
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int y = 0; y < 256; y++) {
+            for (int z = 0; z < length; z++) {
+                for (int x = 0; x < width; x++) {
+                    boolean acc = dungeonRoom.getRoomBounds().canAccessRelative(x, z);
+                    schematic.setBlock(x, y, z, acc ? level.getBlockState(pos.set(min.getX() + x, y, min.getZ() + z)) : Blocks.AIR.defaultBlockState());
                 }
             }
         }
-        for (int i = 0; i < extraNibble.length; i++) {
-            if (i * 2 + 1 < extra.length) {
-                extraNibble[i] = (byte) ((extra[i * 2 + 0] << 4) | extra[i * 2 + 1]);
-            } else {
-                extraNibble[i] = (byte) (extra[i * 2 + 0] << 4);
+
+        for (int cz = min.getZ() >> 4; cz <= (min.getZ() + length - 1) >> 4; cz++) {
+            for (int cx = min.getX() >> 4; cx <= (min.getX() + width - 1) >> 4; cx++) {
+                for (BlockEntity blockEntity : level.getChunk(cx, cz).getBlockEntities().values()) {
+                    BlockPos at = blockEntity.getBlockPos();
+                    int x = at.getX() - min.getX(), z = at.getZ() - min.getZ();
+                    if (x < 0 || z < 0 || x >= width || z >= length || at.getY() < 0 || at.getY() >= 256) continue;
+                    CompoundTag wrapper = new CompoundTag();
+                    wrapper.putIntArray("Pos", new int[]{x, at.getY(), z});
+                    wrapper.putString("Id", BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntity.getType()).toString());
+                    wrapper.put("Data", blockEntity.saveWithoutMetadata(level.registryAccess()));
+                    schematic.getBlockEntities().add(wrapper);
+                }
             }
         }
 
-
-        compound.setByteArray("Blocks", blocks);
-        compound.setByteArray("Data", meta);
-        compound.setString("Materials", "Alpha");
-        if (extraEx) {
-            compound.setByteArray("AddBlocks", extraNibble);
+        AABB box = new AABB(min.getX(), 0, min.getZ(), min.getX() + width, 256, min.getZ() + length);
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, box, entity -> entity != Minecraft.getInstance().player)) {
+            TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            entity.saveWithoutId(output);
+            ListTag entityPos = new ListTag();
+            entityPos.add(DoubleTag.valueOf(entity.getX() - min.getX()));
+            entityPos.add(DoubleTag.valueOf(entity.getY()));
+            entityPos.add(DoubleTag.valueOf(entity.getZ() - min.getZ()));
+            CompoundTag wrapper = new CompoundTag();
+            wrapper.put("Pos", entityPos);
+            wrapper.putString("Id", EntityType.getKey(entity.getType()).toString());
+            wrapper.put("Data", output.buildResult());
+            schematic.getEntities().add(wrapper);
         }
-        compound.setTag("Entities", new NBTTagList());
-        compound.setTag("TileEntities", tileEntitiesList);
-
-        return compound;
+        return schematic;
     }
 }

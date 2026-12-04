@@ -168,7 +168,7 @@ public class DungeonSecretEssenceState implements DungeonMechanicState, ISecret 
 
 
         if (data.secretCache != null && FeatureRegistry.DEBUG_ST.isEnabled())
-            data.secretCache.render(partialTicks, room);
+            data.secretCache.render(container, partialTicks, room);
     }
 
     public enum SecretType {

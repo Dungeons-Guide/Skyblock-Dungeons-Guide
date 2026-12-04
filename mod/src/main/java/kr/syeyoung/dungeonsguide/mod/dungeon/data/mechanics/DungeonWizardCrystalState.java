@@ -91,7 +91,7 @@ public class DungeonWizardCrystalState implements DungeonMechanicState {
         RenderUtils.drawTextAtWorld(container, getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0.25f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
 
         if (data.secretCache != null && FeatureRegistry.DEBUG_ST.isEnabled())
-            data.secretCache.render(partialTicks, room);
+            data.secretCache.render(container, partialTicks, room);
     }
 
     private static final ComponentMatcher WIZARD_CRYSTAL = ComponentMatcher.compile("^§9Wizard's Crystal$");

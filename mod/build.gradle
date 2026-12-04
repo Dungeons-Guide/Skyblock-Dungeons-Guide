@@ -76,13 +76,9 @@ afterEvaluate {
     }
 }
 
-// room editor is not part of the first 26.1 build
+// fake server is not part of the first 26.1 build
 sourceSets.main.java {
-    exclude "kr/syeyoung/dungeonsguide/mod/dungeon/roomedit/**"
     exclude "kr/syeyoung/dungeonsguide/mod/fakeserver/**"
-    exclude "kr/syeyoung/dungeonsguide/mod/features/impl/advanced/FeatureRoomEdit.java"
-    // built on the room editor's MPanel
-    exclude "kr/syeyoung/dungeonsguide/mod/gui/elements/CompatLayer.java"
     // dungeon room collector, uploads 1.8.9 formats
     exclude "kr/syeyoung/dungeonsguide/mod/features/impl/etc/FeatureCollectDungeonRooms.java"
 }

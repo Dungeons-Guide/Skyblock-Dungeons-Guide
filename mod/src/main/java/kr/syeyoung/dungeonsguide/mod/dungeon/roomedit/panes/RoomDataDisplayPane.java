@@ -18,110 +18,119 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.panes;
 
-
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
-import net.minecraft.block.Block;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.ScaledResolution;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
+import kr.syeyoung.dungeonsguide.mod.gui.DomElement;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.layouter.Layouter;
+import kr.syeyoung.dungeonsguide.mod.gui.primitive.ConstraintBox;
+import kr.syeyoung.dungeonsguide.mod.gui.primitive.Size;
+import kr.syeyoung.dungeonsguide.mod.gui.renderer.Renderer;
+import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 
-import java.awt.*;
+import java.util.Collections;
+import java.util.List;
 
-public class RoomDataDisplayPane extends MPanel {
-
+public class RoomDataDisplayPane extends Widget implements Renderer, Layouter {
     private int offsetX = 0;
     private int offsetY = 0;
-
     private int selectedX = -1;
     private int selectedY = -1;
-
     private final DungeonRoom dungeonRoom;
+
+    private double relMouseX = -1;
+    private double relMouseY = -1;
+
     public RoomDataDisplayPane(DungeonRoom dungeonRoom) {
         this.dungeonRoom = dungeonRoom;
     }
 
     @Override
-    public void render(int absMousex, int absMousey, int relMousex0, int relMousey0, float partialTicks, Rectangle clip) {
-        ScaledResolution sr = new ScaledResolution(Minecraft.getMinecraft());
+    public List<Widget> build(DomElement buildContext) {
+        return Collections.emptyList();
+    }
 
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
+    @Override
+    public Size layout(DomElement buildContext, ConstraintBox constraintBox) {
+        return new Size(constraintBox.getMaxWidth(), constraintBox.getMaxHeight());
+    }
 
+    @Override
+    public void doRender(float partialTicks, RenderingContext context, DomElement buildContext) {
+        double width = buildContext.getSize().getWidth();
+        double height = buildContext.getSize().getHeight();
         int[][] blocks = dungeonRoom.getDungeonRoomInfo().getBlocks();
         // draw Axis;
-        Gui.drawRect(0,0,10,10,0x77777777);
-        clip(clip.x + 10, clip.y, clip.width - 10, 10);
-        Gui.drawRect(0,0,getBounds().width, getBounds().height, 0x77777777);
+        context.drawRect(0,0,10,10,0x77777777);
+        context.pushClip(buildContext.getAbsBounds(), buildContext.getSize(), 10, 0, width - 10, 10);
+        context.drawRect(0,0,width, height, 0x77777777);
         for (int x = 0; x < blocks[0].length; x++) {
-            fr.drawString(x+"", x * 16 +10 + offsetX, 0, 0xFFFFFFFF);
+            context.drawString(x+"", x * 16 +10 + offsetX, 0, 0xFFFFFFFF, false);
         }
-        clip(clip.x, clip.y +10, 10, clip.height-10);
-        Gui.drawRect(0,0,getBounds().width, getBounds().height, 0x77777777);
+        context.popClip();
+        context.pushClip(buildContext.getAbsBounds(), buildContext.getSize(), 0, 10, 10, height - 10);
+        context.drawRect(0,0,width, height, 0x77777777);
         for (int z = 0; z < blocks.length; z++) {
-            fr.drawString(z+"", 2, z * 16 + 10 + offsetY, 0xFFFFFFFF);
+            context.drawString(z+"", 2, z * 16 + 10 + offsetY, 0xFFFFFFFF, false);
         }
+        context.popClip();
 
-        int hoverX = (relMousex0 - offsetX - 10) / 16;
-        int hoverY = (relMousey0 - offsetY - 10) / 16;
+        int hoverX = (int) ((relMouseX - offsetX - 10) / 16);
+        int hoverY = (int) ((relMouseY - offsetY - 10) / 16);
         // draw Content
-        clip(clip.x + 10, clip.y +10, clip.width - 10, clip.height - 10);
+        context.pushClip(buildContext.getAbsBounds(), buildContext.getSize(), 10, 10, width - 10, height - 10);
         for (int z = 0; z < blocks.length; z++) {
             for (int x = 0; x < blocks[z].length; x++) {
                 int data = blocks[z][x];
                 if (z == selectedY && x == selectedX){
-                    Gui.drawRect(x *16 +10+offsetX, z *16 +10 + offsetY, x *16 +26 +offsetX, z *16 +26 + offsetY, 0xAA707070);
+                    context.drawRect(x *16 +10+offsetX, z *16 +10 + offsetY, x *16 +26 +offsetX, z *16 +26 + offsetY, 0xAA707070);
                 } else if (z == hoverY && x == hoverX) {
-                    Gui.drawRect(x *16 +10+offsetX, z *16 +10 + offsetY, x *16 +26 +offsetX, z *16 +26 + offsetY, 0xAA505050);
+                    context.drawRect(x *16 +10+offsetX, z *16 +10 + offsetY, x *16 +26 +offsetX, z *16 +26 + offsetY, 0xAA505050);
                 }
-
-
-                if (data == -1) fr.drawString("X", x *16 +10 + offsetX, z *16 +10 + offsetY,0xFFFFFF);
-                else drawItemStack(new ItemStack(Item.getItemFromBlock(Block.getBlockById(data)), 1), x * 16 +10 + offsetX, z *16 +10 + offsetY);
+                BlockState blockState = dungeonRoom.getDungeonRoomInfo().getPaletteState(data);
+                if (blockState == null) context.drawString("X", x *16 +10 + offsetX, z *16 +10 + offsetY,0xFFFFFF, false);
+                else context.drawItem(new ItemStack(blockState.getBlock()), x * 16 +10 + offsetX, z *16 +10 + offsetY);
             }
         }
-
-    }
-    private void drawItemStack(ItemStack stack, int x, int y)
-    {
-        Minecraft.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI(stack, x, y);
+        context.popClip();
     }
 
     @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(5,5,parentWidth-10,parentHeight-10));
-    }
-
-    @Override
-    public void keyPressed(char typedChar, int keyCode) {
+    public boolean keyPressed(KeyEvent keyEvent) {
         int[][] blocks = dungeonRoom.getDungeonRoomInfo().getBlocks();
         if (selectedX != -1 && selectedY != -1 && selectedY < blocks.length && selectedX < blocks[0].length) {
             dungeonRoom.getDungeonRoomInfo().getBlocks()[selectedY][selectedX] = -1;
         }
+        return true;
     }
 
-    private int lastX;
-    private int lastY;
+    private double lastX;
+    private double lastY;
     @Override
-    public void mouseClicked(int absMouseX, int absMouseY, int relMouseX, int relMouseY, int mouseButton) {
-        lastX = absMouseX;
-        lastY = absMouseY;
-
-        if (lastAbsClip.contains(absMouseX, absMouseY)) {
-            selectedX = (relMouseX - offsetX - 10) / 16;
-            selectedY = (relMouseY - offsetY - 10) / 16;
-        }
+    public boolean mouseClicked(int absMouseX, int absMouseY, double relMouseX, double relMouseY, int mouseButton, boolean childHandled) {
+        if (childHandled) return false;
+        getDomElement().obtainFocus();
+        lastX = relMouseX;
+        lastY = relMouseY;
+        selectedX = (int) ((relMouseX - offsetX - 10) / 16);
+        selectedY = (int) ((relMouseY - offsetY - 10) / 16);
+        return true;
     }
 
     @Override
-    public void mouseClickMove(int absMouseX, int absMouseY, int relMouseX, int relMouseY, int clickedMouseButton, long timeSinceLastClick) {
-        int dX = absMouseX - lastX;
-        int dY = absMouseY - lastY;
-        offsetX += dX;
-        offsetY += dY;
-        lastX = absMouseX;
-        lastY = absMouseY;
+    public void mouseClickMove(int absMouseX, int absMouseY, double relMouseX, double relMouseY, int clickedMouseButton, long timeSinceLastClick) {
+        offsetX += (int) (relMouseX - lastX);
+        offsetY += (int) (relMouseY - lastY);
+        lastX = relMouseX;
+        lastY = relMouseY;
+    }
+
+    @Override
+    public boolean mouseMoved(int absMouseX, int absMouseY, double relMouseX0, double relMouseY0, boolean childHandled) {
+        relMouseX = relMouseX0;
+        relMouseY = relMouseY0;
+        return false;
     }
 }

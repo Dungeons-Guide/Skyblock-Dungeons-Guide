@@ -18,63 +18,48 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.mechanicedit;
 
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonRoomDoor2State;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonRoomDoor2State.DungeonRoomDoor2Data;
+import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonRoomDoor2State;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MValue;
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.RoomEditValueRow;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEdit;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEditCreator;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 
 import java.awt.*;
 import java.util.Collections;
 
-public class ValueEditRoomDoor extends MPanel implements ValueEdit<DungeonRoomDoor2Data> {
+public class ValueEditRoomDoor extends AnnotatedImportOnlyWidget implements ValueEdit<DungeonRoomDoor2Data> {
     private final DungeonRoomDoor2State dummyState;
-
-    public ValueEditRoomDoor(final Parameter parameter2) {
-        this.parameter = parameter2;
-        this.dungeonDoor = (DungeonRoomDoor2Data) parameter2.getNewData();
-        this.dummyState = dungeonDoor.createState(EditingContext.getEditingContext().getRoom());
-        label = new MLabel();
-        label.setText("Wall Points");
-        label.setAlignment(MLabel.Alignment.LEFT);
-        add(label);
-
-        value = new MValue(dungeonDoor.getBlocks(), Collections.emptyList());
-        add(value);
-
-        label2 = new MLabel();
-        label2.setText("PF Point");
-        label2.setAlignment(MLabel.Alignment.LEFT);
-        add(label2);
-
-        value2 = new MValue(dungeonDoor.getPfPoint(), Collections.emptyList());
-        add(value2);
-    }
 
     private Parameter parameter;
 
-    // scroll pane
-    // just create
-    // add set
     private final DungeonRoomDoor2Data dungeonDoor;
 
-    private final MLabel label;
-    private final MValue<OffsetPointSet> value;
-    private final MLabel label2;
-    private final MValue<OffsetPoint> value2;
+    @Bind(variableName = "pointLabel")
+    public final BindableAttribute<String> pointLabel = new BindableAttribute<>(String.class, "Wall Points");
+    @Bind(variableName = "point")
+    public final BindableAttribute<Widget> point = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "point2Label")
+    public final BindableAttribute<String> point2Label = new BindableAttribute<>(String.class, "PF Point");
+    @Bind(variableName = "point2")
+    public final BindableAttribute<Widget> point2 = new BindableAttribute<>(Widget.class);
 
-    @Override
-    public void onBoundsUpdate() {
-        label.setBounds(new Rectangle(0, 0, getBounds().width, 20));
-        value.setBounds(new Rectangle(0, 20, getBounds().width, 20));
-        label2.setBounds(new Rectangle(0, 40, getBounds().width, 20));
-        value2.setBounds(new Rectangle(0, 60, getBounds().width, 20));
+    public ValueEditRoomDoor(final Parameter parameter2) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/mechanicedit/room_door.gui"));
+        this.parameter = parameter2;
+        this.dungeonDoor = (DungeonRoomDoor2Data) parameter2.getNewData();
+        this.dummyState = dungeonDoor.createState(EditingContext.getEditingContext().getRoom());
+
+        point.setValue(new RoomEditValueRow(dungeonDoor.getBlocks(), Collections.emptyList()));
+        point2.setValue(new RoomEditValueRow(dungeonDoor.getPfPoint(), Collections.emptyList()));
     }
 
     @Override
@@ -83,13 +68,12 @@ public class ValueEditRoomDoor extends MPanel implements ValueEdit<DungeonRoomDo
     }
 
     @Override
-    public void renderWorld(float partialTicks) {
-        dummyState.highlight(new Color(0, 255, 255, 50), parameter.getName(), partialTicks);
+    public void renderWorld(RenderWorldEvent event) {
+        dummyState.highlight(event.container, new Color(0, 255, 255, 50), parameter.getName(), event.partialTicks);
     }
 
     @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(0, 0, parentWidth, parentHeight));
+    public void onBlockClicked(BlockPos pos) {
     }
 
     public static class Generator implements ValueEditCreator<ValueEditRoomDoor> {

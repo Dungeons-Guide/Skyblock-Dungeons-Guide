@@ -18,83 +18,57 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.mechanicedit;
 
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonLeverState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonLeverState.DungeonLeverData;
+import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonLeverState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.RoomEditValueRow;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEdit;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEditCreator;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabelAndElement;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MTextField;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MValue;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 
 import java.awt.*;
 import java.util.Arrays;
 import java.util.Collections;
 
-public class ValueEditLever extends MPanel implements ValueEdit<DungeonLeverData> {
+public class ValueEditLever extends AnnotatedImportOnlyWidget implements ValueEdit<DungeonLeverData> {
     private final DungeonLeverState dummyState;
-
-    public ValueEditLever(final Parameter parameter2) {
-        this.parameter = parameter2;
-        this.dungeonLever = (DungeonLeverData) parameter2.getNewData();
-        this.dummyState = dungeonLever.createState(EditingContext.getEditingContext().getRoom());
-        label = new MLabel();
-        label.setText("Secret Point");
-        label.setAlignment(MLabel.Alignment.LEFT);
-        add(label);
-
-        value = new MValue(dungeonLever.getLeverPoint(), Collections.emptyList());
-        add(value);
-
-        preRequisite = new MTextField() {
-            @Override
-            public void edit(String str) {
-                dungeonLever.setPreRequisite(Arrays.asList(str.split(",")));
-            }
-        };
-        preRequisite.setText(TextUtils.join(dungeonLever.getPreRequisite(), ","));
-        preRequisite2 = new MLabelAndElement("Req.", preRequisite);
-        preRequisite2.setBounds(new Rectangle(0, 40, getBounds().width, 20));
-        add(preRequisite2);
-
-
-        target = new MTextField() {
-            @Override
-            public void edit(String str) {
-                dungeonLever.setTriggering(str);
-            }
-        };
-        target.setText(dungeonLever.getTriggering());
-        target2 = new MLabelAndElement("Target", target);
-        target2.setBounds(new Rectangle(0, 60, getBounds().width, 20));
-        add(target2);
-    }
 
     private Parameter parameter;
 
-    // scroll pane
-    // just create
-    // add set
     private final DungeonLeverData dungeonLever;
 
-    private final MLabel label;
-    private final MValue<OffsetPoint> value;
-    private final MTextField preRequisite;
-    private final MLabelAndElement preRequisite2;
-    private final MTextField target;
-    private final MLabelAndElement target2;
+    @Bind(variableName = "pointLabel")
+    public final BindableAttribute<String> pointLabel = new BindableAttribute<>(String.class, "Secret Point");
+    @Bind(variableName = "point")
+    public final BindableAttribute<Widget> point = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "text1Label")
+    public final BindableAttribute<String> text1Label = new BindableAttribute<>(String.class, "Req.");
+    @Bind(variableName = "text1")
+    public final BindableAttribute<String> text1 = new BindableAttribute<>(String.class);
+    @Bind(variableName = "text2Label")
+    public final BindableAttribute<String> text2Label = new BindableAttribute<>(String.class, "Target");
+    @Bind(variableName = "text2")
+    public final BindableAttribute<String> text2 = new BindableAttribute<>(String.class);
 
-    @Override
-    public void onBoundsUpdate() {
-        label.setBounds(new Rectangle(0, 0, getBounds().width, 20));
-        value.setBounds(new Rectangle(0, 20, getBounds().width, 20));
-        preRequisite2.setBounds(new Rectangle(0, 40, getBounds().width, 20));
-        target2.setBounds(new Rectangle(0, 60, getBounds().width, 20));
+    public ValueEditLever(final Parameter parameter2) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/mechanicedit/point_text.gui"));
+        this.parameter = parameter2;
+        this.dungeonLever = (DungeonLeverData) parameter2.getNewData();
+        this.dummyState = dungeonLever.createState(EditingContext.getEditingContext().getRoom());
+
+        point.setValue(new RoomEditValueRow(dungeonLever.getLeverPoint(), Collections.emptyList()));
+        text1.setValue(TextUtils.join(dungeonLever.getPreRequisite(), ","));
+        text1.addOnUpdate((old, neu) -> dungeonLever.setPreRequisite(Arrays.asList(neu.split(","))));
+        text2.setValue(dungeonLever.getTriggering());
+        text2.addOnUpdate((old, neu) -> dungeonLever.setTriggering(neu));
     }
 
     @Override
@@ -103,13 +77,12 @@ public class ValueEditLever extends MPanel implements ValueEdit<DungeonLeverData
     }
 
     @Override
-    public void renderWorld(float partialTicks) {
-        dummyState.highlight(new Color(0, 255, 0, 50), parameter.getName(), partialTicks);
+    public void renderWorld(RenderWorldEvent event) {
+        dummyState.highlight(event.container, new Color(0, 255, 0, 50), parameter.getName(), event.partialTicks);
     }
 
     @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(0, 0, parentWidth, parentHeight));
+    public void onBlockClicked(BlockPos pos) {
     }
 
     public static class Generator implements ValueEditCreator<ValueEditLever> {

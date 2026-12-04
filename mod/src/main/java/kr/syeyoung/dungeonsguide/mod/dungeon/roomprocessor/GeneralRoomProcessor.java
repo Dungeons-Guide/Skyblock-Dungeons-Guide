@@ -37,11 +37,7 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.dunegonmechanic.ISec
 import kr.syeyoung.dungeonsguide.mod.pathfinding.abilitysetting.AlgorithmSetting;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.preset.RoomPreset;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.world.CoordinateMapBackedPathfindWorld;
-// import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
-// import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.GuiDungeonAddSet;
-// import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.GuiDungeonRoomEdit;
-// import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.GuiDungeonValueEdit;
-// import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEditOffsetPoint;
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.events.impl.BlockUpdateEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.KeyBindPressedEvent;
@@ -52,6 +48,7 @@ import lombok.Setter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.level.block.Blocks;
@@ -114,33 +111,24 @@ public class GeneralRoomProcessor implements RoomProcessor {
 
     @Override
     public void drawScreen(RenderHUDEvent event) {
-        // TODO: room editor is not in the first 26.1 build
-//        if (FeatureRegistry.ADVANCED_ROOMEDIT.isEnabled() && FeatureRegistry.DEBUG.isEnabled()) {
-//            FontRenderer fr = Minecraft.getInstance().font;
+        if (FeatureRegistry.ADVANCED_ROOMEDIT.isEnabled() && FeatureRegistry.DEBUG.isEnabled()) {
+            if (!(Minecraft.getInstance().hitResult instanceof EntityHitResult)) return;
+            Entity en = ((EntityHitResult) Minecraft.getInstance().hitResult).getEntity();
 
-//            if (Minecraft.getInstance().hitResult == null) return;
-//            Entity en = Minecraft.getInstance().hitResult.entityHit;
-//            if (en == null) return;
-
-//            ScaledResolution sr = new ScaledResolution(Minecraft.getInstance());
-//            if (DungeonActionContext.getSpawnLocation().containsKey(en.getEntityId())) {
-//                GlStateManager.enableBlend();
-//                GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-//                GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-//                fr.drawString("Spawned at " + DungeonActionContext.getSpawnLocation().get(en.getEntityId()), sr.getScaledWidth() / 2, sr.getScaledHeight() / 2, 0xFFFFFFFF);
-//            }
-//        }
+            if (DungeonActionContext.getSpawnLocation().containsKey(en.getId())) {
+                event.context.drawString("Spawned at " + DungeonActionContext.getSpawnLocation().get(en.getId()), Minecraft.getInstance().getWindow().getGuiScaledWidth() / 2, Minecraft.getInstance().getWindow().getGuiScaledHeight() / 2, 0xFFFFFFFF, false);
+            }
+        }
     }
 
     @Override
     public void drawWorld(RenderWorldEvent event) {
-        // TODO: room editor is not in the first 26.1 build
-//        if (FeatureRegistry.DEBUG.isEnabled() && (EditingContext.getEditingContext() != null && EditingContext.getEditingContext().getCurrent() instanceof GuiDungeonRoomEdit)) {
-//            for (Map.Entry<String, DungeonMechanicState> value : dungeonRoom.getMechanics().entrySet()) {
-//                if (value.getValue() == null) continue;
-//                value.getValue().highlight(new Color(0,255,255,50), value.getKey(), event.partialTicks);
-//            }
-//        }
+        if (FeatureRegistry.DEBUG.isEnabled() && (EditingContext.getEditingContext() != null && EditingContext.getEditingContext().getWorldInteraction() == null)) {
+            for (Map.Entry<String, DungeonMechanicState> value : dungeonRoom.getMechanics().entrySet()) {
+                if (value.getValue() == null) continue;
+                value.getValue().highlight(event.container, new Color(0,255,255,50), value.getKey(), event.partialTicks);
+            }
+        }
     }
 
     private static final ComponentMatcher SEARCHED_CHEST = ComponentMatcher.compile("^§cThis chest has already been searched!$");
@@ -252,7 +240,6 @@ public class GeneralRoomProcessor implements RoomProcessor {
     }
 
 
-    private boolean last = false;
     private BlockPos lastChest;
 
     @Override
@@ -264,84 +251,47 @@ public class GeneralRoomProcessor implements RoomProcessor {
                 lastChest = event.pos;
         }
 
-        // TODO: room editor is not in the first 26.1 build
-//        if (event.entityPlayer.getHeldItem() != null &&
-//            event.entityPlayer.getHeldItem().getItem() == Items.stick &&
-//                FeatureRegistry.ADVANCED_ROOMEDIT.isEnabled() &&
-//                FeatureRegistry.DEBUG.isEnabled()) {
-//            EditingContext ec = EditingContext.getEditingContext();
-//            if (ec != null && ec.getCurrent() instanceof GuiDungeonAddSet) {
-//                GuiDungeonAddSet gdas = (GuiDungeonAddSet) ec.getCurrent();
-//                if (event.action == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) {
-//                    if (last)
-//                        gdas.getEnd().setPosInWorld(getDungeonRoom(), event.pos);
-//                    else
-//                        gdas.getStart().setPosInWorld(getDungeonRoom(), event.pos);
-
-//                    last = !last;
-//                }
-//            }
-//            if (ec != null && ec.getCurrent() instanceof GuiDungeonValueEdit) {
-//                GuiDungeonValueEdit gdas = (GuiDungeonValueEdit) ec.getCurrent();
-//                if (gdas.getValueEdit() instanceof ValueEditOffsetPoint) {
-//                    ValueEditOffsetPoint offsetPoint = (ValueEditOffsetPoint) gdas.getValueEdit();
-
-//                    if (event.action == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) {
-//                        OffsetPoint offsetPoint1 = (OffsetPoint) offsetPoint.getParameter().getNewData();
-//                        offsetPoint1.setPosInWorld(getDungeonRoom(), event.pos);
-//                    }
-//                }
-//            }
-//            try {
-//                if (ec != null && event.pos != null && (Minecraft.getInstance().level.getBlockState(event.pos).is(Blocks.SPONGE) || Minecraft.getInstance().level.getBlockState(event.pos).is(Blocks.WET_SPONGE))) {
-//                    int nextId = 1;
-//                    while (ec.getRoom().getDungeonRoomInfo().getMechanics().containsKey("ent-" + nextId)) nextId++;
-//                    DungeonRoomDoor2State.DungeonRoomDoor2Data door2 = new DungeonRoomDoor2State.DungeonRoomDoor2Data();
-//                    ec.getRoom().getDungeonRoomInfo().getMechanics().put("ent-" + nextId, door2);
-//                    Direction enumFacing = event.face;
-//                    enumFacing = enumFacing.rotateY();
-//                    for (int x = -1; x <= 1; x++) {
-//                        for (int y = 0; y < 4; y++) {
-//                            BlockPos pos = event.pos.add(enumFacing.getFrontOffsetX() * x, y, enumFacing.getFrontOffsetZ() * x);
-//                            door2.getBlocks().getOffsetPointList().add(new OffsetPoint(dungeonRoom, pos));
-//                        }
-//                    }
-//                    door2.getPfPoint().setPosInWorld(dungeonRoom, event.pos.add(event.face.getDirectionVec()).add(event.face.getDirectionVec()));
-//                    if (ec.getCurrent() instanceof GuiDungeonRoomEdit) {
-//                        ((GuiDungeonRoomEdit) ec.getCurrent()).getSep().buildElements();
-//                    }
-
-
-//                }
-//            } catch (Exception  e) {e.printStackTrace();}
-//        }
+        if (event.entityPlayer.getMainHandItem().is(Items.STICK) &&
+                FeatureRegistry.ADVANCED_ROOMEDIT.isEnabled() &&
+                FeatureRegistry.DEBUG.isEnabled()) {
+            EditingContext ec = EditingContext.getEditingContext();
+            if (ec != null && ec.getWorldInteraction() != null && event.action == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) {
+                ec.getWorldInteraction().onBlockClicked(event.pos);
+            }
+            try {
+                if (ec != null && event.pos != null && (Minecraft.getInstance().level.getBlockState(event.pos).is(Blocks.SPONGE) || Minecraft.getInstance().level.getBlockState(event.pos).is(Blocks.WET_SPONGE))) {
+                    int nextId = 1;
+                    while (ec.getRoom().getDungeonRoomInfo().getMechanics().containsKey("ent-" + nextId)) nextId++;
+                    DungeonRoomDoor2State.DungeonRoomDoor2Data door2 = new DungeonRoomDoor2State.DungeonRoomDoor2Data();
+                    ec.getRoom().getDungeonRoomInfo().getMechanics().put("ent-" + nextId, door2);
+                    Direction enumFacing = event.face;
+                    enumFacing = enumFacing.getClockWise();
+                    for (int x = -1; x <= 1; x++) {
+                        for (int y = 0; y < 4; y++) {
+                            BlockPos pos = event.pos.offset(enumFacing.getStepX() * x, y, enumFacing.getStepZ() * x);
+                            door2.getBlocks().getOffsetPointList().add(new OffsetPoint(dungeonRoom, pos));
+                        }
+                    }
+                    door2.getPfPoint().setPosInWorld(dungeonRoom, event.pos.relative(event.face).relative(event.face));
+                    if (ec.getWorldInteraction() == null) {
+                        ec.getGuiDungeonRoomEdit().getSep().buildElements();
+                    }
+                }
+            } catch (Exception  e) {e.printStackTrace();}
+        }
     }
 
     @Override
     public void onEntityDeath(LivingDeathEvent deathEvent) {
-        // TODO: room editor is not in the first 26.1 build
-//        if (EditingContext.getEditingContext() != null && EditingContext.getEditingContext().getRoom() == getDungeonRoom()) {
-//            if (deathEvent.entity instanceof Bat) {
-//                for (GuiScreen screen : EditingContext.getEditingContext().getGuiStack()) {
-//                    if (screen instanceof GuiDungeonRoomEdit) {
-//                        DungeonSecretBatState.DungeonSecretBatData secret = new DungeonSecretBatState.DungeonSecretBatData();
-//                        secret.setSecretPoint(new OffsetPoint(dungeonRoom,
-//                                DungeonActionContext.getSpawnLocation().get(deathEvent.entity.getEntityId())
-//                        ));
-//                        ((GuiDungeonRoomEdit) screen).getSep().createNewMechanic("BAT-"+ UUID.randomUUID(), secret);
-//                        return;
-//                    }
-//                }
-//                if (EditingContext.getEditingContext().getCurrent() instanceof GuiDungeonRoomEdit) {
-//                    DungeonSecretBatState.DungeonSecretBatData secret = new DungeonSecretBatState.DungeonSecretBatData();
-//                    secret.setSecretPoint(new OffsetPoint(dungeonRoom,
-//                            DungeonActionContext.getSpawnLocation().get(deathEvent.entity.getEntityId())
-//                    ));
-//                    ((GuiDungeonRoomEdit) EditingContext.getEditingContext().getCurrent()).getSep().createNewMechanic("BAT-"+ UUID.randomUUID(),
-//                            secret);
-//                }
-//            }
-//        }
+        if (EditingContext.getEditingContext() != null && EditingContext.getEditingContext().getRoom() == getDungeonRoom()) {
+            if (deathEvent.entity instanceof Bat) {
+                DungeonSecretBatState.DungeonSecretBatData secret = new DungeonSecretBatState.DungeonSecretBatData();
+                secret.setSecretPoint(new OffsetPoint(dungeonRoom,
+                        DungeonActionContext.getSpawnLocation().get(deathEvent.entity.getId())
+                ));
+                EditingContext.getEditingContext().getGuiDungeonRoomEdit().getSep().createNewMechanic("BAT-"+ UUID.randomUUID(), secret);
+            }
+        }
     }
 
     @Override

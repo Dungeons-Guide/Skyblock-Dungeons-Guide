@@ -1,0 +1,62 @@
+<!--
+  ~ Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
+  ~ Copyright (C) 2026  cyoung06 (syeyoung)
+  ~
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as published
+  ~ by the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<col crossAlign="STRETCH" mainAlign="START">
+    <size height="20">
+        <row crossAlign="CENTER">
+            <size width="60"><Text text="Prev" color="#FFFFFFFF"/></size>
+            <flexible><Text bind:text="prev" color="#FFFFFFFF"/></flexible>
+        </row>
+    </size>
+    <size height="20">
+        <row crossAlign="CENTER">
+            <size width="60"><Text text="x" color="#FFFFFFFF"/></size>
+            <aspectRatio width="1" height="1"><RoundButton text="&lt;" on:click="decX"/></aspectRatio>
+            <flexible><TextField bind:value="x"/></flexible>
+            <aspectRatio width="1" height="1"><RoundButton text="&gt;" on:click="incX"/></aspectRatio>
+        </row>
+    </size>
+    <size height="20">
+        <row crossAlign="CENTER">
+            <size width="60"><Text text="y" color="#FFFFFFFF"/></size>
+            <aspectRatio width="1" height="1"><RoundButton text="&lt;" on:click="decY"/></aspectRatio>
+            <flexible><TextField bind:value="y"/></flexible>
+            <aspectRatio width="1" height="1"><RoundButton text="&gt;" on:click="incY"/></aspectRatio>
+        </row>
+    </size>
+    <size height="20">
+        <row crossAlign="CENTER">
+            <size width="60"><Text text="z" color="#FFFFFFFF"/></size>
+            <aspectRatio width="1" height="1"><RoundButton text="&lt;" on:click="decZ"/></aspectRatio>
+            <flexible><TextField bind:value="z"/></flexible>
+            <aspectRatio width="1" height="1"><RoundButton text="&gt;" on:click="incZ"/></aspectRatio>
+        </row>
+    </size>
+    <size height="20">
+        <row crossAlign="CENTER">
+            <size width="60"><Text text="newPt" color="#FFFFFFFF"/></size>
+            <flexible><Text bind:text="newPt" color="#FFFFFFFF"/></flexible>
+        </row>
+    </size>
+    <size height="20">
+        <row crossAlign="CENTER">
+            <size width="60"><Text text="set" color="#FFFFFFFF"/></size>
+            <flexible><RoundButton text="Set to here" on:click="setToHere"/></flexible>
+        </row>
+    </size>
+</col>

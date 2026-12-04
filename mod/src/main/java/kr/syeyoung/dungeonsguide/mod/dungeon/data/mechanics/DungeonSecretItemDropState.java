@@ -144,7 +144,7 @@ public class DungeonSecretItemDropState implements DungeonMechanicState, ISecret
 
 
         if (data.moveNearest != null && FeatureRegistry.DEBUG_AIR.isEnabled())
-            data.moveNearest.render(partialTicks, room);
+            data.moveNearest.render(container, partialTicks, room);
     }
 
     public enum SecretType {

@@ -20,18 +20,23 @@ package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.mechanicedit;
 
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonFloorTrapState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonFloorTrapState.DungeonFloorTrapData;
+import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonFloorTrapState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.*;
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.RoomEditValueRow;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEdit;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEditCreator;
-import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
-import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDungeonRooms;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
-import net.minecraft.init.Blocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Blocks;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -39,102 +44,65 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-public class ValueEditFloorTrap extends MPanel implements ValueEdit<DungeonFloorTrapData> {
+public class ValueEditFloorTrap extends AnnotatedImportOnlyWidget implements ValueEdit<DungeonFloorTrapData> {
     private final DungeonFloorTrapState dummyState;
-
-    public ValueEditFloorTrap(final Parameter parameter2) {
-        this.parameter = parameter2;
-        this.dungeonFloorTrap = (DungeonFloorTrapData) parameter2.getNewData();
-        this.dummyState = dungeonFloorTrap.createState(EditingContext.getEditingContext().getRoom());
-        label = new MLabel();
-        label.setText("Trap Points");
-        label.setAlignment(MLabel.Alignment.LEFT);
-        add(label);
-
-        updateOnlyAir = new MButton();
-        updateOnlyAir.setText("Update Air");
-        updateOnlyAir.setBackgroundColor(Color.green);
-        updateOnlyAir.setForeground(Color.black);
-        updateOnlyAir.setBounds(new Rectangle(0, 40, getBounds().width, 20));
-        add(updateOnlyAir);
-
-        updateOnlyAir.setOnActionPerformed(new Runnable() {
-            @Override
-            public void run() {
-                OffsetPointSet ofs = dungeonFloorTrap.getSecretPoint();
-                List<OffsetPoint> filtered = new ArrayList<OffsetPoint>();
-                for (OffsetPoint offsetPoint : ofs.getOffsetPointList()) {
-                    if (offsetPoint.getBlock(EditingContext.getEditingContext().getRoom()) != Blocks.air) continue;
-                    filtered.add(offsetPoint);
-                }
-                dungeonFloorTrap.getSecretPoint().setOffsetPointList(filtered);
-            }
-        });
-        value = new MValue(dungeonFloorTrap.getSecretPoint(), Collections.emptyList());
-        add(value);
-        expand = new MButton();
-        expand.setText("Expand");
-        expand.setBackgroundColor(Color.green);
-        expand.setForeground(Color.black);
-        expand.setBounds(new Rectangle(0, 40, getBounds().width, 20));
-        add(expand);
-        expand.setOnActionPerformed(new Runnable() {
-            @Override
-            public void run() {
-                for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate blockUpdate : FeatureRegistry.ADVANCED_ROOMEDIT.getBlockUpdates()) {
-                    boolean found = false;
-                    for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
-                        if (updatedBlock.getPos().equals(dungeonFloorTrap.getSecretPoint().getOffsetPointList().get(0).getBlockPos(EditingContext.getEditingContext().getRoom()))
-                                && updatedBlock.getBlock().getBlock() == Blocks.air) {
-                            found = true;
-                            break;
-                        }
-                    }
-                    if (found) {
-                        for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
-                            OffsetPoint pt = new OffsetPoint(EditingContext.getEditingContext().getRoom(), updatedBlock.getPos());
-                            if (!dungeonFloorTrap.getSecretPoint().getOffsetPointList().contains(pt))
-                                dungeonFloorTrap.getSecretPoint().getOffsetPointList().add(pt);
-                        }
-                    }
-                }
-
-            }
-        });
-
-        preRequisite = new MTextField() {
-            @Override
-            public void edit(String str) {
-                dungeonFloorTrap.setPreRequisite(Arrays.asList(str.split(",")));
-            }
-        };
-        preRequisite.setText(TextUtils.join(dungeonFloorTrap.getPreRequisite(), ","));
-        preRequisite2 = new MLabelAndElement("Req.", preRequisite);
-        preRequisite2.setBounds(new Rectangle(0, 40, getBounds().width, 20));
-        add(preRequisite2);
-    }
 
     private Parameter parameter;
 
-    // scroll pane
-    // just create
-    // add set
     private final DungeonFloorTrapData dungeonFloorTrap;
 
-    private final MLabel label;
-    private final MValue<OffsetPointSet> value;
-    private final MTextField preRequisite;
-    private final MLabelAndElement preRequisite2;
-    private final MButton expand;
-    private final MButton updateOnlyAir;
+    @Bind(variableName = "pointLabel")
+    public final BindableAttribute<String> pointLabel = new BindableAttribute<>(String.class, "Trap Points");
+    @Bind(variableName = "point")
+    public final BindableAttribute<Widget> point = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "text1Label")
+    public final BindableAttribute<String> text1Label = new BindableAttribute<>(String.class, "Req.");
+    @Bind(variableName = "text1")
+    public final BindableAttribute<String> text1 = new BindableAttribute<>(String.class);
 
-    @Override
-    public void onBoundsUpdate() {
-        label.setBounds(new Rectangle(0, 0, getBounds().width, 20));
-        value.setBounds(new Rectangle(0, 20, getBounds().width, 20));
-        updateOnlyAir.setBounds(new Rectangle(0, 40, getBounds().width, 20));
-        expand.setBounds(new Rectangle(0, 60, getBounds().width, 20));
-        preRequisite2.setBounds(new Rectangle(0, 80, getBounds().width, 20));
+    public ValueEditFloorTrap(final Parameter parameter2) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/mechanicedit/point_set.gui"));
+        this.parameter = parameter2;
+        this.dungeonFloorTrap = (DungeonFloorTrapData) parameter2.getNewData();
+        this.dummyState = dungeonFloorTrap.createState(EditingContext.getEditingContext().getRoom());
+
+        point.setValue(new RoomEditValueRow(dungeonFloorTrap.getSecretPoint(), Collections.emptyList()));
+        text1.setValue(TextUtils.join(dungeonFloorTrap.getPreRequisite(), ","));
+        text1.addOnUpdate((old, neu) -> dungeonFloorTrap.setPreRequisite(Arrays.asList(neu.split(","))));
+    }
+
+    @On(functionName = "updateOnlyAir")
+    public void updateOnlyAir() {
+        OffsetPointSet ofs = dungeonFloorTrap.getSecretPoint();
+        List<OffsetPoint> filtered = new ArrayList<OffsetPoint>();
+        for (OffsetPoint offsetPoint : ofs.getOffsetPointList()) {
+            if (!offsetPoint.getBlock(EditingContext.getEditingContext().getRoom()).is(Blocks.AIR)) continue;
+            filtered.add(offsetPoint);
+        }
+        dungeonFloorTrap.getSecretPoint().setOffsetPointList(filtered);
+        point.setValue(new RoomEditValueRow(dungeonFloorTrap.getSecretPoint(), Collections.emptyList()));
+    }
+
+    @On(functionName = "expand")
+    public void expand() {
+        // TODO: reads FeatureRoomEdit.getBlockUpdates, filled when FeatureRoomEdit loads a room into a local world (not ported yet), typed by the excluded FeatureCollectDungeonRooms.RoomInfo.BlockUpdate
+        //for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate blockUpdate : FeatureRegistry.ADVANCED_ROOMEDIT.getBlockUpdates()) {
+        //    boolean found = false;
+        //    for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
+        //        if (updatedBlock.getPos().equals(dungeonFloorTrap.getSecretPoint().getOffsetPointList().get(0).getBlockPos(EditingContext.getEditingContext().getRoom()))
+        //                && updatedBlock.getBlock().getBlock() == Blocks.air) {
+        //            found = true;
+        //            break;
+        //        }
+        //    }
+        //    if (found) {
+        //        for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
+        //            OffsetPoint pt = new OffsetPoint(EditingContext.getEditingContext().getRoom(), updatedBlock.getPos());
+        //            if (!dungeonFloorTrap.getSecretPoint().getOffsetPointList().contains(pt))
+        //                dungeonFloorTrap.getSecretPoint().getOffsetPointList().add(pt);
+        //        }
+        //    }
+        //}
     }
 
     @Override
@@ -143,13 +111,12 @@ public class ValueEditFloorTrap extends MPanel implements ValueEdit<DungeonFloor
     }
 
     @Override
-    public void renderWorld(float partialTicks) {
-        dummyState.highlight(new Color(0, 255, 255, 50), parameter.getName(), partialTicks);
+    public void renderWorld(RenderWorldEvent event) {
+        dummyState.highlight(event.container, new Color(0, 255, 255, 50), parameter.getName(), event.partialTicks);
     }
 
     @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(0, 0, parentWidth, parentHeight));
+    public void onBlockClicked(BlockPos pos) {
     }
 
     public static class Generator implements ValueEditCreator<ValueEditFloorTrap> {

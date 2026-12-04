@@ -19,8 +19,9 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit;
 
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
 
-public interface ValueEditCreator<T extends ValueEdit> {
+public interface ValueEditCreator<T extends Widget & ValueEdit> {
     T createValueEdit(Parameter parameter);
 
     Object createDefaultValue(Parameter parameter);

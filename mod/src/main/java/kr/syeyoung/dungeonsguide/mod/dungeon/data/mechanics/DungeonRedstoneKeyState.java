@@ -100,7 +100,7 @@ public class DungeonRedstoneKeyState implements DungeonMechanicState {
 
 
         if (data.secretCache != null && FeatureRegistry.DEBUG_ST.isEnabled())
-            data.secretCache.render(partialTicks, room);
+            data.secretCache.render(container, partialTicks, room);
     }
 
     @Setter

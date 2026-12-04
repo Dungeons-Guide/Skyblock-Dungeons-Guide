@@ -18,69 +18,51 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.mechanicedit;
 
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonSecretBatState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonSecretBatState.DungeonSecretBatData;
+import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonSecretBatState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabelAndElement;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MTextField;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MValue;
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.RoomEditValueRow;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEdit;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEditCreator;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 
 import java.awt.*;
 import java.util.Arrays;
 import java.util.Collections;
 
-public class ValueEditSecretBat extends MPanel implements ValueEdit<DungeonSecretBatData> {
+public class ValueEditSecretBat extends AnnotatedImportOnlyWidget implements ValueEdit<DungeonSecretBatData> {
     private final DungeonSecretBatState dummyState;
-
-    public ValueEditSecretBat(final Parameter parameter2) {
-        this.parameter = parameter2;
-        this.dungeonSecretBat = (DungeonSecretBatData) parameter2.getNewData();
-        this.dummyState = dungeonSecretBat.createState(EditingContext.getEditingContext().getRoom());
-        label = new MLabel();
-        label.setText("Secret Point");
-        label.setAlignment(MLabel.Alignment.LEFT);
-        add(label);
-
-        value = new MValue(dungeonSecretBat.getSecretPoint(), Collections.emptyList());
-        add(value);
-
-
-        preRequisite = new MTextField() {
-            @Override
-            public void edit(String str) {
-                dungeonSecretBat.setPreRequisite(Arrays.asList(str.split(",")));
-            }
-        };
-        preRequisite.setText(TextUtils.join(dungeonSecretBat.getPreRequisite(), ","));
-        preRequisite2 = new MLabelAndElement("Req.", preRequisite);
-        preRequisite2.setBounds(new Rectangle(0, 60, getBounds().width, 20));
-        add(preRequisite2);
-    }
 
     private Parameter parameter;
 
-    // scroll pane
-    // just create
-    // add set
     private final DungeonSecretBatData dungeonSecretBat;
 
-    private final MLabel label;
-    private final MValue<OffsetPoint> value;
-    private final MTextField preRequisite;
-    private final MLabelAndElement preRequisite2;
+    @Bind(variableName = "pointLabel")
+    public final BindableAttribute<String> pointLabel = new BindableAttribute<>(String.class, "Secret Point");
+    @Bind(variableName = "point")
+    public final BindableAttribute<Widget> point = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "text1Label")
+    public final BindableAttribute<String> text1Label = new BindableAttribute<>(String.class, "Req.");
+    @Bind(variableName = "text1")
+    public final BindableAttribute<String> text1 = new BindableAttribute<>(String.class);
 
-    @Override
-    public void onBoundsUpdate() {
-        label.setBounds(new Rectangle(0, 0, getBounds().width, 20));
-        value.setBounds(new Rectangle(0, 20, getBounds().width, 20));
-        preRequisite2.setBounds(new Rectangle(0, 60, getBounds().width, 20));
+    public ValueEditSecretBat(final Parameter parameter2) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/mechanicedit/point.gui"));
+        this.parameter = parameter2;
+        this.dungeonSecretBat = (DungeonSecretBatData) parameter2.getNewData();
+        this.dummyState = dungeonSecretBat.createState(EditingContext.getEditingContext().getRoom());
+
+        point.setValue(new RoomEditValueRow(dungeonSecretBat.getSecretPoint(), Collections.emptyList()));
+        text1.setValue(TextUtils.join(dungeonSecretBat.getPreRequisite(), ","));
+        text1.addOnUpdate((old, neu) -> dungeonSecretBat.setPreRequisite(Arrays.asList(neu.split(","))));
     }
 
     @Override
@@ -89,13 +71,12 @@ public class ValueEditSecretBat extends MPanel implements ValueEdit<DungeonSecre
     }
 
     @Override
-    public void renderWorld(float partialTicks) {
-        dummyState.highlight(new Color(0, 255, 0, 50), parameter.getName(), partialTicks);
+    public void renderWorld(RenderWorldEvent event) {
+        dummyState.highlight(event.container, new Color(0, 255, 0, 50), parameter.getName(), event.partialTicks);
     }
 
     @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(0, 0, parentWidth, parentHeight));
+    public void onBlockClicked(BlockPos pos) {
     }
 
     public static class Generator implements ValueEditCreator<ValueEditSecretBat> {
