@@ -204,7 +204,7 @@ public class CommandDgDebug {
         mockDungeonStartCommand(0);
     }
 
-    // TODO: calls FeatureRoomEdit.overwrite, which needs a room loaded into a local single-player world through the 1.8.9 integrated server and chunk storage APIs; no 26.1 way chosen yet
+    // TODO: calls FeatureRoomEdit.overwrite, which is kept for later (it reads the 1.8.9 MCEdit schematic)
 //    @DGCommand("dgdebug transferschematic")
 //    public void transferSchematic() {
 //        transferSchematic(true);
@@ -1381,7 +1381,7 @@ public class CommandDgDebug {
         });
     }
 
-    // TODO: calls FeatureRoomEdit.overwrite, which needs a room loaded into a local single-player world through the 1.8.9 integrated server and chunk storage APIs; no 26.1 way chosen yet
+    // TODO: calls FeatureRoomEdit.overwrite, which is kept for later (it reads the 1.8.9 MCEdit schematic)
 //    @DGCommand("dgdebug transferschematic {ignoreAir}")
 //    public void transferSchematic(boolean ignoreAir) {
 //        FeatureRegistry.ADVANCED_ROOMEDIT.overwrite(ignoreAir);

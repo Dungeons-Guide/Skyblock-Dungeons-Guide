@@ -18,6 +18,12 @@
 
 package kr.syeyoung.dungeonsguide.mod;
 
+import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonRoomChunkGenerator;
+import kr.syeyoung.dungeonsguide.mod.render.world.EntityHighlightLayer;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import kr.syeyoung.dungeonsguide.launcher.Main;
 import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;
 import kr.syeyoung.dungeonsguide.launcher.gui.screen.GuiDisplayer;
@@ -44,6 +50,7 @@ import kr.syeyoung.dungeonsguide.mod.events.listenerlist.BasicEventBus;
 import kr.syeyoung.dungeonsguide.mod.events.listener.DungeonListener;
 import kr.syeyoung.dungeonsguide.mod.events.listener.PacketListener;
 import kr.syeyoung.dungeonsguide.mod.features.AbstractFeature;
+import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonServerLaunchUtils;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.tooltip.Notification;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.tooltip.WidgetNotificationAutoClose;
@@ -174,6 +181,12 @@ public class DungeonsGuide {
         return executorService;
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public void preInit() {
+        Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath("dungeonsguide", "dungeon_room"), DungeonRoomChunkGenerator.CODEC);
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> helper.register(new EntityHighlightLayer(renderer)));
+    }
+
     public void init(File f) {
         ProgressManager.ProgressBar progressbar = ProgressManager.push("DungeonsGuide", 5);
 
@@ -189,6 +202,8 @@ public class DungeonsGuide {
         }
 
         Config.f = configFile;
+
+        DungeonServerLaunchUtils.deleteWorld();
 
         registerEventsForge(this);
 

@@ -18,8 +18,6 @@
 
 package kr.syeyoung.dungeonsguide.launcher;
 
-import kr.syeyoung.dungeonsguide.mod.render.world.EntityHighlightLayer;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import net.fabricmc.api.ClientModInitializer;
@@ -28,7 +26,6 @@ import net.fabricmc.loader.api.FabricLoader;
 
 public class FabricEntrypoint implements ClientModInitializer {
     @Override
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public void onInitializeClient() {
         Main.main = new Main();
         Main.configDir = FabricLoader.getInstance().getConfigDir().resolve("dungeonsguide").toFile();
@@ -36,7 +33,9 @@ public class FabricEntrypoint implements ClientModInitializer {
             Main.configDir.mkdirs();
 
         FabricEventBridge.register();
-        LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> helper.register(new EntityHighlightLayer(renderer)));
+
+        DungeonsGuide dungeonsGuide = new DungeonsGuide();
+        dungeonsGuide.preInit();
 
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             try {
@@ -45,7 +44,7 @@ public class FabricEntrypoint implements ClientModInitializer {
                 e.printStackTrace();
             }
 
-            new DungeonsGuide().init(Main.getConfigDir());
+            dungeonsGuide.init(Main.getConfigDir());
         });
     }
 }

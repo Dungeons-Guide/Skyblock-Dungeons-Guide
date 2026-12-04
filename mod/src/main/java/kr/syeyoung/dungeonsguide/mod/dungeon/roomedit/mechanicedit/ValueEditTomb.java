@@ -85,7 +85,7 @@ public class ValueEditTomb extends AnnotatedImportOnlyWidget implements ValueEdi
 
     @On(functionName = "expand")
     public void expand() {
-        // TODO: reads FeatureRoomEdit.getBlockUpdates, filled when FeatureRoomEdit loads a room into a local world (not ported yet), typed by the excluded FeatureCollectDungeonRooms.RoomInfo.BlockUpdate
+        // TODO: reads FeatureRoomEdit.getBlockUpdates, filled by FeatureRoomEdit's Load .dgrun (waits for the 26.1 .dgrun format; the 1.8.9 room and schematic loads also added one entry of dispensers / droppers), typed by the excluded FeatureCollectDungeonRooms.RoomInfo.BlockUpdate
         //for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate blockUpdate : FeatureRegistry.ADVANCED_ROOMEDIT.getBlockUpdates()) {
         //    boolean found = false;
         //    for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {

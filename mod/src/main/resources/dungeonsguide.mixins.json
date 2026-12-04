@@ -18,6 +18,7 @@
     "LivingEntityMixin",
     "LivingEntityRendererMixin",
     "MinecraftMixin",
+    "MinecraftServerMixin",
     "MouseHandlerMixin",
     "MultiPlayerGameModeMixin",
     "PlayerMixin",

@@ -25,10 +25,13 @@ import com.mojang.blaze3d.platform.InputConstants;
 // import com.google.gson.JsonElement;
 // import com.google.gson.JsonObject;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.DungeonRoomInfo;
+import kr.syeyoung.dungeonsguide.mod.dungeon.data.SpongeSchematic;
+import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonServerLaunchUtils;
+import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 // import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
-// import kr.syeyoung.dungeonsguide.launcher.Main;
+import kr.syeyoung.dungeonsguide.launcher.Main;
 // import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
-// import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
+import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.config.types.TCKeybind;
 // import kr.syeyoung.dungeonsguide.mod.dungeon.DungeonContext;
 // import kr.syeyoung.dungeonsguide.mod.dungeon.map.DungeonMapLayout;
@@ -82,19 +85,24 @@ import net.minecraft.resources.Identifier;
 // import net.minecraftforge.client.event.RenderWorldLastEvent;
 // import net.minecraftforge.event.world.WorldEvent;
 // import org.apache.commons.io.IOUtils;
+import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 // import java.awt.*;
 // import java.io.ByteArrayInputStream;
-// import java.io.File;
-// import java.io.FileInputStream;
-// import java.io.IOException;
-// import java.nio.file.Files;
-// import java.nio.file.Path;
-// import java.nio.file.Paths;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.List;
-// import java.util.stream.Collectors;
+import java.util.zip.GZIPInputStream;
+import java.util.stream.Collectors;
 
 public class FeatureRoomEdit  extends SimpleFeature {
     public FeatureRoomEdit() {
@@ -103,7 +111,7 @@ public class FeatureRoomEdit  extends SimpleFeature {
         addParameter("key", new FeatureParameter<InputConstants.Key>("key", "Key", "Press to edit room", InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_R), TCKeybind.INSTANCE));
     }
 
-    // TODO: loading a room, .dgrun or .schematic into a local single-player world and the block update overlay use the 1.8.9 integrated server and chunk storage APIs (no 26.1 way chosen yet), and the BlockUpdate type of the excluded FeatureCollectDungeonRooms
+    // TODO: Load .dgrun and the block update overlay wait for the 26.1 .dgrun format (the 1.8.9 room and schematic loads also added one blockUpdates entry of dispensers / droppers; the 1.8.9 .dgrun used the BlockUpdate type of the excluded FeatureCollectDungeonRooms). overwrite is kept for later; it reads the 1.8.9 MCEdit schematic
 
     @Override
     public void setupConfigureWidget(List<Widget> widgets) {
@@ -169,105 +177,7 @@ public class FeatureRoomEdit  extends SimpleFeature {
 //        }
 //    }
 
-//    private void load(DungeonRoomInfo dungeonRoomInfo) {
-//        if (!dungeonRoomInfo.hasSchematic()) throw new IllegalArgumentException("HAS NO SCHEMATIC!");
-
-
-//        if (Minecraft.getInstance().isSingleplayer() && MinecraftServer.getServer().getFolderName().equals("dungeonsguide") && schematic != null) {
-//            CompoundTag compound = schematic;
-//            for (int x = 0; x < compound.getShort("Width") + 16; x+= 1) {
-//                for (int y = 0; y < compound.getShort("Height"); y++) {
-//                    for (int z = 0; z < compound.getShort("Length") + 16; z+=1) {
-//                        BlockPos pos = new BlockPos(x, 0, z);
-//                        World w = MinecraftServer.getServer().getEntityWorld();
-//                        if (x % 16 == 0 && z % 16 == 0 && y == 0) {
-//                            for (int i = 0; i < w.getChunkFromBlockCoords(pos).getBlockStorageArray().length; i++) {
-//                                w.getChunkFromBlockCoords(pos).getBlockStorageArray()[i] = null;
-//                            }
-//                        }
-//                        w.markBlockForUpdate(pos);
-//                    }
-//                }
-//            }
-//            onWorldUnload(null);
-//        } else {
-//            if (Minecraft.getInstance().level != null) {
-//                boolean flag = Minecraft.getInstance().hasSingleplayerServer();
-//                boolean flag1 = Minecraft.getInstance().isConnectedToRealms();
-//                Minecraft.getInstance().level.sendQuittingDisconnectingPacket();
-//                Minecraft.getInstance().loadWorld((WorldClient) null);
-//            }
-
-
-//            ISaveFormat isaveformat = Minecraft.getInstance().getSaveLoader();
-//            isaveformat.flushCache();
-//            isaveformat.deleteWorldDirectory("dungeonsguide");
-
-
-
-//            WorldType.FLAT.onGUICreateWorldPress();
-//            GameType.GameType worldsettings$gametype = GameType.GameType.CREATIVE;
-//            GameType worldsettings = new GameType(0, worldsettings$gametype, false, false, WorldType.FLAT);
-//            worldsettings.setWorldName("3;minecraft:air");
-//            worldsettings.enableCommands();
-
-//            Minecraft.getInstance().launchIntegratedServer("dungeonsguide", "dungeonsguide", worldsettings);
-//        }
-
-//        blockUpdates = new ArrayList<>();
-//        try {
-//            Thread.sleep(1000);
-//        } catch (InterruptedException e) {
-//            throw new RuntimeException(e);
-//        }
-//        MinecraftServer.getServer().getEntityWorld().setSpawnPoint(new BlockPos(0, 100, 0));
-//        MinecraftServer.getServer().getEntityWorld().getGameRules().setOrCreateGameRule("doMobSpawning", "false");
-//        MinecraftServer.getServer().getEntityWorld().getGameRules().setOrCreateGameRule("doDaylightCycle", "false");
-//        MinecraftServer.getServer().getEntityWorld().getGameRules().setOrCreateGameRule("randomTickSpeed", "0");
-
-//        shape = dungeonRoomInfo.getShape();
-//        color = dungeonRoomInfo.getColor();
-
-//        schematic = null;
-//        List<FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData> datas = new ArrayList<>();
-//        for (int x = 1; x < dungeonRoomInfo.getWidth(); x++) {
-//            for (int y = 0; y < 256; y++) {
-//                for (int z = 1; z < dungeonRoomInfo.getLength(); z++) {
-//                    if (!( (shape >>((z/32) *4 +(x/32)) & 0x1) > 0)) {
-//                        continue;
-//                    }
-
-//                    BlockPos pos = new BlockPos(x, y, z);
-//                    World w = MinecraftServer.getServer().getEntityWorld();
-//                    LevelChunk c = w.getChunkFromBlockCoords(pos);
-//                    w.markBlockForUpdate(pos);
-//                    ExtendedBlockStorage[] storage= c.getBlockStorageArray();
-//                    ExtendedBlockStorage extendedblockstorage = storage[y >> 4];
-
-//                    BlockState block = dungeonRoomInfo.getBlock(x, y-70, z, 0);
-//                    if (extendedblockstorage == null) {
-//                        if (block.getBlock() == Blocks.air) {
-//                            continue;
-//                        }
-//                        extendedblockstorage = storage[y >> 4] = new ExtendedBlockStorage(y >> 4 << 4, true);
-//                    }
-//                    extendedblockstorage.set(x & 0xF, y & 15, z & 0xF, block);
-//                    if ((block.getBlock() == Blocks.dispenser)) {
-//                        datas.add(new FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData(new BlockPos(x, y, z),  block));
-//                    }
-//                }
-//            }
-//        }
-//        blockUpdates.add(new FeatureCollectDungeonRooms.RoomInfo.BlockUpdate(datas, System.currentTimeMillis()));
-//        xWid = (dungeonRoomInfo.getWidth() + 5) / 32;
-//        zWid = (dungeonRoomInfo.getLength() + 5) / 32;
-
-//        FeatureRoomEdit.this.flag = true;
-//        FeatureRoomEdit.this.setup = false;
-
-//    }
-
-//    private File f;
+    private File f;
 //    private void load(File f) {
 //        this.f = f;
 
@@ -398,110 +308,12 @@ public class FeatureRoomEdit  extends SimpleFeature {
 //        FeatureRoomEdit.this.setup = false;
 //    }
 
-//    private void loadSchm(File f) {
-//        this.f = f;
-
-
-//        if (Minecraft.getInstance().isSingleplayer() && MinecraftServer.getServer().getFolderName().equals("dungeonsguide") && schematic != null) {
-//            CompoundTag compound = schematic;
-//            for (int x = 0; x < compound.getShort("Width") + 16; x+= 1) {
-//                for (int y = 0; y < compound.getShort("Height"); y++) {
-//                    for (int z = 0; z < compound.getShort("Length") + 16; z+=1) {
-//                        BlockPos pos = new BlockPos(x, 0, z);
-//                        World w = MinecraftServer.getServer().getEntityWorld();
-//                        if (x % 16 == 0 && z % 16 == 0 && y == 0) {
-//                            for (int i = 0; i < w.getChunkFromBlockCoords(pos).getBlockStorageArray().length; i++) {
-//                                w.getChunkFromBlockCoords(pos).getBlockStorageArray()[i] = null;
-//                            }
-//                        }
-//                        w.markBlockForUpdate(pos);
-//                    }
-//                }
-//            }
-//            onWorldUnload(null);
-//        } else {
-//            if (Minecraft.getInstance().level != null) {
-//                boolean flag = Minecraft.getInstance().hasSingleplayerServer();
-//                boolean flag1 = Minecraft.getInstance().isConnectedToRealms();
-//                Minecraft.getInstance().level.sendQuittingDisconnectingPacket();
-//                Minecraft.getInstance().loadWorld((WorldClient) null);
-//            }
-
-
-//            ISaveFormat isaveformat = Minecraft.getInstance().getSaveLoader();
-//            isaveformat.flushCache();
-//            isaveformat.deleteWorldDirectory("dungeonsguide");
-
-
-
-//            WorldType.FLAT.onGUICreateWorldPress();
-//            GameType.GameType worldsettings$gametype = GameType.GameType.CREATIVE;
-//            GameType worldsettings = new GameType(0, worldsettings$gametype, false, false, WorldType.FLAT);
-//            worldsettings.setWorldName("3;minecraft:air");
-//            worldsettings.enableCommands();
-
-//            Minecraft.getInstance().launchIntegratedServer("dungeonsguide", "dungeonsguide", worldsettings);
-//        }
-//        blockUpdates = new ArrayList<>();
-//        try {
-//            Thread.sleep(1000);
-//        } catch (InterruptedException e) {
-//            throw new RuntimeException(e);
-//        }
-//        MinecraftServer.getServer().getEntityWorld().setSpawnPoint(new BlockPos(0, 100, 0));
-//        MinecraftServer.getServer().getEntityWorld().getGameRules().setOrCreateGameRule("doMobSpawning", "false");
-//        MinecraftServer.getServer().getEntityWorld().getGameRules().setOrCreateGameRule("doDaylightCycle", "false");
-//        MinecraftServer.getServer().getEntityWorld().getGameRules().setOrCreateGameRule("randomTickSpeed", "0");
-
-//        shape = 1;
-//        color = 63;
-
-//        CompoundTag compound;
-//        try (FileInputStream fis = new FileInputStream(f)){
-//            compound =  NbtIo.readCompressed(fis);
-//        } catch (IOException e) {
-//            e.printStackTrace();
-//            return;
-//        }
-
-//        schematic = compound;
-//        byte[] blocks = compound.getByteArray("Blocks");
-//        byte[] meta = compound.getByteArray("Data");
-//        List<FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData> datas = new ArrayList<>();
-//        for (int x = 0; x < compound.getShort("Width"); x++) {
-//            for (int y = 0; y < compound.getShort("Height"); y++) {
-//                for (int z = 0; z < compound.getShort("Length"); z++) {
-//                    if (!( (shape >>((z/32) *4 +(x/32)) & 0x1) > 0)) {
-//                        continue;
-//                    }
-
-//                    int index = x + (y * compound.getShort("Length") + z) * compound.getShort("Width");
-//                    BlockPos pos = new BlockPos(x, y, z);
-//                    World w = MinecraftServer.getServer().getEntityWorld();
-//                    LevelChunk c = w.getChunkFromBlockCoords(pos);
-//                    w.markBlockForUpdate(pos);
-//                    ExtendedBlockStorage[] storage= c.getBlockStorageArray();
-//                    ExtendedBlockStorage extendedblockstorage = storage[y >> 4];
-//                    if (extendedblockstorage == null) {
-//                        if ((blocks[index] & 0xFF) == 0) {
-//                            continue;
-//                        }
-//                        extendedblockstorage = storage[y >> 4] = new ExtendedBlockStorage(y >> 4 << 4, true);
-//                    }
-//                    extendedblockstorage.set(x & 0xF, y & 15, z & 0xF, Block.getBlockById(blocks[index] & 0xFF).getStateFromMeta(meta[index] & 0xFF));
-//                    if ((blocks[index] & 0xFF) == 23) {
-//                        datas.add(new FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData(new BlockPos(x, y, z),  Blocks.dropper.getStateFromMeta(meta[index] & 0xFF)));
-//                    }
-//                }
-//            }
-//        }
-//        blockUpdates.add(new FeatureCollectDungeonRooms.RoomInfo.BlockUpdate(datas, System.currentTimeMillis()));
-//        xWid = (compound.getShort("Width") + 5) / 32;
-//        zWid = (compound.getShort("Length") + 5) / 32;
-
-//        FeatureRoomEdit.this.flag = true;
-//        FeatureRoomEdit.this.setup = false;
-//    }
+    private void loadSchm(File f) throws IOException {
+        this.f = f;
+        try (InputStream in = new GZIPInputStream(new FileInputStream(f))) {
+            DungeonServerLaunchUtils.launchDungeonServerAndJoin(SpongeSchematic.read(in.readAllBytes()), (short) 1, (byte) 63, FeatureRegistry.SECRET_PRECALC_LIST.getSelectedPreset());
+        }
+    }
 
 
     public class RoomConfiguration extends AnnotatedImportOnlyWidget {
@@ -530,71 +342,57 @@ public class FeatureRoomEdit  extends SimpleFeature {
 
         @On(functionName = "next")
         public void next() {
-            // TODO: loads the room into a local single-player world through the 1.8.9 integrated server and chunk storage APIs; no 26.1 way to create and fill that world yet
-
-//            try {
-//                List<Path> files = Files.list(Paths.get(f.getParent()))
-//                        .sorted()
-//                        .collect(Collectors.toList());
-//                System.out.println(files);
-//                int nextFile = files.indexOf(Paths.get(f.toURI())) + 1;
-//                ChatTransmitter.sendDebugChat("Loading " + files.get(nextFile));
-//                load(new File(files.get(nextFile).toUri()));
-//            } catch (IOException e) {
-//                throw new RuntimeException(e);
-//            }
+            try {
+                List<Path> files = Files.list(Paths.get(f.getParent()))
+                        .sorted()
+                        .collect(Collectors.toList());
+                System.out.println(files);
+                int nextFile = files.indexOf(Paths.get(f.toURI())) + 1;
+                ChatTransmitter.sendDebugChat("Loading " + files.get(nextFile));
+                loadSchm(new File(files.get(nextFile).toUri()));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
         }
 
         @On(functionName = "reload")
         public void reload() {
-            // TODO: loads the room into a local single-player world through the 1.8.9 integrated server and chunk storage APIs; no 26.1 way to create and fill that world yet
-//            setup = false;
+            DungeonServerLaunchUtils.reload();
         }
 
         @On(functionName = "prev")
         public void prev() {
-            // TODO: loads the room into a local single-player world through the 1.8.9 integrated server and chunk storage APIs; no 26.1 way to create and fill that world yet
-
-//            try {
-//                List<Path> files = Files.list(Paths.get(f.getParent()))
-//                        .sorted()
-//                        .collect(Collectors.toList());
-//                System.out.println(files);
-//                int nextFile = files.indexOf(Paths.get(f.toURI())) - 1;
-//                ChatTransmitter.sendDebugChat("Loading " + files.get(nextFile));
-//                load(new File(files.get(nextFile).toUri()));
-//            } catch (IOException e) {
-//                throw new RuntimeException(e);
-//            }
+            try {
+                List<Path> files = Files.list(Paths.get(f.getParent()))
+                        .sorted()
+                        .collect(Collectors.toList());
+                System.out.println(files);
+                int nextFile = files.indexOf(Paths.get(f.toURI())) - 1;
+                ChatTransmitter.sendDebugChat("Loading " + files.get(nextFile));
+                loadSchm(new File(files.get(nextFile).toUri()));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
         }
 
         @On(functionName = "loadschematic")
         public  void loadSchematic() {
-            // TODO: loads the room into a local single-player world through the 1.8.9 integrated server and chunk storage APIs; no 26.1 way to create and fill that world yet. Also picks the file with an AWT FileDialog, and loadSchm reads the 1.8.9 MCEdit format (numeric block ids and meta) instead of the Sponge v3 .schem that Save Schematic writes (D161, SpongeSchematic.read)
-//            Frame parent = new Frame();
-//            FileDialog dialog = new FileDialog(parent, "Choose a Schematic file", FileDialog.LOAD);
-//            dialog.setDirectory(Main.getConfigDir().getAbsolutePath());
-
-//            dialog.setFilenameFilter((dir, name) -> name.endsWith(".schematic")); //osx
-//            dialog.setFile("*.schematic"); // windows
-
-//            dialog.setVisible(true);
-
-//            File[] chosen = dialog.getFiles();
-
-//            parent.dispose();
-//            dialog.dispose();
-//            if (chosen.length == 0) return;
-//            File f = chosen[0];
-//            try {
-//                loadSchm(f);
-//            } catch (Exception e) {
-//                e.printStackTrace();
-//            }
+            String chosen;
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                PointerBuffer filters = stack.mallocPointer(1);
+                filters.put(stack.UTF8("*.schem")).flip();
+                chosen = TinyFileDialogs.tinyfd_openFileDialog("Choose a Schematic file", Main.getConfigDir().getAbsolutePath() + File.separator, filters, "Sponge Schematic", false);
+            }
+            if (chosen == null) return;
+            try {
+                loadSchm(new File(chosen));
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
         @On(functionName = "loaddgrun")
         public void loadDGRun() {
-            // TODO: loads the room into a local single-player world through the 1.8.9 integrated server and chunk storage APIs; no 26.1 way to create and fill that world yet. Also picks the file with an AWT FileDialog
+            // TODO: waits for the 26.1 .dgrun format. Also picks the file with an AWT FileDialog
 
 
 //            Frame parent = new Frame();
@@ -619,13 +417,6 @@ public class FeatureRoomEdit  extends SimpleFeature {
 //            }
         }
     }
-//    private boolean flag;
-//    private short shape;
-//    private byte color;
-//    private int xWid, zWid;
-//    private boolean setup = false;
-//    private CompoundTag schematic;
-
 //    @Getter
 //    private List<FeatureCollectDungeonRooms.RoomInfo.BlockUpdate> blockUpdates;
 
@@ -692,50 +483,7 @@ public class FeatureRoomEdit  extends SimpleFeature {
 //        }
 //    }
 
-//    @DGEventHandler(triggerOutOfSkyblock = true)
-//    public void onWorldLoad(DGTickEvent event) {
-//        if (flag && !setup) {
-//            setup = true;
-//            System.out.println(Minecraft.getInstance().level);
-//            Minecraft.getInstance().player.setPosition(0, 70, 0);
-//            Minecraft.getInstance().player.inventory.mainInventory[0] = new ItemStack(Items.stick);
-
-//            DungeonContext fakeContext = new DungeonContext("TEST DG", Minecraft.getInstance().level);
-//            DungeonsGuide.getDungeonsGuide().getDungeonFacade().setContext(fakeContext);
-//            DungeonsGuide.getDungeonsGuide().getSkyblockStatus().setForceIsOnDungeon2(true);
-//            DungeonMapLayout dungeonMapLayout = new DungeonMapLayout(
-//                    new Dimension(16, 16),
-//                    5,
-//                    new Point(0,0),
-//                    new BlockPos(0,70,0)
-//            );
-//            DungeonRoomScaffoldParser scaffoldParser1 = new DungeonRoomScaffoldParser(dungeonMapLayout, fakeContext);
-//            fakeContext.setScaffoldParser(scaffoldParser1);
-
-//            List<Point> points = new ArrayList<>();
-
-//            for (int dy = 0; dy < 4; dy++) {
-//                for (int dx = 0; dx < 4; dx++) {
-//                    boolean isSet = ((shape>> (dy * 4 + dx)) & 0x1) != 0;
-//                    if (isSet) {
-//                        points.add(new Point(dx, dy));
-//                    }
-//                }
-//            }
-
-//            DungeonRoom dungeonRoom = new DungeonRoom(
-//                    Sets.newHashSet(points),
-//                    shape,
-//                    color,
-//                    new BlockPos(0, 70, 0),
-//                    new BlockPos(32 * xWid - 1, 70, 32 * zWid - 1),
-//                    fakeContext,
-//                    Collections.emptySet());
-
-//            fakeContext.getScaffoldParser().insertRoom(dungeonRoom);
-//        }
-//    }
-
+    // TODO: ends the editing session when leaving the fake world. WorldUnloadEvent doesn't fire on disconnect: Minecraft.disconnect clears level before updateLevelInEngines
 //    @DGEventHandler
 //    public void onWorldUnload(WorldEvent.Unload e) {
 //        if (flag) {
@@ -789,10 +537,7 @@ public class FeatureRoomEdit  extends SimpleFeature {
 
         @On(functionName = "edit")
         public void edit() {
-            // TODO: loads the room into a local single-player world through the 1.8.9 integrated server and chunk storage APIs; no 26.1 way to create and fill that world yet
-
-//            FeatureRoomEdit.this.load(info);
-//            // blahblah
+            DungeonServerLaunchUtils.launchDungeonServerAndJoin(info, FeatureRegistry.SECRET_PRECALC_LIST.getSelectedPreset());
         }
 
     }
