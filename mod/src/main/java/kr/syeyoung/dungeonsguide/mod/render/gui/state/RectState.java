@@ -32,7 +32,7 @@ import java.awt.*;
 public class RectState implements DGRenderState {
     private final Matrix3x2f pose;
     private final float[] corners; // x0, y0, x1, y1, x2, y2, x3, y3
-    private final int color;
+    private final int[] colors; // one per corner, in corner order
     private final Rectangle scissor;
     private final boolean stencilMask;
 
@@ -59,6 +59,6 @@ public class RectState implements DGRenderState {
     @Override
     public void buildVertices(VertexConsumer consumer) {
         for (int i = 0; i < 4; i++)
-            consumer.addVertexWith2DPose(pose, corners[i * 2], corners[i * 2 + 1]).setColor(color);
+            consumer.addVertexWith2DPose(pose, corners[i * 2], corners[i * 2 + 1]).setColor(colors[i]);
     }
 }

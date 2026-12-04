@@ -101,17 +101,25 @@ public class RenderingContext {
     }
 
     public void drawQuad(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, int color) {
+        drawQuad(x0, y0, x1, y1, x2, y2, x3, y3, color, color, color, color);
+    }
+
+    public void drawQuad(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, int color0, int color1, int color2, int color3) {
         if (isClipEmpty()) return;
-        states.add(new RectState(new Matrix3x2f(pose), new float[] {x0, y0, x1, y1, x2, y2, x3, y3}, color, currentClip(), writingStencilMask));
+        states.add(new RectState(new Matrix3x2f(pose), new float[] {x0, y0, x1, y1, x2, y2, x3, y3}, new int[] {color0, color1, color2, color3}, currentClip(), writingStencilMask));
     }
 
     public void drawLine(double x0, double y0, double x1, double y1, double width, int color) {
+        drawLine(x0, y0, x1, y1, width, color, color);
+    }
+
+    public void drawLine(double x0, double y0, double x1, double y1, double width, int color0, int color1) {
         double dx = x1 - x0, dy = y1 - y0;
         double len = Math.sqrt(dx * dx + dy * dy);
         if (len == 0) return;
         double nx = -dy / len * width / 2, ny = dx / len * width / 2;
         drawQuad((float) (x0 - nx), (float) (y0 - ny), (float) (x0 + nx), (float) (y0 + ny),
-                (float) (x1 + nx), (float) (y1 + ny), (float) (x1 - nx), (float) (y1 - ny), color);
+                (float) (x1 + nx), (float) (y1 + ny), (float) (x1 - nx), (float) (y1 - ny), color0, color0, color1, color1);
     }
 
     public void drawRect(double left, double top, double right, double bottom, AColor color) {
@@ -132,8 +140,9 @@ public class RenderingContext {
         if (!color.isChroma()) {
             drawRect(left, top, right, bottom, color.getRGB());
         } else {
-            // TODO: 1.8.9 shaded chroma between the corners, the rect takes the (left, top) corner's color here
-            drawRect(left, top, right, bottom, RenderUtils.getColorAt(left, top, color));
+            drawQuad((float) left, (float) bottom, (float) right, (float) bottom, (float) right, (float) top, (float) left, (float) top,
+                    RenderUtils.getColorAt(left, bottom, color), RenderUtils.getColorAt(right, bottom, color),
+                    RenderUtils.getColorAt(right, top, color), RenderUtils.getColorAt(left, top, color));
         }
     }
 
@@ -159,11 +168,14 @@ public class RenderingContext {
             drawLine(left, top, left, bottom, width, color);
         } else {
             float blah = (System.currentTimeMillis()  / 10) % 360;
-            // TODO: 1.8.9 shaded chroma between the corners, each edge takes its start corner's color here
-            drawLine(left, bottom, right, bottom, width, Color.HSBtoRGB((((blah + 20) % 360) / 360.0f), 1, 1));
-            drawLine(right, bottom, right, top, width, Color.HSBtoRGB((((blah + 40) % 360)  / 360.0f), 1, 1));
-            drawLine(right, top, left, top, width, Color.HSBtoRGB((((blah + 20) % 360) / 360.0f), 1, 1));
-            drawLine(left, top, left, bottom, width, Color.HSBtoRGB(blah / 360.0f, 1, 1));
+            int leftBottom = Color.HSBtoRGB((((blah + 20) % 360) / 360.0f), 1, 1);
+            int rightBottom = Color.HSBtoRGB((((blah + 40) % 360)  / 360.0f), 1, 1);
+            int rightTop = Color.HSBtoRGB((((blah + 20) % 360) / 360.0f), 1, 1);
+            int leftTop = Color.HSBtoRGB(blah / 360.0f, 1, 1);
+            drawLine(left, bottom, right, bottom, width, leftBottom, rightBottom);
+            drawLine(right, bottom, right, top, width, rightBottom, rightTop);
+            drawLine(right, top, left, top, width, rightTop, leftTop);
+            drawLine(left, top, left, bottom, width, leftTop, leftBottom);
         }
     }
 
@@ -188,11 +200,14 @@ public class RenderingContext {
             drawLine(right, top, left, top, width, color.getRGB());
             drawLine(left, top, left, bottom, width, color.getRGB());
         } else {
-            // TODO: 1.8.9 shaded chroma between the corners, each edge takes its start corner's color here
-            drawLine(left, bottom, right, bottom, width, RenderUtils.getColorAt(left, bottom, color));
-            drawLine(right, bottom, right, top, width, RenderUtils.getColorAt(right, bottom, color));
-            drawLine(right, top, left, top, width, RenderUtils.getColorAt(right, top, color));
-            drawLine(left, top, left, bottom, width, RenderUtils.getColorAt(left, top, color));
+            int leftBottom = RenderUtils.getColorAt(left, bottom, color);
+            int rightBottom = RenderUtils.getColorAt(right, bottom, color);
+            int rightTop = RenderUtils.getColorAt(right, top, color);
+            int leftTop = RenderUtils.getColorAt(left, top, color);
+            drawLine(left, bottom, right, bottom, width, leftBottom, rightBottom);
+            drawLine(right, bottom, right, top, width, rightBottom, rightTop);
+            drawLine(right, top, left, top, width, rightTop, leftTop);
+            drawLine(left, top, left, bottom, width, leftTop, leftBottom);
         }
     }
 
