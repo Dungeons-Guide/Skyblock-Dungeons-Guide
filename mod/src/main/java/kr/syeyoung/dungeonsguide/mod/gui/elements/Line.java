@@ -36,12 +36,6 @@ public class Line extends AnnotatedExportOnlyWidget implements Layouter, Rendere
     @Export(attributeName = "thickness")
     public final BindableAttribute<Float> thickness =new BindableAttribute<>(Float.class, 1.0f);
 
-    @Export(attributeName = "factor")
-    public final BindableAttribute<Integer> factor =new BindableAttribute<>(Integer.class, 1); // normal line
-
-    @Export(attributeName = "pattern")
-    public final BindableAttribute<Short> pattern =new BindableAttribute<>(Short.class, null); // normal line
-
     @Export(attributeName = "color")
     public final BindableAttribute<Integer> color = new BindableAttribute<>(Integer.class, 0xFF000000);
     @Export(attributeName = "dir")
@@ -108,29 +102,7 @@ public class Line extends AnnotatedExportOnlyWidget implements Layouter, Rendere
         boolean horizontal = direction.getValue() == Orientation.HORIZONTAL;
         double thickness = this.thickness.getValue();
 
-        Short pattern = this.pattern.getValue();
-        if (pattern == null) {
-            if (horizontal) context.drawLine(0, h / 2.0, w, h / 2.0, thickness, color);
-            else context.drawLine(w / 2.0, 0, w / 2.0, h, thickness, color);
-            return;
-        }
-
-        // TODO: stipple is redone on the cpu every frame, walking every pixel and one quad per dash. decided later
-        // glLineStipple: bit i (from the lsb) of the pattern covers factor pixels, repeating every 16 * factor pixels
-        double scale = horizontal ? buildContext.getAbsBounds().getWidth() / w : buildContext.getAbsBounds().getHeight() / h;
-        double length = horizontal ? w : h;
-        int pixels = (int) Math.ceil(length * scale);
-        int factor = this.factor.getValue();
-        int start = -1;
-        for (int pixel = 0; pixel <= pixels; pixel++) {
-            boolean on = pixel < pixels && ((pattern >> ((pixel / factor) % 16)) & 1) == 1;
-            if (on && start == -1) start = pixel;
-            if (!on && start != -1) {
-                double from = start / scale, to = Math.min(pixel / scale, length);
-                if (horizontal) context.drawLine(from, h / 2.0, to, h / 2.0, thickness, color);
-                else context.drawLine(w / 2.0, from, w / 2.0, to, thickness, color);
-                start = -1;
-            }
-        }
+        if (horizontal) context.drawLine(0, h / 2.0, w, h / 2.0, thickness, color);
+        else context.drawLine(w / 2.0, 0, w / 2.0, h, thickness, color);
     }
 }
