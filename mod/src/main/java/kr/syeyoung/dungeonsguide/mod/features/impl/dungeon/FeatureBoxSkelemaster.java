@@ -31,7 +31,6 @@ import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 import org.jetbrains.annotations.Nullable;
@@ -60,13 +59,7 @@ public class FeatureBoxSkelemaster extends SimpleFeature  {
         int val = this.<Integer>getParameter("radius").getValue();
         final int sq = val * val;
 
-        // TODO: change into proper radius
-        Minecraft mc = Minecraft.getInstance();
-        ChunkPos center = mc.player.chunkPosition();
-        int loadedRadius = mc.options.getEffectiveRenderDistance() * 16;
-        AABB loaded = new AABB(center.getMinBlockX() - loadedRadius, mc.level.getMinY(), center.getMinBlockZ() - loadedRadius,
-                center.getMaxBlockX() + 1 + loadedRadius, mc.level.getMaxY() + 1, center.getMaxBlockZ() + 1 + loadedRadius);
-        List<ArmorStand> skeletonList = mc.level.getEntitiesOfClass(ArmorStand.class, loaded, new Predicate<ArmorStand>() {
+        List<ArmorStand> skeletonList = Minecraft.getInstance().level.getEntitiesOfClass(ArmorStand.class, new AABB(player).inflate(val), new Predicate<ArmorStand>() {
             @Override
             public boolean test(@Nullable ArmorStand input) {
                 if (player.distSqr(input.blockPosition()) > sq) return false;

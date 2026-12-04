@@ -197,6 +197,7 @@ public class CosmeticsManager {
                 activeCosmeticMap.put(cosmeticData.getActivityUID(), cosmeticData);
                 try {
                     if (Minecraft.getInstance().level != null) {
+                        // TODO: Forge's EntityPlayer.refreshDisplayName (re-fires PlayerEvent.NameFormat so the cosmetic name shows) has no 26.1 counterpart; the name refresh is not ported
 //                        Player entityPlayer = Minecraft.getInstance().level.getPlayerEntityByUUID(cosmeticData.getPlayerUID());
 //                        if (entityPlayer != null) entityPlayer.refreshDisplayName();
                     }
@@ -451,6 +452,7 @@ public class CosmeticsManager {
     private void refresh(UUID uuid) {
         try {
             if (Minecraft.getInstance().level != null) {
+                // TODO: Forge's EntityPlayer.refreshDisplayName (re-fires PlayerEvent.NameFormat so the cosmetic name shows) has no 26.1 counterpart; the name refresh is not ported
 //                Player entityPlayer = Minecraft.getInstance().level.getPlayerEntityByUUID(uuid);
 //                if (entityPlayer != null) entityPlayer.refreshDisplayName();
             }

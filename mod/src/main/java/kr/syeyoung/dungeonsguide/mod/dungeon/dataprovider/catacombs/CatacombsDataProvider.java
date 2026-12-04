@@ -24,14 +24,15 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.dataprovider.DungeonSpecificDataPro
 import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.core.BlockPos;
 import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
 import org.jetbrains.annotations.Nullable;
 
 import org.joml.Vector2d;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 
 public abstract class CatacombsDataProvider implements DungeonSpecificDataProvider {
@@ -57,13 +58,11 @@ public abstract class CatacombsDataProvider implements DungeonSpecificDataProvid
     private static final ComponentMatcher MORT = ComponentMatcher.compile("^§bMort$");
 
     public static Collection<ArmorStand> getMorts(DGWorld w){
-        // TODO: change into proper radius
-        Minecraft mc = Minecraft.getInstance();
-        ChunkPos center = mc.player.chunkPosition();
-        int radius = mc.options.getEffectiveRenderDistance() * 16;
-        AABB loaded = new AABB(center.getMinBlockX() - radius, mc.level.getMinY(), center.getMinBlockZ() - radius,
-                center.getMaxBlockX() + 1 + radius, mc.level.getMaxY() + 1, center.getMaxBlockZ() + 1 + radius);
-        return mc.level.getEntitiesOfClass(ArmorStand.class, loaded, input -> MORT.matches(input.getName()));
+        List<ArmorStand> morts = new ArrayList<>();
+        for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {
+            if (entity instanceof ArmorStand armorStand && MORT.matches(armorStand.getName())) morts.add(armorStand);
+        }
+        return morts;
     }
 
     /**

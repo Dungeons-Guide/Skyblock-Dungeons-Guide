@@ -30,7 +30,6 @@ import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
@@ -58,13 +57,7 @@ public class FeatureBoxBats extends SimpleFeature  {
         int val = this.<Integer>getParameter("radius").getValue();
         final int sq = val * val;
 
-        // TODO: change into proper radius
-        Minecraft mc = Minecraft.getInstance();
-        ChunkPos center = mc.player.chunkPosition();
-        int loadedRadius = mc.options.getEffectiveRenderDistance() * 16;
-        AABB loaded = new AABB(center.getMinBlockX() - loadedRadius, mc.level.getMinY(), center.getMinBlockZ() - loadedRadius,
-                center.getMaxBlockX() + 1 + loadedRadius, mc.level.getMaxY() + 1, center.getMaxBlockZ() + 1 + loadedRadius);
-        List<Bat> skeletonList = mc.level.getEntitiesOfClass(Bat.class, loaded, new Predicate<Bat>() {
+        List<Bat> skeletonList = Minecraft.getInstance().level.getEntitiesOfClass(Bat.class, new AABB(player).inflate(val), new Predicate<Bat>() {
             @Override
             public boolean test(@Nullable Bat input) {
                 if (input != null && input.isInvisible()) return false;

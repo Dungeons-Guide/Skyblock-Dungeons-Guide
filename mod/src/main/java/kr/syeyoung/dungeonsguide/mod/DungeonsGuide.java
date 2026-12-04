@@ -230,8 +230,6 @@ public class DungeonsGuide {
 
 
 
-        // TODO: 1.8.9 cleared LaunchClassLoader's negative cache (invalidClasses, org.slf4j.LoggerFactory) here. there is no launchwrapper on fabric
-
 
         this.blockCache = new BlockCache();
 
