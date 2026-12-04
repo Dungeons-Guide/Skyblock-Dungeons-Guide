@@ -80,8 +80,8 @@ public class CommandDungeonsGuide {
         ChatTransmitter.addToQueue(Component.literal(" §7- §e/deegee"));
     }
 
-    @DGCommand("dg {text}")
-    public void showHelp(@CommandParam(value = "text", stringType = CommandParam.EnumStringType.GREEDY) String text) {
+    @DGCommand("dg help")
+    public void showHelp() {
         ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg §7-§fOpens configuration gui"));
         ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg gui §7-§fOpens configuration gui"));
         ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg scale [scale] §7-§fSets the Global HUD scale (Also disables Minecraft default HUD scale for you as well if you haven't already.)"));

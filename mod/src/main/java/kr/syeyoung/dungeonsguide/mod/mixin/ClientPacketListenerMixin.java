@@ -33,7 +33,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -50,14 +52,16 @@ public class ClientPacketListenerMixin {
 
     @Inject(method = "handlePlayerInfoUpdate", at = @At("TAIL"))
     private void dungeonsguide$afterPlayerInfoUpdate(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci, @Share("dungeonsguide$added") LocalRef<Set<UUID>> added) {
+        List<PlayerInfo> addedInfos = new ArrayList<>();
         for (ClientboundPlayerInfoUpdatePacket.Entry entry : packet.entries()) {
             PlayerInfo info = this.playerInfoMap.get(entry.profileId());
             if (info == null) continue;
             if (added.get() != null && added.get().contains(entry.profileId()))
-                FabricEventBridge.fire(new TabListEntryEvent.Add(info));
+                addedInfos.add(info);
             else
                 FabricEventBridge.fire(new TabListEntryEvent.Update(info, packet.actions()));
         }
+        if (!addedInfos.isEmpty()) FabricEventBridge.fire(new TabListEntryEvent.Add(addedInfos));
     }
 
     @ModifyExpressionValue(method = "handlePlayerInfoRemove", at = @At(value = "INVOKE", target = "Ljava/util/Map;remove(Ljava/lang/Object;)Ljava/lang/Object;"))

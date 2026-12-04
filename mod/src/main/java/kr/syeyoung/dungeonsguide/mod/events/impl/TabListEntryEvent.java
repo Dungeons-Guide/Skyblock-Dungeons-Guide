@@ -23,33 +23,35 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 
 import java.util.EnumSet;
+import java.util.List;
 
 public abstract class TabListEntryEvent extends DGEvent {
-    @Getter
-    private final PlayerInfo playerInfo;
-
-    protected TabListEntryEvent(PlayerInfo playerInfo) {
-        this.playerInfo = playerInfo;
-    }
-
     public static class Add extends TabListEntryEvent {
-        public Add(PlayerInfo playerInfo) {
-            super(playerInfo);
+        @Getter
+        private final List<PlayerInfo> playerInfos;
+
+        public Add(List<PlayerInfo> playerInfos) {
+            this.playerInfos = playerInfos;
         }
     }
 
     public static class Remove extends TabListEntryEvent {
+        @Getter
+        private final PlayerInfo playerInfo;
+
         public Remove(PlayerInfo playerInfo) {
-            super(playerInfo);
+            this.playerInfo = playerInfo;
         }
     }
 
     public static class Update extends TabListEntryEvent {
         @Getter
+        private final PlayerInfo playerInfo;
+        @Getter
         private final EnumSet<ClientboundPlayerInfoUpdatePacket.Action> actions;
 
         public Update(PlayerInfo playerInfo, EnumSet<ClientboundPlayerInfoUpdatePacket.Action> actions) {
-            super(playerInfo);
+            this.playerInfo = playerInfo;
             this.actions = actions;
         }
     }

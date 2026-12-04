@@ -22,8 +22,6 @@ package kr.syeyoung.dungeonsguide.mod.cosmetics;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.chatdetectors.*;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.surgical.ReplacementContext;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.surgical.SurgicalReplacer;
-import kr.syeyoung.dungeonsguide.mod.events.impl.DGPlayerJoinEvent;
-import kr.syeyoung.dungeonsguide.mod.events.impl.DGPlayerQuitEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.TabListEntryEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.TabListNameFormatEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.StompConnectedEvent;
@@ -38,10 +36,9 @@ import kr.syeyoung.dungeonsguide.mod.stomp.StompManager;
 import kr.syeyoung.dungeonsguide.mod.stomp.StompPayload;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.client.Minecraft;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerNameFormatEvent;
@@ -166,8 +163,6 @@ public class CosmeticsManager {
                 activeCosmetics.add(activeCosmetic);
                 activeCosmetics.remove(previousThing);
             }
-
-            refresh(activeCosmetic.getPlayerUID());
         });
 
 
@@ -195,14 +190,6 @@ public class CosmeticsManager {
                 cosmeticData.setUsername(jsonObject.getString("username"));
 
                 activeCosmeticMap.put(cosmeticData.getActivityUID(), cosmeticData);
-                try {
-                    if (Minecraft.getInstance().level != null) {
-                        // TODO: Forge's EntityPlayer.refreshDisplayName (re-fires PlayerEvent.NameFormat so the cosmetic name shows) has no 26.1 counterpart; the name refresh is not ported
-//                        Player entityPlayer = Minecraft.getInstance().level.getPlayerEntityByUUID(cosmeticData.getPlayerUID());
-//                        if (entityPlayer != null) entityPlayer.refreshDisplayName();
-                    }
-                } catch (Exception exception) {
-                    FeatureCollectDiagnostics.queueSendLogAsync(exception);exception.printStackTrace();}
             }
             rebuildCaches();
         });
@@ -384,12 +371,15 @@ public class CosmeticsManager {
 
     @SubscribeEvent
     public void onTabListAdd(TabListEntryEvent.Add event) {
-        GameProfile profile = event.getPlayerInfo().getProfile();
-        if (profile.id().version() == 4 && profile.name() != null) {
+        List<UUID> pingTarget = new ArrayList<>();
+        for (PlayerInfo playerInfo : event.getPlayerInfos()) {
+            GameProfile profile = playerInfo.getProfile();
+            if (profile.id().version() != 4 || profile.name() == null) continue;
             PlayerManager.INSTANCE.subscribeTo(profile.id());
-            // TODO: 1.8.9 pinged every player of one tab packet in one request, 26.1 fires per player
-            PlayerManager.INSTANCE.ping(Collections.singletonList(profile.id()));
+            pingTarget.add(profile.id());
         }
+        if (pingTarget.isEmpty()) return;
+        PlayerManager.INSTANCE.ping(pingTarget);
     }
 
     @SubscribeEvent
@@ -446,29 +436,6 @@ public class CosmeticsManager {
                 ),
                 idx, actualName.length());
         event.displayName = SurgicalReplacer.combine(components);
-    }
-
-
-    private void refresh(UUID uuid) {
-        try {
-            if (Minecraft.getInstance().level != null) {
-                // TODO: Forge's EntityPlayer.refreshDisplayName (re-fires PlayerEvent.NameFormat so the cosmetic name shows) has no 26.1 counterpart; the name refresh is not ported
-//                Player entityPlayer = Minecraft.getInstance().level.getPlayerEntityByUUID(uuid);
-//                if (entityPlayer != null) entityPlayer.refreshDisplayName();
-            }
-        } catch (Exception exception) {
-            FeatureCollectDiagnostics.queueSendLogAsync(exception);
-            exception.printStackTrace();
-        }
-    }
-
-    @SubscribeEvent
-    public void onUpdate(DGPlayerJoinEvent event) {
-        refresh(event.getUuid());
-    }
-    @SubscribeEvent
-    public void onUpdate(DGPlayerQuitEvent event) {
-        refresh(event.getUuid());
     }
 
 

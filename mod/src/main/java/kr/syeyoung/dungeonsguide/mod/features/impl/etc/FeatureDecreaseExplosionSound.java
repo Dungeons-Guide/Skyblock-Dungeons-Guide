@@ -26,9 +26,7 @@ import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import net.minecraft.client.resources.sounds.AbstractSoundInstance;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.RandomSource;
 import kr.syeyoung.dungeonsguide.mod.events.impl.PlaySoundEvent;
 
 public class FeatureDecreaseExplosionSound extends SimpleFeature {
@@ -42,25 +40,8 @@ public class FeatureDecreaseExplosionSound extends SimpleFeature {
     public void onSound(PlaySoundEvent soundEvent) {
         if (!SkyblockStatus.isOnSkyblock()) return;
 
-        // TODO: find better way
-        if (soundEvent.name.equalsIgnoreCase(SoundEvents.GENERIC_EXPLODE.value().location().getPath()) && soundEvent.result instanceof AbstractSoundInstance) {
-            AbstractSoundInstance positionedSoundRecord = (AbstractSoundInstance) soundEvent.result;
-            SimpleSoundInstance neweff = new SimpleSoundInstance(
-                    positionedSoundRecord.getIdentifier(),
-                    positionedSoundRecord.getSource(),
-                    (float) (positionedSoundRecord.volume * (this.<Double>getParameter("sound").getValue() / 100)),
-                    positionedSoundRecord.pitch,
-                    RandomSource.create(),
-                    positionedSoundRecord.isLooping(),
-                    positionedSoundRecord.getDelay(),
-                    positionedSoundRecord.getAttenuation(),
-                    positionedSoundRecord.getX(),
-                    positionedSoundRecord.getY(),
-                    positionedSoundRecord.getZ(),
-                    positionedSoundRecord.isRelative()
-            );
-
-            soundEvent.result = neweff;
-        }
+        if (!(soundEvent.result instanceof AbstractSoundInstance sound)) return;
+        if (!sound.getIdentifier().equals(SoundEvents.GENERIC_EXPLODE.value().location())) return;
+        sound.volume *= (float) (this.<Double>getParameter("sound").getValue() / 100);
     }
 }
