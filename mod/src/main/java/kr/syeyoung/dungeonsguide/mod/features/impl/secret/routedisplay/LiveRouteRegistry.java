@@ -121,9 +121,6 @@ public class LiveRouteRegistry extends SimpleFeature {
         roomRouteHandler.onEntityDeath(event);
     }
 
-    // 1.8.9 stitched dungeonsguide:arrow into the block atlas here for the repeat shader.
-    // TODO: syeyoung: building the sprite is the way to go, 26.1 binds the standalone textures/arrow.png for now (D128)
-
     @Override
     public boolean shouldShowOnConfig() {
         return false;

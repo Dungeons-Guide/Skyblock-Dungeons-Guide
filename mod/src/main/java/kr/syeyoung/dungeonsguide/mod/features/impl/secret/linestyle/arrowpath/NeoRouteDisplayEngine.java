@@ -25,6 +25,9 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 import kr.syeyoung.dungeonsguide.mod.render.world.state.QuadRenderState;
 import kr.syeyoung.dungeonsguide.mod.render.world.state.ShaderQuadRenderState;
 import kr.syeyoung.dungeonsguide.mod.render.world.state.TexturedQuadRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.block.Blocks;
@@ -532,11 +535,13 @@ public class NeoRouteDisplayEngine implements IPathDisplayEngine<NeoRouteDisplay
     }
 
 
-    public static final Identifier arrow = Identifier.parse("dungeonsguide:textures/arrow.png");
+    public static final SpriteId arrow = new SpriteId(TextureAtlas.LOCATION_BLOCKS, Identifier.parse("dungeonsguide:arrow"));
     public static final Identifier abilities = Identifier.parse("dungeonsguide:textures/features/precalclist/abilities.png");
 
     private static void drawArrows(DGRenderStateContainer container, Vec3[] corners, float[][] uvs, int color, boolean depth) {
-        container.shaderQuadRenderStates.add(new ShaderQuadRenderState(arrow, corners, uvs, color, depth, 0, 0, 1, 1));
+        TextureAtlasSprite sprite = Minecraft.getInstance().getAtlasManager().get(arrow);
+        container.shaderQuadRenderStates.add(new ShaderQuadRenderState(arrow.atlasLocation(), corners, uvs, color, depth,
+                sprite.getU0(), sprite.getV0(), sprite.getU1() - sprite.getU0(), sprite.getV1() - sprite.getV0()));
     }
 
     private static Vec3 billboardCorner(Vec3 from, Matrix4f rotation, float u, float v) {
