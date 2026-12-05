@@ -21,9 +21,10 @@ package kr.syeyoung.dungeonsguide.mod.render.gui;
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BindGroupLayout;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
@@ -58,7 +59,7 @@ import org.joml.Matrix3x2f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
-import org.lwjgl.opengl.GL11;
+import org.joml.Vector4fc;
 import org.lwjgl.system.MemoryUtil;
 
 import java.awt.*;
@@ -76,6 +77,8 @@ public class DGGuiRenderer implements AutoCloseable {
     private final Projection projection = new Projection();
     private final ProjectionMatrixBuffer projectionBuffer = new ProjectionMatrixBuffer("dungeonsguide gui");
     private final Map<RenderPipeline, RenderPipeline> maskPipelines = new HashMap<>();
+    private final Map<RenderPipeline, RenderPipeline> maskedInPipelines = new HashMap<>();
+    private final Map<RenderPipeline, RenderPipeline> maskedOutPipelines = new HashMap<>();
     private final Map<Class<?>, DynamicUniformStorage<ShaderUniforms>> shaderUniforms = new HashMap<>();
     private GuiItemAtlas itemAtlas;
     private int itemAtlasGuiScale;
@@ -117,18 +120,21 @@ public class DGGuiRenderer implements AutoCloseable {
         RenderPipeline batchPipeline = null;
         TextureSetup batchTextures = null;
         Rectangle batchScissor = null;
+        StencilState activeStencil = null;
 
         for (DGRenderState state : states) {
             if (state instanceof StencilState) {
                 if (bufferBuilder != null) recordMesh(steps, bufferBuilder, batchPipeline, batchTextures, batchScissor);
                 bufferBuilder = null;
-                steps.add(new Step(null, null, null, null, (StencilState) state, 0, null, null, null));
+                StencilState stencil = (StencilState) state;
+                activeStencil = stencil.getAction() == StencilState.Action.END ? null : stencil;
+                steps.add(new Step(null, null, null, null, stencil, 0, null, null, null));
                 continue;
             }
             if (state instanceof ShaderShapeState) {
                 if (bufferBuilder != null) recordMesh(steps, bufferBuilder, batchPipeline, batchTextures, batchScissor);
                 bufferBuilder = null;
-                RenderPipeline pipeline = state.stencilMask() ? maskVariant(state.pipeline()) : state.pipeline();
+                RenderPipeline pipeline = pipelineFor(state, activeStencil);
                 BufferBuilder shapeBuilder = new BufferBuilder(byteBufferBuilder, pipeline.getPrimitiveTopology(), pipeline.getVertexFormatBinding(0));
                 state.buildVertices(shapeBuilder);
                 MeshData mesh = shapeBuilder.build();
@@ -143,7 +149,7 @@ public class DGGuiRenderer implements AutoCloseable {
             if (state instanceof ItemState && ((ItemState) state).getSlot() == null) continue;
             if (state instanceof PictureInPictureState && ((PictureInPictureState) state).getBlit() == null) continue;
 
-            RenderPipeline pipeline = state.stencilMask() ? maskVariant(state.pipeline()) : state.pipeline();
+            RenderPipeline pipeline = pipelineFor(state, activeStencil);
             TextureSetup textures = state.textureSetup();
             Rectangle scissor = state.scissor();
             if (bufferBuilder == null || pipeline != batchPipeline || !textures.equals(batchTextures) || !Objects.equals(scissor, batchScissor)) {
@@ -163,28 +169,26 @@ public class DGGuiRenderer implements AutoCloseable {
         GpuBufferSlice projectionSlice = projectionBuffer.getBuffer(projection);
         GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms()
                 .writeTransform(new Matrix4f().setTranslation(0.0F, 0.0F, -11000.0F), new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), new Vector3f(), new Matrix4f());
+        GpuBufferSlice maskTransforms = RenderSystem.getDynamicUniforms()
+                .writeTransform(new Matrix4f().setTranslation(0.0F, 0.0F, -1001.0F), new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), new Vector3f(), new Matrix4f());
 
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
-        try (RenderPass renderPass = encoder.createRenderPass(() -> "Dungeons Guide gui", target.getColorView(), Optional.of(new Vector4f(0.0F)))) {
-            RenderSystem.bindDefaultUniforms(renderPass);
-            renderPass.setUniform("Projection", projectionSlice);
-            renderPass.setUniform("Fog", fog);
-            renderPass.setUniform("DynamicTransforms", dynamicTransforms);
-
-            GlStateManager._disableScissorTest();
-            GL11.glStencilMask(0xFF);
-            GL11.glClearStencil(0);
-            GL11.glClear(GL11.GL_STENCIL_BUFFER_BIT);
-
+        RenderPass renderPass = beginPass(encoder, target, Optional.of(new Vector4f(0.0F)), projectionSlice, fog, dynamicTransforms);
+        try {
             for (Step step : steps) {
-                if (step.stencil != null) {
-                    applyStencil(step.stencil);
-                } else {
+                if (step.stencil == null) {
                     draw(renderPass, step);
+                    continue;
+                }
+                if (step.stencil.getAction() == StencilState.Action.BEGIN_MASK) {
+                    renderPass.close();
+                    renderPass = beginPass(encoder, target, Optional.empty(), projectionSlice, fog, maskTransforms);
+                } else {
+                    renderPass.setUniform("DynamicTransforms", dynamicTransforms);
                 }
             }
         } finally {
-            GL11.glDisable(GL11.GL_STENCIL_TEST);
+            renderPass.close();
             for (Step step : steps) {
                 if (step.mesh != null) step.mesh.close();
             }
@@ -192,6 +196,24 @@ public class DGGuiRenderer implements AutoCloseable {
                 buffer.rotate();
             }
         }
+    }
+
+    // depth is the stencil: every pass starts with depth 0 (the GUI plane), mask draws write ~1 from z -1001
+    private RenderPass beginPass(CommandEncoder encoder, StencilImage target, Optional<Vector4fc> clearColor, GpuBufferSlice projectionSlice, GpuBufferSlice fog, GpuBufferSlice dynamicTransforms) {
+        RenderPass renderPass = encoder.createRenderPass(() -> "Dungeons Guide gui", target.getColorView(), clearColor, target.getDepthView(), OptionalDouble.of(0.0));
+        RenderSystem.bindDefaultUniforms(renderPass);
+        renderPass.setUniform("Projection", projectionSlice);
+        renderPass.setUniform("Fog", fog);
+        renderPass.setUniform("DynamicTransforms", dynamicTransforms);
+        return renderPass;
+    }
+
+    private RenderPipeline pipelineFor(DGRenderState state, StencilState activeStencil) {
+        if (state.stencilMask()) return maskVariant(state.pipeline());
+        if (activeStencil == null || activeStencil.getAction() != StencilState.Action.BEGIN_MASKED) return state.pipeline();
+        return activeStencil.getRef() == 1
+                ? maskedInPipelines.computeIfAbsent(state.pipeline(), p -> variant(p, "stencil_masked_in", p.getColorTargetState(), new DepthStencilState(CompareOp.LESS_THAN, false)))
+                : maskedOutPipelines.computeIfAbsent(state.pipeline(), p -> variant(p, "stencil_masked_out", p.getColorTargetState(), new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false)));
     }
 
     private void prepareItems(List<DGRenderState> states) {
@@ -332,60 +354,36 @@ public class DGGuiRenderer implements AutoCloseable {
         renderPass.drawIndexed(drawState.indexCount(), 1, 0, step.baseVertex, 0);
     }
 
-    private void applyStencil(StencilState state) {
-        switch (state.getAction()) {
-            case BEGIN_MASK:
-                Rectangle scissor = state.scissor();
-                if (scissor != null) {
-                    GlStateManager._enableScissorTest();
-                    GlStateManager._scissorBox(scissor.x, scissor.y, scissor.width, scissor.height);
-                } else {
-                    GlStateManager._disableScissorTest();
-                }
-                GL11.glEnable(GL11.GL_STENCIL_TEST);
-                GL11.glClearStencil(0);
-                GL11.glStencilMask(0xFF);
-                GL11.glClear(GL11.GL_STENCIL_BUFFER_BIT);
-                GL11.glStencilFunc(GL11.GL_ALWAYS, 1, 0xFF);
-                GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_REPLACE, GL11.GL_REPLACE);
-                break;
-            case BEGIN_MASKED:
-                GL11.glStencilFunc(GL11.GL_EQUAL, state.getRef(), 0xFF);
-                GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-                break;
-            case END:
-                GL11.glDisable(GL11.GL_STENCIL_TEST);
-                break;
-        }
+    private RenderPipeline maskVariant(RenderPipeline base) {
+        return maskPipelines.computeIfAbsent(base, pipeline -> variant(pipeline, "stencil_mask",
+                new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE), new DepthStencilState(CompareOp.ALWAYS_PASS, true)));
     }
 
-    private RenderPipeline maskVariant(RenderPipeline base) {
-        return maskPipelines.computeIfAbsent(base, pipeline -> {
-            RenderPipeline.Builder builder = RenderPipeline.builder()
-                    .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/stencil_mask/" + pipeline.getLocation().getNamespace() + "/" + pipeline.getLocation().getPath()))
-                    .withVertexShader(pipeline.getVertexShader())
-                    .withFragmentShader(pipeline.getFragmentShader())
-                    .withVertexBinding(0, pipeline.getVertexFormatBinding(0))
-                    .withPrimitiveTopology(pipeline.getPrimitiveTopology())
-                    .withCull(pipeline.isCull())
-                    .withPolygonMode(pipeline.getPolygonMode())
-                    .withDepthStencilState(Optional.ofNullable(pipeline.getDepthStencilState()))
-                    .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE));
-            for (BindGroupLayout bindGroupLayout : pipeline.getBindGroupLayouts()) {
-                builder.withBindGroupLayout(bindGroupLayout);
+    private RenderPipeline variant(RenderPipeline pipeline, String name, ColorTargetState colorTargetState, DepthStencilState depthStencilState) {
+        RenderPipeline.Builder builder = RenderPipeline.builder()
+                .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/" + name + "/" + pipeline.getLocation().getNamespace() + "/" + pipeline.getLocation().getPath()))
+                .withVertexShader(pipeline.getVertexShader())
+                .withFragmentShader(pipeline.getFragmentShader())
+                .withVertexBinding(0, pipeline.getVertexFormatBinding(0))
+                .withPrimitiveTopology(pipeline.getPrimitiveTopology())
+                .withCull(pipeline.isCull())
+                .withPolygonMode(pipeline.getPolygonMode())
+                .withDepthStencilState(depthStencilState)
+                .withColorTargetState(colorTargetState);
+        for (BindGroupLayout bindGroupLayout : pipeline.getBindGroupLayouts()) {
+            builder.withBindGroupLayout(bindGroupLayout);
+        }
+        for (String flag : pipeline.getShaderDefines().flags()) {
+            builder.withShaderDefine(flag);
+        }
+        for (Map.Entry<String, String> define : pipeline.getShaderDefines().values().entrySet()) {
+            try {
+                builder.withShaderDefine(define.getKey(), Integer.parseInt(define.getValue()));
+            } catch (NumberFormatException e) {
+                builder.withShaderDefine(define.getKey(), Float.parseFloat(define.getValue()));
             }
-            for (String flag : pipeline.getShaderDefines().flags()) {
-                builder.withShaderDefine(flag);
-            }
-            for (Map.Entry<String, String> define : pipeline.getShaderDefines().values().entrySet()) {
-                try {
-                    builder.withShaderDefine(define.getKey(), Integer.parseInt(define.getValue()));
-                } catch (NumberFormatException e) {
-                    builder.withShaderDefine(define.getKey(), Float.parseFloat(define.getValue()));
-                }
-            }
-            return builder.build();
-        });
+        }
+        return builder.build();
     }
 
     @Override

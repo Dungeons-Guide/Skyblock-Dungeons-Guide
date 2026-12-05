@@ -18,7 +18,6 @@
 
 package kr.syeyoung.dungeonsguide.mod.render.gui;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -29,39 +28,28 @@ import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.jetbrains.annotations.Nullable;
-import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.GpuFormat;
 import lombok.Getter;
-import org.lwjgl.opengl.GL30;
 
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Map;
 
 public class StencilImage implements AutoCloseable {
-    private static final Map<GpuTextureView, StencilImage> IMAGES = Collections.synchronizedMap(new IdentityHashMap<>());
-
     private final String label;
     @Getter
     private GpuTexture colorTexture;
     @Getter
     private GpuTextureView colorView;
     @Getter
-    private int fbo = -1;
-    private int stencilRenderbuffer = -1;
+    private GpuTexture depthTexture;
+    @Getter
+    private GpuTextureView depthView;
     @Getter
     private int width, height;
 
     public StencilImage(String label) {
         this.label = label;
-    }
-
-    public static int getFboFor(GpuTextureView view) {
-        StencilImage image = IMAGES.get(view);
-        return image == null ? -1 : image.fbo;
     }
 
     public void ensureSize(int width, int height) {
@@ -73,20 +61,8 @@ public class StencilImage implements AutoCloseable {
         colorTexture = RenderSystem.getDevice().createTexture(() -> label, GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING, GpuFormat.RGBA8_UNORM, width, height, 1, 1);
         colorView = RenderSystem.getDevice().createTextureView(colorTexture);
 
-        fbo = GL30.glGenFramebuffers();
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
-        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_TEXTURE_2D, ((GlTexture) colorTexture).glId(), 0);
-        stencilRenderbuffer = GL30.glGenRenderbuffers();
-        GL30.glBindRenderbuffer(GL30.GL_RENDERBUFFER, stencilRenderbuffer);
-        GL30.glRenderbufferStorage(GL30.GL_RENDERBUFFER, GL30.GL_DEPTH24_STENCIL8, width, height);
-        GL30.glBindRenderbuffer(GL30.GL_RENDERBUFFER, 0);
-        GL30.glFramebufferRenderbuffer(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_STENCIL_ATTACHMENT, GL30.GL_RENDERBUFFER, stencilRenderbuffer);
-        int status = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
-        if (status != GL30.GL_FRAMEBUFFER_COMPLETE)
-            throw new IllegalStateException("DG stencil framebuffer incomplete: " + status);
-
-        IMAGES.put(colorView, this);
+        depthTexture = RenderSystem.getDevice().createTexture(() -> label + " / Depth", GpuTexture.USAGE_RENDER_ATTACHMENT, GpuFormat.D32_FLOAT, width, height, 1, 1);
+        depthView = RenderSystem.getDevice().createTextureView(depthTexture);
     }
 
     public void extractComposite(GuiGraphicsExtractor graphics) {
@@ -127,7 +103,6 @@ public class StencilImage implements AutoCloseable {
     @Override
     public void close() {
         if (colorView != null) {
-            IMAGES.remove(colorView);
             colorView.close();
             colorView = null;
         }
@@ -135,13 +110,13 @@ public class StencilImage implements AutoCloseable {
             colorTexture.close();
             colorTexture = null;
         }
-        if (fbo != -1) {
-            GlStateManager._glDeleteFramebuffers(fbo);
-            fbo = -1;
+        if (depthView != null) {
+            depthView.close();
+            depthView = null;
         }
-        if (stencilRenderbuffer != -1) {
-            GL30.glDeleteRenderbuffers(stencilRenderbuffer);
-            stencilRenderbuffer = -1;
+        if (depthTexture != null) {
+            depthTexture.close();
+            depthTexture = null;
         }
     }
 }

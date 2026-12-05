@@ -10,7 +10,6 @@
     "EntityRenderDispatcherMixin",
     "FogRendererMixin",
     "GameRendererMixin",
-    "GlCommandEncoderMixin",
     "GuiMixin",
     "GuiGraphicsExtractorMixin",
     "HoverEventActionMixin",
