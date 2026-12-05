@@ -157,46 +157,43 @@ public class CommandDgDebug {
 
     @DGCommand("dgdebug randomroutine")
     public void randomRoutine() {
-        ChatTransmitter.addToQueue("API item NBT capture: fetching your profiles");
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    String dashed = Minecraft.getInstance().getUser().getProfileId().toString();
-                    String uid = dashed.replace("-", "");
-                    com.google.gson.JsonObject json = ApiFetcher.getJsonWithAuth(Main.DOMAIN + "/skyblock/player/v2/" + dashed,
-                            kr.syeyoung.dungeonsguide.launcher.auth.AuthManager.getInstance().getWorkingTokenOrThrow());
-                    StringBuilder out = new StringBuilder();
-                    for (com.google.gson.JsonElement element : json.getAsJsonArray("profiles")) {
-                        com.google.gson.JsonObject member = element.getAsJsonObject().getAsJsonObject("members").getAsJsonObject(uid);
-                        if (member == null || !member.has("inventory")) continue;
-                        com.google.gson.JsonObject inventory = member.getAsJsonObject("inventory");
-                        for (String key : new String[] {"inv_armor", "inv_contents", "bag_contents.talisman_bag"}) {
-                            com.google.gson.JsonObject holder = inventory;
-                            for (String part : key.split("\\.")) holder = holder != null && holder.has(part) ? holder.getAsJsonObject(part) : null;
-                            if (holder == null) continue;
-                            net.minecraft.nbt.CompoundTag tag = kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfileParser
-                                    .parseBase64NBT(holder.get("data").getAsString());
-                            net.minecraft.nbt.ListTag list = tag.getListOrEmpty("i");
-                            out.append("== ").append(element.getAsJsonObject().get("cute_name")).append(' ').append(key).append(" (").append(list.size()).append(" entries)\n");
-                            for (int i = 0; i < list.size(); i++) {
-                                net.minecraft.nbt.CompoundTag item = list.getCompoundOrEmpty(i);
-                                if (item.isEmpty()) continue;
-                                out.append(i).append(": ").append(item).append('\n');
-                            }
-                        }
-                    }
-                    File dir = new File(Main.getConfigDir(), "nbtcapture");
-                    dir.mkdirs();
-                    File file = new File(dir, System.currentTimeMillis() + ".snbt");
-                    Files.writeString(file.toPath(), out.toString());
-                    ChatTransmitter.addToQueue("API item NBT capture -> " + file.getAbsolutePath());
-                } catch (Throwable t) {
-                    t.printStackTrace();
-                    ChatTransmitter.addToQueue("API item NBT capture failed: " + t);
-                }
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult)) {
+            ChatTransmitter.addToQueue("highlight probe: look at a block");
+            return;
+        }
+        BlockPos pos = ((net.minecraft.world.phys.BlockHitResult) mc.hitResult).getBlockPos();
+        net.minecraft.world.level.block.state.BlockState state = mc.level.getBlockState(pos);
+        StringBuilder out = new StringBuilder("highlight probe " + pos + " " + state + "\n");
+        net.minecraft.client.renderer.block.model.BlockModel blockModel = mc.getModelManager().getBlockModelSet().get(state);
+        out.append("blockModel ").append(blockModel.getClass().getName()).append('\n');
+        net.minecraft.client.renderer.block.BlockModelRenderState rs = new net.minecraft.client.renderer.block.BlockModelRenderState();
+        rs.clear();
+        blockModel.update(rs, state, net.minecraft.client.renderer.entity.DisplayRenderer.BLOCK_DISPLAY_CONTEXT, 42L);
+        out.append("renderState empty ").append(rs.isEmpty()).append('\n');
+        List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts = new ArrayList<>();
+        mc.getModelManager().getBlockStateModelSet().get(state).collectParts(net.minecraft.util.RandomSource.create(42L), parts);
+        out.append("parts ").append(parts.size()).append('\n');
+        for (net.minecraft.client.renderer.block.dispatch.BlockStateModelPart part : parts) {
+            for (Direction direction : Direction.values()) {
+                List<net.minecraft.client.resources.model.geometry.BakedQuad> quads = part.getQuads(direction);
+                out.append("  ").append(direction).append(' ').append(quads.size());
+                if (!quads.isEmpty()) out.append(" first ").append(quads.get(0).position(0)).append(' ').append(quads.get(0).position(2))
+                        .append(" uv ").append(net.minecraft.client.model.geom.builders.UVPair.unpackU(quads.get(0).packedUV(0))).append(',').append(net.minecraft.client.model.geom.builders.UVPair.unpackV(quads.get(0).packedUV(0)));
+                out.append('\n');
             }
-        }, "DG-NbtCapture").start();
+            out.append("  null ").append(part.getQuads(null).size()).append('\n');
+        }
+        try (com.mojang.blaze3d.vertex.ByteBufferBuilder bytes = new com.mojang.blaze3d.vertex.ByteBufferBuilder(65536)) {
+            com.mojang.blaze3d.vertex.BufferBuilder builder = new com.mojang.blaze3d.vertex.BufferBuilder(bytes, com.mojang.blaze3d.PrimitiveTopology.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR);
+            rs.submit(new com.mojang.blaze3d.vertex.PoseStack(), new kr.syeyoung.dungeonsguide.mod.render.world.CapturingSubmitNodeCollector(builder, null, 0x32FF0000),
+                    net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0);
+            com.mojang.blaze3d.vertex.MeshData mesh = builder.build();
+            out.append("captured vertices ").append(mesh == null ? 0 : mesh.drawState().vertexCount()).append('\n');
+            if (mesh != null) mesh.close();
+        }
+        System.out.println(out);
+        ChatTransmitter.addToQueue(out.toString());
     }
 
     @DGCommand("dgdebug mockdungeonstart")
