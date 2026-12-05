@@ -20,24 +20,24 @@ package kr.syeyoung.dungeonsguide.mod.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import kr.syeyoung.dungeonsguide.mod.gui.PassthroughManager;
 import kr.syeyoung.dungeonsguide.mod.render.gui.DGGuiRenderer;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.fog.FogRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(GameRenderer.class)
 public class GameRendererMixin {
-    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V"))
-    private void dungeonsguide$renderDGGui(GuiRenderer guiRenderer, GpuBufferSlice fog, Operation<Void> original) {
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V"))
+    private void dungeonsguide$renderDGGui(GuiRenderer guiRenderer, Operation<Void> original) {
         try {
             PassthroughManager.INSTANCE.captureWorld();
-            DGGuiRenderer.INSTANCE.renderQueued(fog);
+            DGGuiRenderer.INSTANCE.renderQueued(((GameRenderer) (Object) this).fogRenderer.getBuffer(FogRenderer.FogMode.NONE));
         } catch (Exception e) {
             e.printStackTrace();
         }
-        original.call(guiRenderer, fog);
+        original.call(guiRenderer);
     }
 }

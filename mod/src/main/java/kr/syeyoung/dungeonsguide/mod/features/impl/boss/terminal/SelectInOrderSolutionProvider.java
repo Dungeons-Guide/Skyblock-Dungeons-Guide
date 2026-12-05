@@ -39,7 +39,7 @@ public class SelectInOrderSolutionProvider implements TerminalSolutionProvider {
         Slot slotLowest = null;
         for (Slot inventorySlot : chest.slots) {
             if (inventorySlot.container != chest.getContainer()) continue;
-            if (inventorySlot.hasItem() && !inventorySlot.getItem().isEmpty() && inventorySlot.getItem().is(Items.RED_STAINED_GLASS_PANE)) {
+            if (inventorySlot.hasItem() && !inventorySlot.getItem().isEmpty() && inventorySlot.getItem().is(Items.STAINED_GLASS_PANE.red())) {
                 if (inventorySlot.getItem().getCount() < lowest) {
                     lowest = inventorySlot.getItem().getCount();
                     slotLowest = inventorySlot;
@@ -52,7 +52,7 @@ public class SelectInOrderSolutionProvider implements TerminalSolutionProvider {
         Slot next = null;
         for (Slot inventorySlot : chest.slots) {
             if (inventorySlot.container != chest.getContainer()) continue;
-            if (inventorySlot.hasItem() && !inventorySlot.getItem().isEmpty() && inventorySlot.getItem().is(Items.RED_STAINED_GLASS_PANE)) {
+            if (inventorySlot.hasItem() && !inventorySlot.getItem().isEmpty() && inventorySlot.getItem().is(Items.STAINED_GLASS_PANE.red())) {
                 if (inventorySlot.getItem().getCount() == lowest + 1) {
                     next = inventorySlot;
                 }

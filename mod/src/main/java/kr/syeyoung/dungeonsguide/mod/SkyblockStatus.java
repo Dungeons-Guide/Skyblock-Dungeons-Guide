@@ -117,7 +117,7 @@ public class SkyblockStatus {
         if (mc == null || mc.player == null) return false;
         String clientBrand = mc.getConnection().serverBrand();
         if (clientBrand == null) return false;
-        if (!mc.isSingleplayer()) {
+        if (mc.getSingleplayerServer() == null || mc.getSingleplayerServer().isPublished()) {
             return clientBrand.startsWith("Hypixel BungeeCord");
         }
         return false;

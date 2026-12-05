@@ -55,7 +55,7 @@ public class SurgicalReplacer {
                                 .withStrikethrough(strikethroughStyle)
                                 .withUnderlined(underlineStyle)
                                 .withItalic(italicStyle)
-                                .withColor(ChatFormatting.getById("0123456789abcdefklmnor".indexOf(possibleLastColorChar)))
+                                .withColor(ChatFormatting.getByCode(possibleLastColorChar))
                                 .withHoverEvent(parentStyle.getHoverEvent())
                                 .withClickEvent(parentStyle.getClickEvent()));
                         list.add(chatComponents);
@@ -128,7 +128,7 @@ public class SurgicalReplacer {
                     .withStrikethrough(strikethroughStyle)
                     .withUnderlined(underlineStyle)
                     .withItalic(italicStyle)
-                    .withColor(ChatFormatting.getById("0123456789abcdefklmnor".indexOf(possibleLastColorChar)))
+                    .withColor(ChatFormatting.getByCode(possibleLastColorChar))
                     .withHoverEvent(parentStyle.getHoverEvent())
                     .withClickEvent(parentStyle.getClickEvent()));
             list.add(chatComponents);
@@ -156,7 +156,7 @@ public class SurgicalReplacer {
 
     private static char legacyColorChar(TextColor color) {
         for (ChatFormatting formatting : ChatFormatting.values()) {
-            if (formatting.isColor() && color.equals(TextColor.fromLegacyFormat(formatting))) return formatting.getChar();
+            if (color.equals(TextColor.fromLegacyFormat(formatting))) return formatting.toString().charAt(1);
         }
         return 'f';
     }

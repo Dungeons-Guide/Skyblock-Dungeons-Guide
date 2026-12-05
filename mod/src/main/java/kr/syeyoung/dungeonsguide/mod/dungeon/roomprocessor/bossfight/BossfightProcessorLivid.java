@@ -30,7 +30,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Tuple;
+import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.*;
 
@@ -62,17 +62,17 @@ public class BossfightProcessorLivid extends GeneralBossfightProcessor {
             put("Arcade", "§e"); // yellow
     }};
     private static final Map<Block, String> lividMetadata = new HashMap<Block, String>() {{
-        put(Blocks.WHITE_WOOL, "Vendetta");
-        put(Blocks.MAGENTA_WOOL, "Crossed");
-        put(Blocks.YELLOW_WOOL, "Arcade");
-        put(Blocks.LIME_WOOL, "Smile");
-        put(Blocks.PINK_WOOL, "Crossed");
-        put(Blocks.GRAY_WOOL, "Doctor");
-        put(Blocks.LIGHT_GRAY_WOOL, "Doctor");
-        put(Blocks.PURPLE_WOOL, "Purple");
-        put(Blocks.BLUE_WOOL, "Scream");
-        put(Blocks.GREEN_WOOL, "Frog");
-        put(Blocks.RED_WOOL, "Hockey");
+        put(Blocks.WOOL.white(), "Vendetta");
+        put(Blocks.WOOL.magenta(), "Crossed");
+        put(Blocks.WOOL.yellow(), "Arcade");
+        put(Blocks.WOOL.lime(), "Smile");
+        put(Blocks.WOOL.pink(), "Crossed");
+        put(Blocks.WOOL.gray(), "Doctor");
+        put(Blocks.WOOL.lightGray(), "Doctor");
+        put(Blocks.WOOL.purple(), "Purple");
+        put(Blocks.WOOL.blue(), "Scream");
+        put(Blocks.WOOL.green(), "Frog");
+        put(Blocks.WOOL.red(), "Hockey");
     }};
     private static final Map<String, ComponentMatcher> lividNameMatchers = new HashMap<>();
     private static final Map<String, ComponentMatcher> lividStandMatchers = new HashMap<>();
@@ -83,7 +83,7 @@ public class BossfightProcessorLivid extends GeneralBossfightProcessor {
         }
     }
 
-    private Block correctLivid = Blocks.RED_WOOL;
+    private Block correctLivid = Blocks.WOOL.red();
     @Override
     public void onEntityUpdate(LivingTickEvent updateEvent) {
         correctLivid = Minecraft.getInstance().level.getBlockState(new BlockPos(5, 108, 42)).getBlock();

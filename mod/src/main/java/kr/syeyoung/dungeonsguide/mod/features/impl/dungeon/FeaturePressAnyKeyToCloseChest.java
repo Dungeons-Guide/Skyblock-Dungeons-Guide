@@ -42,7 +42,7 @@ public class FeaturePressAnyKeyToCloseChest extends SimpleFeature {
 
     @DGEventHandler
     public void onKeyInput(ScreenKeyboardEvent keyboardInputEvent) {
-        Screen screen = Minecraft.getInstance().screen;
+        Screen screen = Minecraft.getInstance().gui.screen();
         
         if (!SkyblockStatus.isOnDungeon()) return;
 
@@ -80,7 +80,7 @@ public class FeaturePressAnyKeyToCloseChest extends SimpleFeature {
     }
 
     private void onMouseButton(ScreenMouseEvent mouseInputEvent, MouseButtonEvent buttonEvent) {
-        Screen screen = Minecraft.getInstance().screen;
+        Screen screen = Minecraft.getInstance().gui.screen();
         
         if (!SkyblockStatus.isOnDungeon()) return;
 

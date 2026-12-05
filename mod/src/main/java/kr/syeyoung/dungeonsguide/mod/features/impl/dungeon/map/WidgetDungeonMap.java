@@ -21,7 +21,7 @@ import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.util.Tuple;
+import org.apache.commons.lang3.tuple.Pair;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import org.joml.Vector2d;
 
@@ -729,25 +729,25 @@ public class WidgetDungeonMap extends Widget implements Renderer {
                 }
             }
 
-            for (Tuple<Vector2d, EDungeonDoorType> doorsAndState : dungeonRoom.getDoorsAndStates()) {
-                double x = doorsAndState.getA().x;
-                double y = doorsAndState.getA().y;
-                if (doorsAndState.getB() == EDungeonDoorType.NONE) continue;
+            for (Pair<Vector2d, EDungeonDoorType> doorsAndState : dungeonRoom.getDoorsAndStates()) {
+                double x = doorsAndState.getLeft().x;
+                double y = doorsAndState.getLeft().y;
+                if (doorsAndState.getRight() == EDungeonDoorType.NONE) continue;
 
                 int offsetXX = offsetX;
                 int offsetYY = offsetY;
 
-                if (doorsAndState.getB() == EDungeonDoorType.WITHER) {
+                if (doorsAndState.getRight() == EDungeonDoorType.WITHER) {
                     offsetXX = 48;
                     offsetYY = 24;
                 }
 
-                if (doorsAndState.getB() == EDungeonDoorType.BLOOD) {
+                if (doorsAndState.getRight() == EDungeonDoorType.BLOOD) {
                     offsetXX = 48;
                     offsetYY = 0;
                 }
 
-                if (doorsAndState.getB() == EDungeonDoorType.UNOPEN) {
+                if (doorsAndState.getRight() == EDungeonDoorType.UNOPEN) {
                     offsetXX = 24;
                     offsetYY = 24 * 3;
                 }

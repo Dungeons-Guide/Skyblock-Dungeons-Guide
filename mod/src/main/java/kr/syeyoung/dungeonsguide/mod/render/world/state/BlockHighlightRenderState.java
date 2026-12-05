@@ -32,6 +32,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +49,10 @@ public class BlockHighlightRenderState implements RenderState, RenderStateSubmit
         this.depth = depth;
         for (BlockPos pos : blocks) {
             BlockModelRenderState model = new BlockModelRenderState();
-            Minecraft.getInstance().blockModelResolver.update(model, Minecraft.getInstance().level.getBlockState(pos), DisplayRenderer.BLOCK_DISPLAY_CONTEXT);
+            BlockState blockState = Minecraft.getInstance().level.getBlockState(pos);
+            model.clear();
+            Minecraft.getInstance().getModelManager().getBlockModelSet().get(blockState).update(model, blockState, DisplayRenderer.BLOCK_DISPLAY_CONTEXT, 42L);
+            model.blockLightCoords = blockState.emissiveRendering() ? LightCoordsUtil.FULL_BRIGHT : LightCoordsUtil.pack(blockState.getLightEmission(), 0);
             models.add(model);
         }
     }

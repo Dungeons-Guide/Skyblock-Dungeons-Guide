@@ -19,7 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.parallelUniverse.teams;
 
 import lombok.*;
-import net.minecraft.ChatFormatting;
+import net.minecraft.world.scores.TeamColor;
 import net.minecraft.network.chat.Component;
 
 import java.util.*;
@@ -36,7 +36,7 @@ public class Team {
     private Component displayName;
 
     @Getter @Setter
-    private ChatFormatting color;
+    private Optional<TeamColor> color;
     @Getter @Setter
     private NameTagVisibility nameTagVisibility;
 

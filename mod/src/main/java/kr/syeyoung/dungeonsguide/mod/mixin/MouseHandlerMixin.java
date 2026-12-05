@@ -37,7 +37,7 @@ import net.minecraft.client.gui.screens.Screen;
 public class MouseHandlerMixin {
     @Inject(method = "onButton", at = @At("HEAD"))
     private void dungeonsguide$onButton(long window, MouseButtonInfo buttonInfo, int action, CallbackInfo ci) {
-        if (Minecraft.getInstance().screen != null) return;
+        if (Minecraft.getInstance().gui.screen() != null) return;
         FabricEventBridge.fire(new MouseInputEvent(action == GLFW.GLFW_PRESS ? MouseInputEvent.Action.PRESS : MouseInputEvent.Action.RELEASE, buttonInfo));
     }
 

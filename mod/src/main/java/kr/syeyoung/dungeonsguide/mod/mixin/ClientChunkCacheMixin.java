@@ -28,7 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
-import net.minecraft.util.Tuple;
+import org.apache.commons.lang3.tuple.Pair;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -70,7 +70,7 @@ public class ClientChunkCacheMixin {
                         for (int x = 0; x < 16; x++) {
                             BlockState newState = neu.getBlockState(x, y, z);
                             if (old.getBlockState(x, y, z) != newState)
-                                pre.getUpdatedBlocks().add(new Tuple<>(new BlockPos(baseX + x, baseY + y, baseZ + z), newState));
+                                pre.getUpdatedBlocks().add(Pair.of(new BlockPos(baseX + x, baseY + y, baseZ + z), newState));
                         }
                     }
                 }
@@ -79,7 +79,7 @@ public class ClientChunkCacheMixin {
             e.printStackTrace();
         }
 
-        Set<Tuple<BlockPos, BlockState>> updated = pre.getUpdatedBlocks();
+        Set<Pair<BlockPos, BlockState>> updated = pre.getUpdatedBlocks();
         if (!updated.isEmpty()) FabricEventBridge.fire(pre);
         original.call(chunk, buffer, heightmaps, blockEntities);
         if (!updated.isEmpty()) {

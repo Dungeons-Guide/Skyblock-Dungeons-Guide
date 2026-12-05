@@ -11,6 +11,7 @@
     "FogRendererMixin",
     "GameRendererMixin",
     "GlCommandEncoderMixin",
+    "GuiMixin",
     "GuiGraphicsExtractorMixin",
     "HoverEventActionMixin",
     "KeyboardHandlerMixin",

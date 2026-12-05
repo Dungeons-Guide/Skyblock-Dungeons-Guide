@@ -215,7 +215,7 @@ public class WidgetPartyFinder extends AnnotatedImportOnlyWidget {
 
         MainConfigWidget mainConfigWidget = new MainConfigWidget();
         GuiScreenAdapter adapter = new GuiScreenAdapter(new GlobalHUDScale(mainConfigWidget));
-        Minecraft.getInstance().setScreen(adapter);
+        Minecraft.getInstance().gui.setScreen(adapter);
 
         Navigator.getNavigator(mainConfigWidget.getDomElement()).openPage(
                 new CategoryPageWidget("Dungeon Party")

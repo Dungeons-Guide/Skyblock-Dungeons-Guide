@@ -178,7 +178,7 @@ public class GuiScreenAdapter extends Screen {
         }
 
         if (keyEvent.isEscape() && allowEsc) {
-            this.minecraft.setScreen(parent);
+            this.minecraft.gui.setScreen(parent);
             return true;
         }
         return false;
@@ -223,9 +223,6 @@ public class GuiScreenAdapter extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int mouseX = getMouseX(), mouseY = getMouseY();
-        if (this.minecraft.options.touchscreen().get() && this.touchValue++ > 0) {
-            return true;
-        }
         this.lastMouseEvent = Util.getMillis();
         try {
             super.mouseClicked(event, doubleClick);
@@ -251,9 +248,6 @@ public class GuiScreenAdapter extends Screen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         int mouseX = getMouseX(), mouseY = getMouseY();
-        if (this.minecraft.options.touchscreen().get() && --this.touchValue > 0) {
-            return true;
-        }
         try {
             view.mouseReleased0(mouseX, mouseY
                     , mouseX, mouseY, event.button());
@@ -313,7 +307,6 @@ public class GuiScreenAdapter extends Screen {
     }
 
 
-    private int touchValue;
 
 
     private int lastX, lastY;

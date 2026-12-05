@@ -40,7 +40,7 @@ public class MelodySolutionProvider implements TerminalSolutionProvider {
         for (int i = 0; i < 5; i++) {
             Slot toChk = chest.getSlot(1 + i);
             if (toChk.hasItem() && !toChk.getItem().isEmpty() &&
-                    toChk.getItem().is(Items.MAGENTA_STAINED_GLASS_PANE)) {
+                    toChk.getItem().is(Items.STAINED_GLASS_PANE.magenta())) {
                 target = i;
                 break;
             }
@@ -51,14 +51,14 @@ public class MelodySolutionProvider implements TerminalSolutionProvider {
             Slot toChk = chest.getSlot(16 + 9*i);
 
             if (toChk.hasItem() && !toChk.getItem().isEmpty() &&
-                    toChk.getItem().is(Items.LIME_TERRACOTTA)) {
+                    toChk.getItem().is(Items.DYED_TERRACOTTA.lime())) {
                 row = i;
                 break;
             }
         }
         Slot toChk = chest.getSlot(10 + target + 9 * row);
         if (toChk.hasItem() && !toChk.getItem().isEmpty() &&
-                toChk.getItem().is(Items.LIME_STAINED_GLASS_PANE)) {
+                toChk.getItem().is(Items.STAINED_GLASS_PANE.lime())) {
             ts.getCurrSlots().add(chest.getSlot(16 + 9 * row));
         }
 

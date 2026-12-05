@@ -33,7 +33,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class KeyboardHandlerMixin {
     @Inject(method = "keyPress", at = @At("HEAD"))
     private void dungeonsguide$onKeyPress(long window, int action, KeyEvent keyEvent, CallbackInfo ci) {
-        if (Minecraft.getInstance().screen != null) return;
+        if (Minecraft.getInstance().gui.screen() != null) return;
         KeyInputEvent.Action dgAction = action == GLFW.GLFW_PRESS ? KeyInputEvent.Action.PRESS
                 : action == GLFW.GLFW_REPEAT ? KeyInputEvent.Action.REPEAT : KeyInputEvent.Action.RELEASE;
         FabricEventBridge.fire(new KeyInputEvent(dgAction, keyEvent));

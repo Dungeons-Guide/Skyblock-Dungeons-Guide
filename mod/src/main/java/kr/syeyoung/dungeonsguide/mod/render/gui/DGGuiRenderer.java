@@ -18,9 +18,11 @@
 
 package kr.syeyoung.dungeonsguide.mod.render.gui;
 
+import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.BindGroupLayout;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.CommandEncoder;
@@ -45,7 +47,6 @@ import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.DynamicUniformStorage;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MappableRingBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
@@ -64,7 +65,7 @@ import java.awt.*;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.List;
-import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class DGGuiRenderer implements AutoCloseable {
     public static final DGGuiRenderer INSTANCE = new DGGuiRenderer();
@@ -79,12 +80,12 @@ public class DGGuiRenderer implements AutoCloseable {
     private GuiItemAtlas itemAtlas;
     private int itemAtlasGuiScale;
 
-    private final Map<Class<?>, Function<MultiBufferSource.BufferSource, PictureInPictureRenderer<?>>> pictureInPictureFactories = new HashMap<>();
+    private final Map<Class<?>, Supplier<PictureInPictureRenderer<?>>> pictureInPictureFactories = new HashMap<>();
     private final Map<Class<?>, List<PictureInPictureRenderer<?>>> pictureInPictureRenderers = new HashMap<>();
     private final Map<Class<?>, Integer> pictureInPictureUsed = new HashMap<>();
 
     private DGGuiRenderer() {
-        pictureInPictureFactories.put(GuiEntityRenderState.class, bufferSource -> new GuiEntityRenderer(bufferSource, Minecraft.getInstance().getEntityRenderDispatcher()));
+        pictureInPictureFactories.put(GuiEntityRenderState.class, () -> new GuiEntityRenderer(Minecraft.getInstance().getEntityRenderDispatcher()));
         pictureInPictureFactories.put(PreviewSceneRenderState.class, PreviewSceneRenderer::new);
     }
 
@@ -128,7 +129,7 @@ public class DGGuiRenderer implements AutoCloseable {
                 if (bufferBuilder != null) recordMesh(steps, bufferBuilder, batchPipeline, batchTextures, batchScissor);
                 bufferBuilder = null;
                 RenderPipeline pipeline = state.stencilMask() ? maskVariant(state.pipeline()) : state.pipeline();
-                BufferBuilder shapeBuilder = new BufferBuilder(byteBufferBuilder, pipeline.getVertexFormatMode(), pipeline.getVertexFormat());
+                BufferBuilder shapeBuilder = new BufferBuilder(byteBufferBuilder, pipeline.getPrimitiveTopology(), pipeline.getVertexFormatBinding(0));
                 state.buildVertices(shapeBuilder);
                 MeshData mesh = shapeBuilder.build();
                 if (mesh != null) {
@@ -147,7 +148,7 @@ public class DGGuiRenderer implements AutoCloseable {
             Rectangle scissor = state.scissor();
             if (bufferBuilder == null || pipeline != batchPipeline || !textures.equals(batchTextures) || !Objects.equals(scissor, batchScissor)) {
                 if (bufferBuilder != null) recordMesh(steps, bufferBuilder, batchPipeline, batchTextures, batchScissor);
-                bufferBuilder = new BufferBuilder(byteBufferBuilder, pipeline.getVertexFormatMode(), pipeline.getVertexFormat());
+                bufferBuilder = new BufferBuilder(byteBufferBuilder, pipeline.getPrimitiveTopology(), pipeline.getVertexFormatBinding(0));
                 batchPipeline = pipeline;
                 batchTextures = textures;
                 batchScissor = scissor;
@@ -164,7 +165,7 @@ public class DGGuiRenderer implements AutoCloseable {
                 .writeTransform(new Matrix4f().setTranslation(0.0F, 0.0F, -11000.0F), new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), new Vector3f(), new Matrix4f());
 
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
-        try (RenderPass renderPass = encoder.createRenderPass(() -> "Dungeons Guide gui", target.getColorView(), OptionalInt.of(0))) {
+        try (RenderPass renderPass = encoder.createRenderPass(() -> "Dungeons Guide gui", target.getColorView(), Optional.of(new Vector4f(0.0F)))) {
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform("Projection", projectionSlice);
             renderPass.setUniform("Fog", fog);
@@ -211,8 +212,7 @@ public class DGGuiRenderer implements AutoCloseable {
             if (itemAtlas == null || itemAtlas.textureSize() != textureSize) {
                 if (itemAtlas != null) itemAtlas.close();
                 GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
-                itemAtlas = new GuiItemAtlas(gameRenderer.getSubmitNodeStorage(), gameRenderer.getFeatureRenderDispatcher(),
-                        Minecraft.getInstance().renderBuffers().bufferSource(), textureSize, slotTextureSize);
+                itemAtlas = new GuiItemAtlas(gameRenderer.featureRenderDispatcher(), textureSize, slotTextureSize);
                 itemAtlasGuiScale = guiScale;
             }
         }
@@ -247,18 +247,18 @@ public class DGGuiRenderer implements AutoCloseable {
         if (renderer == null) return;
 
         GuiRenderState scratch = new GuiRenderState();
-        renderer.prepare(pictureInPicture, scratch, textureScale(state.getPose()));
+        renderer.prepare(pictureInPicture, scratch, Minecraft.getInstance().gameRenderer.featureRenderDispatcher(), textureScale(state.getPose()));
         scratch.forEachElement(element -> {
             if (element instanceof BlitRenderState) state.setBlit((BlitRenderState) element);
         }, GuiRenderState.TraverseRange.ALL);
     }
 
     private PictureInPictureRenderer<?> nextPictureInPictureRenderer(Class<?> stateClass) {
-        Function<MultiBufferSource.BufferSource, PictureInPictureRenderer<?>> factory = pictureInPictureFactories.get(stateClass);
+        Supplier<PictureInPictureRenderer<?>> factory = pictureInPictureFactories.get(stateClass);
         if (factory == null) return null;
         List<PictureInPictureRenderer<?>> renderers = pictureInPictureRenderers.computeIfAbsent(stateClass, c -> new ArrayList<>());
         int index = pictureInPictureUsed.merge(stateClass, 1, Integer::sum) - 1;
-        if (index == renderers.size()) renderers.add(factory.apply(Minecraft.getInstance().renderBuffers().bufferSource()));
+        if (index == renderers.size()) renderers.add(factory.get());
         return renderers.get(index);
     }
 
@@ -289,7 +289,6 @@ public class DGGuiRenderer implements AutoCloseable {
             }
         }
 
-        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         Map<VertexFormat, Integer> offsets = new HashMap<>();
         for (Step step : steps) {
             if (step.mesh == null) continue;
@@ -298,7 +297,7 @@ public class DGGuiRenderer implements AutoCloseable {
             int offset = offsets.getOrDefault(format, 0);
             ByteBuffer meshVertexBuffer = step.mesh.vertexBuffer();
             int size = meshVertexBuffer.remaining();
-            try (GpuBuffer.MappedView mappedView = encoder.mapBuffer(vertexBuffer.currentBuffer().slice(offset, size), false, true)) {
+            try (GpuBufferSlice.MappedView mappedView = vertexBuffer.currentBuffer().slice(offset, size).map(false, true)) {
                 MemoryUtil.memCopy(meshVertexBuffer, mappedView.data());
             }
             offsets.put(format, offset + size);
@@ -318,7 +317,7 @@ public class DGGuiRenderer implements AutoCloseable {
         MeshData.DrawState drawState = step.mesh.drawState();
         renderPass.setPipeline(step.pipeline);
         if (step.uniforms != null) renderPass.setUniform(step.uniforms.blockName(), step.uniformSlice);
-        renderPass.setVertexBuffer(0, step.vertexBuffer);
+        renderPass.setVertexBuffer(0, step.vertexBuffer.slice());
         if (step.scissor != null) {
             renderPass.enableScissor(step.scissor.x, step.scissor.y, step.scissor.width, step.scissor.height);
         } else {
@@ -328,9 +327,9 @@ public class DGGuiRenderer implements AutoCloseable {
         if (step.textures.texure1() != null) renderPass.bindTexture("Sampler1", step.textures.texure1(), step.textures.sampler1());
         if (step.textures.texure2() != null) renderPass.bindTexture("Sampler2", step.textures.texure2(), step.textures.sampler2());
 
-        RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(drawState.mode());
+        RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(drawState.primitiveTopology());
         renderPass.setIndexBuffer(indices.getBuffer(drawState.indexCount()), indices.type());
-        renderPass.drawIndexed(step.baseVertex, 0, drawState.indexCount(), 1);
+        renderPass.drawIndexed(drawState.indexCount(), 1, 0, step.baseVertex, 0);
     }
 
     private void applyStencil(StencilState state) {
@@ -366,17 +365,14 @@ public class DGGuiRenderer implements AutoCloseable {
                     .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/stencil_mask/" + pipeline.getLocation().getNamespace() + "/" + pipeline.getLocation().getPath()))
                     .withVertexShader(pipeline.getVertexShader())
                     .withFragmentShader(pipeline.getFragmentShader())
-                    .withVertexFormat(pipeline.getVertexFormat(), pipeline.getVertexFormatMode())
+                    .withVertexBinding(0, pipeline.getVertexFormatBinding(0))
+                    .withPrimitiveTopology(pipeline.getPrimitiveTopology())
                     .withCull(pipeline.isCull())
                     .withPolygonMode(pipeline.getPolygonMode())
                     .withDepthStencilState(Optional.ofNullable(pipeline.getDepthStencilState()))
-                    .withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE));
-            for (String sampler : pipeline.getSamplers()) {
-                builder.withSampler(sampler);
-            }
-            for (RenderPipeline.UniformDescription uniform : pipeline.getUniforms()) {
-                if (uniform.textureFormat() == null) builder.withUniform(uniform.name(), uniform.type());
-                else builder.withUniform(uniform.name(), uniform.type(), uniform.textureFormat());
+                    .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE));
+            for (BindGroupLayout bindGroupLayout : pipeline.getBindGroupLayouts()) {
+                builder.withBindGroupLayout(bindGroupLayout);
             }
             for (String flag : pipeline.getShaderDefines().flags()) {
                 builder.withShaderDefine(flag);

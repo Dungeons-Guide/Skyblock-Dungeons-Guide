@@ -280,7 +280,7 @@ public class RenderUtils {
     }
 
     public static Vector3f getRenderPos(float x, float y, float z, float partialTicks) {
-        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
         return new Vector3f(
                 x - (float) camera.x,
                 y - (float) camera.y,

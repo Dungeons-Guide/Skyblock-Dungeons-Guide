@@ -53,6 +53,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.*;
 import net.minecraft.world.level.chunk.LevelChunk;
 
+import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Vector2d;
 import java.awt.*;
 import java.util.List;
@@ -95,7 +96,7 @@ public class DungeonRoom  {
     private WorldBackedCoordinateMap coordinateMap;
     private EditableChunkCache chunkCache;
 
-    public DungeonRoom(Set<Point> points, short shape, byte color, BlockPos min, BlockPos max, DungeonContext context, Set<Tuple<Vector2d, EDungeonDoorType>> doorsAndStates) {
+    public DungeonRoom(Set<Point> points, short shape, byte color, BlockPos min, BlockPos max, DungeonContext context, Set<Pair<Vector2d, EDungeonDoorType>> doorsAndStates) {
         this.unitPoints = points;
         this.color = color;
         this.context = context;
@@ -245,7 +246,7 @@ public class DungeonRoom  {
 
     private RoomProcessor roomProcessor;
 
-    private Set<Tuple<Vector2d, EDungeonDoorType>> doorsAndStates;
+    private Set<Pair<Vector2d, EDungeonDoorType>> doorsAndStates;
 
     private volatile boolean matched = false;
     private volatile boolean matching = false;
@@ -288,18 +289,18 @@ public class DungeonRoom  {
 
     private static final Set<Vector2d> directions = Sets.newHashSet(new Vector2d(0,16), new Vector2d(0, -16), new Vector2d(16, 0), new Vector2d(-16 , 0));
 
-    private void buildDoors(Set<Tuple<Vector2d, EDungeonDoorType>> doorsAndStates) {
+    private void buildDoors(Set<Pair<Vector2d, EDungeonDoorType>> doorsAndStates) {
         if (getDungeonRoomInfo().getMechanics().values().stream().noneMatch(a -> a instanceof DungeonRoomDoor2State.DungeonRoomDoor2Data)) {
-            Set<Tuple<BlockPos, EDungeonDoorType>> positions = new HashSet<>();
+            Set<Pair<BlockPos, EDungeonDoorType>> positions = new HashSet<>();
             BlockPos pos = context.getScaffoldParser().getDungeonMapLayout().roomPointToWorldPoint(minRoomPt).offset(16, 0, 16);
-            for (Tuple<Vector2d, EDungeonDoorType> doorsAndState : doorsAndStates) {
-                Vector2d vector2d = doorsAndState.getA();
+            for (Pair<Vector2d, EDungeonDoorType> doorsAndState : doorsAndStates) {
+                Vector2d vector2d = doorsAndState.getLeft();
                 BlockPos neu = BlockPos.containing(pos.getX() + vector2d.x * 32, pos.getY(), pos.getZ() + vector2d.y * 32);
-                positions.add(new Tuple<>(neu, doorsAndState.getB()));
+                positions.add(Pair.of(neu, doorsAndState.getRight()));
             }
 
-            for (Tuple<BlockPos, EDungeonDoorType> door : positions) {
-                doors.add(new DungeonDoor(context.getWorld(), door.getA(), door.getB()));
+            for (Pair<BlockPos, EDungeonDoorType> door : positions) {
+                doors.add(new DungeonDoor(context.getWorld(), door.getLeft(), door.getRight()));
             }
         }
     }

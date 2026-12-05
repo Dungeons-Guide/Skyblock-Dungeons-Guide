@@ -43,8 +43,8 @@ public class FeatureGoodParties extends SimpleFeature {
     @DGEventHandler
     public void onGuiPostRender(ScreenRenderEvent.Post rendered) {
         
-        if (!(Minecraft.getInstance().screen instanceof ContainerScreen)) return;
-        ContainerScreen chest = (ContainerScreen) Minecraft.getInstance().screen;
+        if (!(Minecraft.getInstance().gui.screen() instanceof ContainerScreen)) return;
+        ContainerScreen chest = (ContainerScreen) Minecraft.getInstance().gui.screen();
         ChestMenu cont = (ChestMenu) chest.getMenu();
         String name = chest.getTitle().getString();
         if (!"Party Finder".equals(name)) return;
@@ -52,7 +52,7 @@ public class FeatureGoodParties extends SimpleFeature {
 
         int i = 222;
         int j = i - 108;
-        int ySize = j + (((ChestMenu)(((ContainerScreen) Minecraft.getInstance().screen).getMenu())).getContainer().getContainerSize() / 9) * 18;
+        int ySize = j + (((ChestMenu)(((ContainerScreen) Minecraft.getInstance().gui.screen()).getMenu())).getContainer().getContainerSize() / 9) * 18;
         int left = (rendered.gui.width - 176) / 2;
         int top = (rendered.gui.height - ySize ) / 2;
         RenderingContext context = rendered.context;

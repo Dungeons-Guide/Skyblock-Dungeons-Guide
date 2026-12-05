@@ -20,7 +20,7 @@ package kr.syeyoung.dungeonsguide.mod.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.systems.RenderPassDescriptor;
 import kr.syeyoung.dungeonsguide.mod.render.gui.StencilImage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,11 +28,12 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(targets = "com.mojang.blaze3d.opengl.GlCommandEncoder")
 public class GlCommandEncoderMixin {
     @ModifyExpressionValue(
-            method = "createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/OptionalInt;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/blaze3d/systems/RenderPassBackend;",
-            at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/opengl/GlTextureView;getFbo(Lcom/mojang/blaze3d/opengl/DirectStateAccess;Lcom/mojang/blaze3d/textures/GpuTexture;)I")
+            method = "createRenderPass(Lcom/mojang/blaze3d/systems/RenderPassDescriptor;)Lcom/mojang/blaze3d/systems/RenderPassBackend;",
+            at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/opengl/FrameBufferCache;getFbo(Lcom/mojang/blaze3d/opengl/DirectStateAccess;Ljava/util/List;Lcom/mojang/blaze3d/opengl/FrameBufferAttachment;)I")
     )
-    private int dungeonsguide$useStencilFramebuffer(int fbo, @Local(argsOnly = true, ordinal = 0) GpuTextureView colorTexture) {
-        int dgFbo = StencilImage.getFboFor(colorTexture);
+    private int dungeonsguide$useStencilFramebuffer(int fbo, @Local(argsOnly = true) RenderPassDescriptor descriptor) {
+        if (descriptor.colorAttachments().isEmpty() || descriptor.colorAttachments().get(0) == null) return fbo;
+        int dgFbo = StencilImage.getFboFor(descriptor.colorAttachments().get(0).textureView());
         return dgFbo == -1 ? fbo : dgFbo;
     }
 }

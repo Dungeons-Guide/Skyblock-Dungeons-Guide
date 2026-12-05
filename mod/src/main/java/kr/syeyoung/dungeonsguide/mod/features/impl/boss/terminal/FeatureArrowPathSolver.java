@@ -127,7 +127,7 @@ public class FeatureArrowPathSolver extends SimpleFeature {
             if (frame.getItem().is(Items.ARROW)) {
                 mapping[y][x] = frame.getRotation()+1;
                 bfsAble[y][x] = 9999;
-            } else if (frame.getItem().is(Items.LIME_WOOL)) {
+            } else if (frame.getItem().is(Items.WOOL.lime())) {
                 mapping[y][x] = 10; // starting
                 bfsAble[y][x] = 99999;
             } else {

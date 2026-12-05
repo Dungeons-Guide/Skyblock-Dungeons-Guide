@@ -120,7 +120,7 @@ public class FeatureViewPlayerStatsOnJoin extends SimpleFeature {
 
     @DGEventHandler(triggerOutOfSkyblock = true)
     public void onComponentHover(ComponentHoverEvent event) {
-        if (!(mc.screen instanceof ChatScreen)) {
+        if (!(mc.gui.screen() instanceof ChatScreen)) {
             return;
         }
 

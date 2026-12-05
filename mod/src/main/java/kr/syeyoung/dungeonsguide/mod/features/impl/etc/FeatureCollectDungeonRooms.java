@@ -115,7 +115,7 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         public void onApprove() {
             FeatureCollectDungeonRooms.this.<Boolean>getParameter("prompted").setValue(true);
             FeatureCollectDungeonRooms.this.setEnabled(true);
-            Minecraft.getInstance().setScreen(null);
+            Minecraft.getInstance().gui.setScreen(null);
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         }
 
@@ -123,7 +123,7 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         public void onDeny() {
             FeatureCollectDungeonRooms.this.<Boolean>getParameter("prompted").setValue(true);
             FeatureCollectDungeonRooms.this.setEnabled(false);
-            Minecraft.getInstance().setScreen(null);
+            Minecraft.getInstance().gui.setScreen(null);
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         }
     }
@@ -441,23 +441,23 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
     public void onBlockUpdate(BlockUpdateEvent.Pre blockUpdateEvent) {
         DungeonContext dungeonContext = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
         if (dungeonContext == null|| dungeonContext.getScaffoldParser() == null) return;
-        Map<DungeonRoom, List<Tuple<BlockPos, BlockState>>> updatePerRoom = blockUpdateEvent.getUpdatedBlocks().stream()
+        Map<DungeonRoom, List<Pair<BlockPos, BlockState>>> updatePerRoom = blockUpdateEvent.getUpdatedBlocks().stream()
                 .filter(a -> {
-                    Point roompt = dungeonContext.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(a.getA());
+                    Point roompt = dungeonContext.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(a.getLeft());
                     return dungeonContext.getScaffoldParser().getRoomMap().get(roompt) != null;
                 })
                 .collect(Collectors.groupingBy(a -> {
-                            Point roompt = dungeonContext.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(a.getA());
+                            Point roompt = dungeonContext.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(a.getLeft());
                             return dungeonContext.getScaffoldParser().getRoomMap().get(roompt);
                         }));
 
-        for (Map.Entry<DungeonRoom, List<Tuple<BlockPos, BlockState>>> dungeonRoomListEntry : updatePerRoom.entrySet()) {
+        for (Map.Entry<DungeonRoom, List<Pair<BlockPos, BlockState>>> dungeonRoomListEntry : updatePerRoom.entrySet()) {
             if (dungeonRoomListEntry.getKey() == null) {
                 System.out.println("WTF!!!");
             }
             RoomInfo roomInfo = roomInfoMap.get(dungeonRoomListEntry.getKey());
             if (roomInfo  == null) continue;
-            roomInfo.blockUpdates.add(new RoomInfo.BlockUpdate(dungeonRoomListEntry.getValue().stream().map(it -> new RoomInfo.BlockUpdate.BlockUpdateData(it.getA(), it.getB())).collect(Collectors.toList()), System.currentTimeMillis()));
+            roomInfo.blockUpdates.add(new RoomInfo.BlockUpdate(dungeonRoomListEntry.getValue().stream().map(it -> new RoomInfo.BlockUpdate.BlockUpdateData(it.getLeft(), it.getRight())).collect(Collectors.toList()), System.currentTimeMillis()));
             roomInfo.minX = dungeonRoomListEntry.getKey().getRoomBounds().getMin().getX();
             roomInfo.minZ = dungeonRoomListEntry.getKey().getRoomBounds().getMin().getZ();
 

@@ -143,7 +143,7 @@ public class FeatureEpicCountdown extends SimpleFeature {
         if (actualSecondsLeft <= 0) {
             if(!Objects.equals(lastSec, GO_TEXT)){
                 lastSec = GO_TEXT;
-                Minecraft.getInstance().gui.setTitle(Component.literal(lastSec));
+                Minecraft.getInstance().gui.hud.setTitle(Component.literal(lastSec));
             }
             return;
         }
@@ -155,9 +155,9 @@ public class FeatureEpicCountdown extends SimpleFeature {
                 Minecraft.getInstance().player.playSound(READY_SET_GO, 1F, 1F);
             }
             if(actualSecondsLeft > 5){
-                Minecraft.getInstance().gui.setTitle(Component.literal(string));
+                Minecraft.getInstance().gui.hud.setTitle(Component.literal(string));
             }else{
-                Minecraft.getInstance().gui.setTitle(Component.literal(string));
+                Minecraft.getInstance().gui.hud.setTitle(Component.literal(string));
             }
             lastSec = string;
         }

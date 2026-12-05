@@ -76,11 +76,11 @@ public class FeatureChangeAllToSameColorSolver extends SimpleFeature {
     public void onTick(DGTickEvent tickEvent) {
         if (!isEnabled()) return;
         if (!isCorrectGui) return;
-        if (!(Minecraft.getInstance().screen instanceof ContainerScreen)) {
+        if (!(Minecraft.getInstance().gui.screen() instanceof ContainerScreen)) {
             isCorrectGui = false;
             return;
         }
-        ChestMenu cc = (ChestMenu) ((ContainerScreen) Minecraft.getInstance().screen).getMenu();
+        ChestMenu cc = (ChestMenu) ((ContainerScreen) Minecraft.getInstance().gui.screen()).getMenu();
         int[] currSlot = new int[9];
         for (int y = 0; y < 3; y++) {
             for (int x = 0; x < 3; x++) {
@@ -88,15 +88,15 @@ public class FeatureChangeAllToSameColorSolver extends SimpleFeature {
                 if (toChk.hasItem() && !toChk.getItem().isEmpty()) {
                     ItemStack pane = toChk.getItem();
                     int idx = y * 3 + x;
-                    if (pane.is(Items.RED_STAINED_GLASS_PANE)) {
+                    if (pane.is(Items.STAINED_GLASS_PANE.red())) {
                         currSlot[idx] = 0;
-                    } else if (pane.is(Items.ORANGE_STAINED_GLASS_PANE)) {
+                    } else if (pane.is(Items.STAINED_GLASS_PANE.orange())) {
                         currSlot[idx] = 1;
-                    } else if (pane.is(Items.YELLOW_STAINED_GLASS_PANE)) {
+                    } else if (pane.is(Items.STAINED_GLASS_PANE.yellow())) {
                         currSlot[idx] = 2;
-                    } else if (pane.is(Items.GREEN_STAINED_GLASS_PANE)) {
+                    } else if (pane.is(Items.STAINED_GLASS_PANE.green())) {
                         currSlot[idx] = 3;
-                    } else if (pane.is(Items.BLUE_STAINED_GLASS_PANE)) {
+                    } else if (pane.is(Items.STAINED_GLASS_PANE.blue())) {
                         currSlot[idx] = 4;
                     }
                 }
@@ -145,7 +145,7 @@ public class FeatureChangeAllToSameColorSolver extends SimpleFeature {
     @DGEventHandler
     public void onGuiPostRender(ScreenRenderEvent.Post rendered) {
         if (!isCorrectGui) return;
-        if (!(Minecraft.getInstance().screen instanceof ContainerScreen)) {
+        if (!(Minecraft.getInstance().gui.screen() instanceof ContainerScreen)) {
             isCorrectGui = false;
             return;
         }
@@ -153,7 +153,7 @@ public class FeatureChangeAllToSameColorSolver extends SimpleFeature {
         if (solution != null) {
             int i = 222;
             int j = i - 108;
-            ChestMenu container = (ChestMenu) (((ContainerScreen) Minecraft.getInstance().screen).getMenu());
+            ChestMenu container = (ChestMenu) (((ContainerScreen) Minecraft.getInstance().gui.screen()).getMenu());
             Container inventory  = container.getContainer();
             int ySize = j + (inventory.getContainerSize() / 9) * 18;
             int left = (rendered.gui.width - 176) / 2;
@@ -196,7 +196,7 @@ public class FeatureChangeAllToSameColorSolver extends SimpleFeature {
         if (!isEnabled()) return;
         if (!isCorrectGui) return;
 
-        ContainerScreen chest = (ContainerScreen) Minecraft.getInstance().screen;
+        ContainerScreen chest = (ContainerScreen) Minecraft.getInstance().gui.screen();
 
 //        if ((mouseInputEvent.buttonEvent == null ? -1 : mouseInputEvent.buttonEvent.button()))
 

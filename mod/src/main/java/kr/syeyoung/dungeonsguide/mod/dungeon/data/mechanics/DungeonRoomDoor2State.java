@@ -34,7 +34,7 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import lombok.Data;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Tuple;
+import org.apache.commons.lang3.tuple.Pair;
 
 import org.joml.Vector2d;
 import java.awt.*;
@@ -77,9 +77,9 @@ public class DungeonRoomDoor2State implements DungeonMechanicState {
     public String getCurrentState() {
 //        return doorfinder.getType().isKeyRequired() ? "key" : "normal";
         Vector2d id = getIdentifier(room);
-        for (Tuple<Vector2d, EDungeonDoorType> doorsAndState : room.getDoorsAndStates()) {
-            if (doorsAndState.getA().equals(id) && doorsAndState.getB() != EDungeonDoorType.NONE) {
-                return doorsAndState.getB().isKeyRequired() ? "key" : "normal";
+        for (Pair<Vector2d, EDungeonDoorType> doorsAndState : room.getDoorsAndStates()) {
+            if (doorsAndState.getLeft().equals(id) && doorsAndState.getRight() != EDungeonDoorType.NONE) {
+                return doorsAndState.getRight().isKeyRequired() ? "key" : "normal";
             }
         }
         return "no-spawn";
@@ -87,9 +87,9 @@ public class DungeonRoomDoor2State implements DungeonMechanicState {
 
     public boolean isHeadtoBlood(DungeonRoom dungeonRoom) {
         Vector2d id = getIdentifier(dungeonRoom);
-        for (Tuple<Vector2d, EDungeonDoorType> doorsAndState : dungeonRoom.getDoorsAndStates()) {
-            if (doorsAndState.getA().equals(id)) {
-                return doorsAndState.getB().isHeadToBlood();
+        for (Pair<Vector2d, EDungeonDoorType> doorsAndState : dungeonRoom.getDoorsAndStates()) {
+            if (doorsAndState.getLeft().equals(id)) {
+                return doorsAndState.getRight().isHeadToBlood();
             }
         }
         return false;

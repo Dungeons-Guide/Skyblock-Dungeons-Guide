@@ -423,7 +423,7 @@ public class FeatureRoomEdit  extends SimpleFeature {
     @DGEventHandler
     public void onKey(KeyBindPressedEvent event) {
         if (event.getKey().getValue() == GLFW.GLFW_KEY_F10) {
-            Minecraft.getInstance().setScreen(new GuiScreenAdapter(new RoomConfiguration()));
+            Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(new RoomConfiguration()));
         }
     }
 //    @DGEventHandler()

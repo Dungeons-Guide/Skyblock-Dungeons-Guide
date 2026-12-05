@@ -41,7 +41,7 @@ public class EditingContext {
 
     public static void endEditingSession() {
         editingContext = null;
-        Minecraft.getInstance().setScreen(null);
+        Minecraft.getInstance().gui.setScreen(null);
     }
 
     private EditingContext(DungeonRoom dungeonRoom) {
@@ -67,6 +67,6 @@ public class EditingContext {
     }
 
     public void open() {
-        Minecraft.getInstance().setScreen(new GuiScreenAdapter(new GlobalHUDScale(guiDungeonRoomEdit)));
+        Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(new GlobalHUDScale(guiDungeonRoomEdit)));
     }
 }

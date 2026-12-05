@@ -127,8 +127,8 @@ public class FeatureCustomPartyFinder extends SimpleFeature {
             widgetPartyFinder.onChestUpdate(windowUpdateEvent);
         }
 
-        if (Minecraft.getInstance().screen instanceof ContainerScreen) {
-            ContainerScreen chest = (ContainerScreen) Minecraft.getInstance().screen;
+        if (Minecraft.getInstance().gui.screen() instanceof ContainerScreen) {
+            ContainerScreen chest = (ContainerScreen) Minecraft.getInstance().gui.screen();
 
             if (!(chest.getMenu() instanceof ChestMenu)) return;
             ChestMenu containerChest = (ChestMenu) chest.getMenu();

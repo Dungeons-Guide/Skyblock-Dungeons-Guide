@@ -22,6 +22,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -324,7 +325,7 @@ public class SegmentComponentMatcher implements ComponentMatcher, ComponentMatch
             ChatFormatting formatting = ChatFormatting.getByCode(code);
             if (formatting == null) throw new IllegalArgumentException("Unknown style code " + code + " in " + pattern);
             if (formatting == ChatFormatting.RESET) continue;
-            if (formatting.isColor()) rgb = formatting.getColor();
+            if (TextColor.fromLegacyFormat(formatting) != null) rgb = TextColor.fromLegacyFormat(formatting).getValue();
             else flags |= flag(formatting);
         }
         for (int i = properties; i < parts.length; i++) {
@@ -400,8 +401,8 @@ public class SegmentComponentMatcher implements ComponentMatcher, ComponentMatch
                     if (formatting == ChatFormatting.RESET) {
                         currentRgb = baseRgb;
                         currentFlags = baseFlags;
-                    } else if (formatting != null && formatting.isColor()) {
-                        currentRgb = formatting.getColor();
+                    } else if (formatting != null && TextColor.fromLegacyFormat(formatting) != null) {
+                        currentRgb = TextColor.fromLegacyFormat(formatting).getValue();
                         currentFlags = 0;
                     } else if (formatting == ChatFormatting.OBFUSCATED) currentFlags |= 1;
                     else if (formatting == ChatFormatting.BOLD) currentFlags |= 2;

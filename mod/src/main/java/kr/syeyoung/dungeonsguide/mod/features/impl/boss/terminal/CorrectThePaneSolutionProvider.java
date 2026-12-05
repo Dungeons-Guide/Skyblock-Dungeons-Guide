@@ -38,7 +38,7 @@ public class CorrectThePaneSolutionProvider implements TerminalSolutionProvider 
         for (Slot inventorySlot : chest.slots) {
             if (inventorySlot.container != chest.getContainer()) continue;
             if (inventorySlot.hasItem() && !inventorySlot.getItem().isEmpty()) {
-                if (inventorySlot.getItem().is(Items.RED_STAINED_GLASS_PANE)) {
+                if (inventorySlot.getItem().is(Items.STAINED_GLASS_PANE.red())) {
                     ts.getCurrSlots().add(inventorySlot);
                 }
             }

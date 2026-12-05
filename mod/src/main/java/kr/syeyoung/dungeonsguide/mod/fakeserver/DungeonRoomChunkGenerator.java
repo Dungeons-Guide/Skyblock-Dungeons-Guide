@@ -25,7 +25,9 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.data.SpongeSchematic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.WorldGenRegion;
@@ -141,7 +143,7 @@ public class DungeonRoomChunkGenerator extends ChunkGenerator {
             double x = at.getDoubleOr(0, 0), y = at.getDoubleOr(1, 0), z = at.getDoubleOr(2, 0);
             if (x < 1 || z < 1) continue;
             if (Mth.floor(x) >> 4 != center.x() || Mth.floor(z) >> 4 != center.z()) continue;
-            Optional<EntityType<?>> type = EntityType.byString(wrapper.getStringOr("Id", ""));
+            Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(wrapper.getStringOr("Id", "")));
             if (type.isEmpty()) continue;
             EntityType.create(type.get(), TagValueInput.create(ProblemReporter.DISCARDING, worldGenRegion.registryAccess(), wrapper.getCompoundOrEmpty("Data")), worldGenRegion.getLevel(), EntitySpawnReason.CHUNK_GENERATION)
                     .ifPresent(entity -> {

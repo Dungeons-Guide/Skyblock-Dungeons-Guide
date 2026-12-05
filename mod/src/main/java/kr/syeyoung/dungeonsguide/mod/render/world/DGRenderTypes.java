@@ -17,6 +17,8 @@
  */
 package kr.syeyoung.dungeonsguide.mod.render.world;
 
+import com.mojang.blaze3d.GpuFormat;
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
@@ -24,7 +26,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormatElement;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -47,7 +49,7 @@ public class DGRenderTypes {
     private static final RenderPipeline FILLED_DEPTH_TESTED_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/filled_depth_tested"))
             .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false, -1.0F, -1.0F))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false, 1.0F, 1.0F))
             .build();
     private static final RenderPipeline LINES_SEE_THROUGH_PIPELINE = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/lines_see_through"))
@@ -72,7 +74,7 @@ public class DGRenderTypes {
             .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/image"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
             .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .build();
     private static final RenderPipeline IMAGE_SEE_THROUGH_PIPELINE = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/image_see_through"))
@@ -84,7 +86,7 @@ public class DGRenderTypes {
             .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/textured_quad"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .build();
     private static final RenderPipeline TEXTURED_QUAD_SEE_THROUGH_PIPELINE = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/textured_quad_see_through"))
@@ -92,46 +94,49 @@ public class DGRenderTypes {
             .withCull(false)
             .withDepthStencilState(NO_DEPTH)
             .build();
-    private static final VertexFormat REPEAT_FORMAT = VertexFormat.builder()
-            .add("Position", VertexFormatElement.POSITION)
-            .add("UV0", VertexFormatElement.UV0)
-            .add("Color", VertexFormatElement.COLOR)
-            .add("UV1", VertexFormatElement.UV1)
-            .add("UV2", VertexFormatElement.UV2)
+    private static final VertexFormat REPEAT_FORMAT = VertexFormat.builder(0)
+            .addAttribute("Position", GpuFormat.RGB32_FLOAT)
+            .addAttribute("UV0", GpuFormat.RG32_FLOAT)
+            .addAttribute("Color", GpuFormat.RGBA8_UNORM)
+            .addAttribute("UV1", GpuFormat.RG16_SINT)
+            .addAttribute("UV2", GpuFormat.RG16_SINT)
             .build();
-    private static final RenderPipeline REPEAT_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+    private static final RenderPipeline REPEAT_PIPELINE = RenderPipeline.builder().withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/repeat"))
             .withVertexShader(Identifier.fromNamespaceAndPath("dungeonsguide", "repeat"))
             .withFragmentShader(Identifier.fromNamespaceAndPath("dungeonsguide", "repeat"))
-            .withSampler("Sampler0")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
-            .withVertexFormat(REPEAT_FORMAT, VertexFormat.Mode.QUADS)
+            .withVertexBinding(0, REPEAT_FORMAT)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
             .withDepthStencilState(DepthStencilState.DEFAULT)
             .build();
-    private static final RenderPipeline REPEAT_SEE_THROUGH_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+    private static final RenderPipeline REPEAT_SEE_THROUGH_PIPELINE = RenderPipeline.builder().withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/repeat_see_through"))
             .withVertexShader(Identifier.fromNamespaceAndPath("dungeonsguide", "repeat"))
             .withFragmentShader(Identifier.fromNamespaceAndPath("dungeonsguide", "repeat"))
-            .withSampler("Sampler0")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
-            .withVertexFormat(REPEAT_FORMAT, VertexFormat.Mode.QUADS)
+            .withVertexBinding(0, REPEAT_FORMAT)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
             .withDepthStencilState(NO_DEPTH)
             .build();
-    private static final DepthStencilState HIGHLIGHT_DEPTH_TESTED = new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false, -1.0F, -10.0F);
-    private static final DepthStencilState HIGHLIGHT_DEPTH_WRITE = new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true);
+    private static final DepthStencilState HIGHLIGHT_DEPTH_TESTED = new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false, 1.0F, 10.0F);
+    private static final DepthStencilState HIGHLIGHT_DEPTH_WRITE = new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true);
     private static final DepthStencilState HIGHLIGHT_DEPTH_EQUAL = new DepthStencilState(CompareOp.EQUAL, false);
-    private static final ColorTargetState NO_COLOR = new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE);
+    private static final ColorTargetState NO_COLOR = new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE);
 
     private static RenderPipeline blockHighlightPipeline(String name, ColorTargetState color, DepthStencilState depth) {
-        return RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+        return RenderPipeline.builder().withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
                 .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/" + name))
                 .withVertexShader(Identifier.fromNamespaceAndPath("dungeonsguide", "highlight"))
                 .withFragmentShader(Identifier.fromNamespaceAndPath("dungeonsguide", "highlight"))
-                .withSampler("Sampler0")
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
                 .withColorTargetState(color)
-                .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
+                .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
                 .withDepthStencilState(depth)
                 .build();
     }
@@ -166,7 +171,7 @@ public class DGRenderTypes {
             .withShaderDefine("NO_CARDINAL_LIGHTING")
             .withShaderDefine("NO_OVERLAY")
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .build();
 
     private static final Map<Identifier, RenderType> IMAGE = new HashMap<>();

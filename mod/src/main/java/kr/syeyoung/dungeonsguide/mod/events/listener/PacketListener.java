@@ -34,7 +34,7 @@ import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.*;
-import net.minecraft.util.Tuple;
+import org.apache.commons.lang3.tuple.Pair;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
@@ -52,12 +52,12 @@ public class PacketListener {
             DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new WindowUpdateEvent( null, (ClientboundContainerSetSlotPacket) packet));
         } else if (packet instanceof ClientboundBlockUpdatePacket) {
             BlockUpdateEvent blockUpdateEvent = new BlockUpdateEvent.Post();
-            blockUpdateEvent.getUpdatedBlocks().add(new Tuple<>(
+            blockUpdateEvent.getUpdatedBlocks().add(Pair.of(
                     ((ClientboundBlockUpdatePacket) packet).getPos(), ((ClientboundBlockUpdatePacket) packet).getBlockState()));
             DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(blockUpdateEvent);
         } else if (packet instanceof ClientboundSectionBlocksUpdatePacket) {
             BlockUpdateEvent blockUpdateEvent = new BlockUpdateEvent.Post();
-            ((ClientboundSectionBlocksUpdatePacket) packet).runUpdates((pos, state) -> blockUpdateEvent.getUpdatedBlocks().add(new Tuple<>(pos.immutable(), state)));
+            ((ClientboundSectionBlocksUpdatePacket) packet).runUpdates((pos, state) -> blockUpdateEvent.getUpdatedBlocks().add(Pair.of(pos.immutable(), state)));
             DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(blockUpdateEvent);
         } else if (packet instanceof ClientboundSetTitleTextPacket || packet instanceof ClientboundSetSubtitleTextPacket
                 || packet instanceof ClientboundSetTitlesAnimationPacket || packet instanceof ClientboundClearTitlesPacket) {
@@ -83,13 +83,13 @@ public class PacketListener {
         Packet<?> packet = event.packet;
         if (packet instanceof ClientboundBlockUpdatePacket) {
             BlockUpdateEvent blockUpdateEvent = new BlockUpdateEvent.Pre();
-            blockUpdateEvent.getUpdatedBlocks().add(new Tuple<>(
+            blockUpdateEvent.getUpdatedBlocks().add(Pair.of(
                     ((ClientboundBlockUpdatePacket) packet).getPos(),
                     ((ClientboundBlockUpdatePacket) packet).getBlockState()));
             DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(blockUpdateEvent);
         } else if (packet instanceof ClientboundSectionBlocksUpdatePacket) {
             BlockUpdateEvent blockUpdateEvent = new BlockUpdateEvent.Pre();
-            ((ClientboundSectionBlocksUpdatePacket) packet).runUpdates((pos, state) -> blockUpdateEvent.getUpdatedBlocks().add(new Tuple<>(pos.immutable(), state)));
+            ((ClientboundSectionBlocksUpdatePacket) packet).runUpdates((pos, state) -> blockUpdateEvent.getUpdatedBlocks().add(Pair.of(pos.immutable(), state)));
             DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(blockUpdateEvent);
         } else if (packet instanceof ClientboundSetObjectivePacket) {
             ClientboundSetObjectivePacket objectivePkt = (ClientboundSetObjectivePacket) packet;
@@ -133,11 +133,11 @@ public class PacketListener {
                 Team team = new Team(pkt.getName());
                 if (pkt.getParameters().isPresent()) {
                     ClientboundSetPlayerTeamPacket.Parameters parameters = pkt.getParameters().get();
-                    team.setDisplayName(copy(parameters.getDisplayName()));
-                    team.setPrefix(copy(parameters.getPlayerPrefix()));
-                    team.setSuffix(copy(parameters.getPlayerSuffix()));
-                    team.setNameTagVisibility(NameTagVisibility.of(parameters.getNametagVisibility().getSerializedName()));
-                    team.setColor(parameters.getColor());
+                    team.setDisplayName(copy(parameters.displayName()));
+                    team.setPrefix(copy(parameters.playerPrefix()));
+                    team.setSuffix(copy(parameters.playerSuffix()));
+                    team.setNameTagVisibility(NameTagVisibility.of(parameters.nameTagVisibility().getSerializedName()));
+                    team.setColor(parameters.color());
                 }
 
                 for (String player : pkt.getPlayers()) {
@@ -153,11 +153,11 @@ public class PacketListener {
                 Team team = TeamManager.INSTANCE.getTeamByName(pkt.getName());
                 if (team != null) {
                     ClientboundSetPlayerTeamPacket.Parameters parameters = pkt.getParameters().get();
-                    team.setDisplayName(copy(parameters.getDisplayName()));
-                    team.setPrefix(copy(parameters.getPlayerPrefix()));
-                    team.setSuffix(copy(parameters.getPlayerSuffix()));
-                    team.setNameTagVisibility(NameTagVisibility.of(parameters.getNametagVisibility().getSerializedName()));
-                    team.setColor(parameters.getColor());
+                    team.setDisplayName(copy(parameters.displayName()));
+                    team.setPrefix(copy(parameters.playerPrefix()));
+                    team.setSuffix(copy(parameters.playerSuffix()));
+                    team.setNameTagVisibility(NameTagVisibility.of(parameters.nameTagVisibility().getSerializedName()));
+                    team.setColor(parameters.color());
                 }
             } else if (pkt.getPlayerAction() == ClientboundSetPlayerTeamPacket.Action.ADD) {
                 // PLAYER UPDATE

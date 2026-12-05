@@ -26,7 +26,7 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.ClientTickEvent;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.Tuple;
+import org.apache.commons.lang3.tuple.Pair;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 import kr.syeyoung.dungeonsguide.mod.events.ListenerPriority;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
@@ -88,7 +88,7 @@ public class ChatProcessor {
     }
 
     private Queue<ChatSubscriber> chatSubscriberQueue = new ConcurrentLinkedQueue<>();
-    private Queue<Tuple<String, Runnable>> chatQueue = new ConcurrentLinkedQueue<>();
+    private Queue<Pair<String, Runnable>> chatQueue = new ConcurrentLinkedQueue<>();
 
 
     public static void sendChatMessage(String message) {
@@ -102,8 +102,8 @@ public class ChatProcessor {
         chatSubscriberQueue.add(chatSubscribed);
     }
     public void addToChatQueue(String chat, Runnable onSend, boolean noDupe) {
-        if (noDupe && chatQueue.stream().anyMatch(a -> a.getA().trim().equalsIgnoreCase(chat.trim()))) return;
-        chatQueue.add(new Tuple<>(chat, onSend));
+        if (noDupe && chatQueue.stream().anyMatch(a -> a.getLeft().trim().equalsIgnoreCase(chat.trim()))) return;
+        chatQueue.add(Pair.of(chat, onSend));
     }
 
 
@@ -114,12 +114,12 @@ public class ChatProcessor {
         try {
             if (clientTickEvent.phase == ClientTickEvent.Phase.START && Minecraft.getInstance().player != null && minimumNext < System.currentTimeMillis()) {
                 if (!chatQueue.isEmpty()) {
-                    Tuple<String, Runnable> tuple = chatQueue.poll();
-                    sendChatMessage(tuple.getA());
-                    if (tuple.getB() != null)
-                        tuple.getB().run();
+                    Pair<String, Runnable> tuple = chatQueue.poll();
+                    sendChatMessage(tuple.getLeft());
+                    if (tuple.getRight() != null)
+                        tuple.getRight().run();
                     minimumNext = System.currentTimeMillis() + 700;
-                    ChatTransmitter.sendDebugChat(Component.literal("Sending " + tuple.getA() + " Secretly"));
+                    ChatTransmitter.sendDebugChat(Component.literal("Sending " + tuple.getLeft() + " Secretly"));
                 }
 
             }

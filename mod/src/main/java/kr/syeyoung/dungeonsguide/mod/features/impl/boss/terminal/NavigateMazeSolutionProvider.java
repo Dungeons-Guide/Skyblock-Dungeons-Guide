@@ -39,7 +39,7 @@ public class NavigateMazeSolutionProvider implements TerminalSolutionProvider {
         for (Slot inventorySlot : chest.slots) {
             if (inventorySlot.container != chest.getContainer()) continue;
             if (inventorySlot.hasItem() && !inventorySlot.getItem().isEmpty()) {
-                if (inventorySlot.getItem().is(Items.WHITE_STAINED_GLASS_PANE)) {
+                if (inventorySlot.getItem().is(Items.STAINED_GLASS_PANE.white())) {
                     int x = inventorySlot.index % 9;
                     int y = inventorySlot.index / 9;
 
@@ -47,7 +47,7 @@ public class NavigateMazeSolutionProvider implements TerminalSolutionProvider {
                         Slot toChk =  chest.slots.get(y * 9 + x - 1);
 
                         if (toChk.hasItem() && !toChk.getItem().isEmpty() &&
-                                toChk.getItem().is(Items.LIME_STAINED_GLASS_PANE)) {
+                                toChk.getItem().is(Items.STAINED_GLASS_PANE.lime())) {
                             solution = inventorySlot;
                             break;
                         }
@@ -56,7 +56,7 @@ public class NavigateMazeSolutionProvider implements TerminalSolutionProvider {
                         Slot toChk =  chest.slots.get(y * 9 + x + 1);
 
                         if (toChk.hasItem() && !toChk.getItem().isEmpty() &&
-                                toChk.getItem().is(Items.LIME_STAINED_GLASS_PANE)) {
+                                toChk.getItem().is(Items.STAINED_GLASS_PANE.lime())) {
                             solution = inventorySlot;
                             break;
                         }
@@ -65,7 +65,7 @@ public class NavigateMazeSolutionProvider implements TerminalSolutionProvider {
                         Slot toChk =  chest.slots.get((y-1) * 9 + x);
 
                         if (toChk.hasItem() && !toChk.getItem().isEmpty() &&
-                                toChk.getItem().is(Items.LIME_STAINED_GLASS_PANE)) {
+                                toChk.getItem().is(Items.STAINED_GLASS_PANE.lime())) {
                             solution = inventorySlot;
                             break;
                         }
@@ -74,7 +74,7 @@ public class NavigateMazeSolutionProvider implements TerminalSolutionProvider {
                         Slot toChk =  chest.slots.get((y+1) * 9 + x);
 
                         if (toChk.hasItem() && !toChk.getItem().isEmpty() &&
-                                toChk.getItem().is(Items.LIME_STAINED_GLASS_PANE)) {
+                                toChk.getItem().is(Items.STAINED_GLASS_PANE.lime())) {
                             solution = inventorySlot;
                             break;
                         }
@@ -94,7 +94,7 @@ public class NavigateMazeSolutionProvider implements TerminalSolutionProvider {
                 Slot toChk =  chest.slots.get(y * 9 + x - 1);
 
                 if (toChk.hasItem() && !toChk.getItem().isEmpty() &&
-                        toChk.getItem().is(Items.WHITE_STAINED_GLASS_PANE)) {
+                        toChk.getItem().is(Items.STAINED_GLASS_PANE.white())) {
                     ts.getNextSlots().add(toChk);
                     return ts;
                 }
@@ -103,7 +103,7 @@ public class NavigateMazeSolutionProvider implements TerminalSolutionProvider {
                 Slot toChk =  chest.slots.get(y * 9 + x + 1);
 
                 if (toChk.hasItem() && !toChk.getItem().isEmpty() &&
-                        toChk.getItem().is(Items.WHITE_STAINED_GLASS_PANE)) {
+                        toChk.getItem().is(Items.STAINED_GLASS_PANE.white())) {
                     ts.getNextSlots().add(toChk);
                     return ts;
                 }
@@ -112,7 +112,7 @@ public class NavigateMazeSolutionProvider implements TerminalSolutionProvider {
                 Slot toChk =  chest.slots.get((y-1) * 9 + x);
 
                 if (toChk.hasItem() && !toChk.getItem().isEmpty() &&
-                        toChk.getItem().is(Items.WHITE_STAINED_GLASS_PANE)) {
+                        toChk.getItem().is(Items.STAINED_GLASS_PANE.white())) {
                     ts.getNextSlots().add(toChk);
                     return ts;
                 }
@@ -121,7 +121,7 @@ public class NavigateMazeSolutionProvider implements TerminalSolutionProvider {
                 Slot toChk =  chest.slots.get((y+1) * 9 + x);
 
                 if (toChk.hasItem() && !toChk.getItem().isEmpty() &&
-                        toChk.getItem().is(Items.WHITE_STAINED_GLASS_PANE)) {
+                        toChk.getItem().is(Items.STAINED_GLASS_PANE.white())) {
                     ts.getNextSlots().add(toChk);
                     return ts;
                 }

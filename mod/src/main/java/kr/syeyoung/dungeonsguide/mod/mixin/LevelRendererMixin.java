@@ -19,6 +19,7 @@ package kr.syeyoung.dungeonsguide.mod.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.framegraph.FramePass;
@@ -35,13 +36,14 @@ import kr.syeyoung.dungeonsguide.mod.render.world.state.WorldImageRenderState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
-import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -56,8 +58,10 @@ public class LevelRendererMixin {
 
     @Unique
     private final List<ResourceHandle<StencilImage>> dungeonsguide$worldImages = new ArrayList<>();
+    @Unique
+    private final SubmitNodeStorage dungeonsguide$lateSubmitNodeStorage = new SubmitNodeStorage();
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;addMainPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/renderer/culling/Frustum;Lorg/joml/Matrix4fc;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;ZLnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/client/DeltaTracker;Lnet/minecraft/util/profiling/ProfilerFiller;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;)V"))
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;addMainPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/util/profiling/ProfilerFiller;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;)V"))
     private void dungeonsguide$addWorldImagePasses(CallbackInfo ci, @Local FrameGraphBuilder frame) {
         dungeonsguide$worldImages.clear();
         DGRenderStateContainer container = levelRenderState.getData(DGRenderStateContainer.KEY);
@@ -81,7 +85,7 @@ public class LevelRendererMixin {
         return pass;
     }
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;addLateDebugPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Matrix4fc;)V"))
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;addAlwaysOnTopPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V"))
     private void dungeonsguide$addLatePass(CallbackInfo ci, @Local FrameGraphBuilder frame) {
         DGRenderStateContainer container = levelRenderState.getData(DGRenderStateContainer.KEY);
         if (container == null) return;
@@ -94,14 +98,13 @@ public class LevelRendererMixin {
         FramePass pass = frame.addPass("dungeonsguide_late");
         targets.main = pass.readsAndWrites(targets.main);
         ResourceHandle<RenderTarget> main = targets.main;
-        RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
-        ResourceHandle<RenderTarget> depth = pass.createsInternal("dungeonsguide_late_depth", new RenderTargetDescriptor(mainTarget.width, mainTarget.height, true, 0));
+        RenderTarget mainTarget = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        ResourceHandle<RenderTarget> depth = pass.createsInternal("dungeonsguide_late_depth", new RenderTargetDescriptor(mainTarget.width, mainTarget.height, true, new Vector4f(0.0F), GpuFormat.RGBA8_UNORM));
         pass.executes(() -> {
             RenderSystem.outputColorTextureOverride = main.get().getColorTextureView();
             RenderSystem.outputDepthTextureOverride = depth.get().getDepthTextureView();
-            FeatureRenderDispatcher featureRenderDispatcher = Minecraft.getInstance().gameRenderer.getFeatureRenderDispatcher();
-            LatePhaseSubmitter.INSTANCE.submit(container, levelRenderState.cameraRenderState, new PoseStack(), featureRenderDispatcher.getSubmitNodeStorage());
-            featureRenderDispatcher.renderAllFeatures();
+            LatePhaseSubmitter.INSTANCE.submit(container, levelRenderState.cameraRenderState, new PoseStack(), dungeonsguide$lateSubmitNodeStorage);
+            Minecraft.getInstance().gameRenderer.featureRenderDispatcher().renderAllFeatures(dungeonsguide$lateSubmitNodeStorage);
             RenderSystem.outputColorTextureOverride = null;
             RenderSystem.outputDepthTextureOverride = null;
         });

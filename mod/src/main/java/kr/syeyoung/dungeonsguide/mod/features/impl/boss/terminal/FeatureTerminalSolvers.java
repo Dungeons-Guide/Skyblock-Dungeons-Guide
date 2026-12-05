@@ -80,13 +80,13 @@ public class FeatureTerminalSolvers extends SimpleFeature {
     public void onTick(DGTickEvent tickEvent) {
         if (!isEnabled()) return;
         if (solutionProvider == null) return;
-        if (!(Minecraft.getInstance().screen instanceof ContainerScreen)) {
+        if (!(Minecraft.getInstance().gui.screen() instanceof ContainerScreen)) {
             solution = null;
             solutionProvider = null;
             clicked.clear();
             return;
         }
-        ContainerScreen screen = (ContainerScreen) Minecraft.getInstance().screen;
+        ContainerScreen screen = (ContainerScreen) Minecraft.getInstance().gui.screen();
 
         solution = solutionProvider.provideSolution(screen, clicked);
     }
@@ -94,7 +94,7 @@ public class FeatureTerminalSolvers extends SimpleFeature {
     @DGEventHandler
     public void onGuiPostRender(ScreenRenderEvent.Post rendered) {
         if (solutionProvider == null) return;
-        if (!(Minecraft.getInstance().screen instanceof ContainerScreen)) {
+        if (!(Minecraft.getInstance().gui.screen() instanceof ContainerScreen)) {
             solution = null;
             solutionProvider = null;
             clicked.clear();
@@ -104,7 +104,7 @@ public class FeatureTerminalSolvers extends SimpleFeature {
         if (solution != null) {
             int i = 222;
             int j = i - 108;
-            int ySize = j + (((ChestMenu)(((ContainerScreen) Minecraft.getInstance().screen).getMenu())).getContainer().getContainerSize() / 9) * 18;
+            int ySize = j + (((ChestMenu)(((ContainerScreen) Minecraft.getInstance().gui.screen()).getMenu())).getContainer().getContainerSize() / 9) * 18;
             int left = (rendered.gui.width - 176) / 2;
             int top = (rendered.gui.height - ySize ) / 2;
             RenderingContext context = rendered.context;
@@ -150,7 +150,7 @@ public class FeatureTerminalSolvers extends SimpleFeature {
         if (solution.getCurrSlots() == null) {
             return;
         }
-        ContainerScreen chest = (ContainerScreen) Minecraft.getInstance().screen;
+        ContainerScreen chest = (ContainerScreen) Minecraft.getInstance().gui.screen();
 
         Slot s = chest.hoveredSlot;
         if (solution.getCurrSlots().contains(s)) {

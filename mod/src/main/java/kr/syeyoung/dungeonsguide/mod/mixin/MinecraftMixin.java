@@ -20,16 +20,12 @@ package kr.syeyoung.dungeonsguide.mod.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
-import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import kr.syeyoung.dungeonsguide.launcher.FabricEventBridge;
-import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenOpenEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.WorldUnloadEvent;
 import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonIntegratedServer;
 import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonRoomChunkGenerator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.server.Services;
 import net.minecraft.server.WorldStem;
@@ -47,16 +43,6 @@ import java.util.Optional;
 
 @Mixin(Minecraft.class)
 public class MinecraftMixin {
-    @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
-    private void dungeonsguide$onSetScreen(Screen _screen, CallbackInfo ci, @Local(argsOnly = true) LocalRef<Screen> screen) {
-        ScreenOpenEvent event = new ScreenOpenEvent(screen.get());
-        if (FabricEventBridge.fire(event)) {
-            ci.cancel();
-            return;
-        }
-        screen.set(event.gui);
-    }
-
     @Inject(method = "updateLevelInEngines(Lnet/minecraft/client/multiplayer/ClientLevel;Z)V", at = @At("HEAD"))
     private void dungeonsguide$onLevelChange(ClientLevel level, boolean stopSound, CallbackInfo ci) {
         ClientLevel previous = ((Minecraft) (Object) this).level;

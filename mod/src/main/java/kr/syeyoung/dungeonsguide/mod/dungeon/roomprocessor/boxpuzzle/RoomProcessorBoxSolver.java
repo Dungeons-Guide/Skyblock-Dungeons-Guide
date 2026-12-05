@@ -326,10 +326,10 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
         if (TextUtils.getVisibleText(chat).toLowerCase().contains("recalc")) {
             if (calcDone) {
                 calcReq = true;
-                Minecraft.getInstance().gui.getChat().addClientSystemMessage(Component.literal("§eDungeons Guide :::: Recalculating Route..."));
+                Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal("§eDungeons Guide :::: Recalculating Route..."));
             } else {
                 calcReq = true;
-                Minecraft.getInstance().gui.getChat().addClientSystemMessage(Component.literal("§eDungeons Guide :::: Currently Calculating Route..."));
+                Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal("§eDungeons Guide :::: Currently Calculating Route..."));
             }
         }
     }

@@ -27,9 +27,10 @@ import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
 import kr.syeyoung.dungeonsguide.mod.render.world.MainPhaseSubmitter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.fog.FogRenderer;
 
@@ -37,25 +38,24 @@ public class PreviewSceneRenderer extends PictureInPictureRenderer<PreviewSceneR
     private final Projection projection = new Projection();
     private final ProjectionMatrixBuffer projectionMatrixBuffer = new ProjectionMatrixBuffer("Dungeons Guide preview scene");
 
-    public PreviewSceneRenderer(MultiBufferSource.BufferSource bufferSource) {
-        super(bufferSource);
+    @Override
+    public void prepare(PreviewSceneRenderState state, GuiRenderState guiRenderState, FeatureRenderDispatcher featureRenderDispatcher, int guiScale) {
+        GpuBufferSlice previousFog = RenderSystem.getShaderFog();
+        RenderSystem.setShaderFog(Minecraft.getInstance().gameRenderer.fogRenderer.getBuffer(FogRenderer.FogMode.NONE));
+        super.prepare(state, guiRenderState, featureRenderDispatcher, guiScale);
+        if (previousFog != null) RenderSystem.setShaderFog(previousFog);
     }
 
     @Override
-    protected void renderToTexture(PreviewSceneRenderState state, PoseStack poseStack) {
+    protected void renderToTexture(PreviewSceneRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector) {
         projection.setupPerspective(0.05F, state.zFar(), state.fov(), state.x1() - state.x0(), state.y1() - state.y0());
         RenderSystem.setProjectionMatrix(projectionMatrixBuffer.getBuffer(projection), ProjectionType.PERSPECTIVE);
         poseStack.setIdentity();
         poseStack.mulPose(state.view());
 
-        GpuBufferSlice previousFog = RenderSystem.getShaderFog();
-        RenderSystem.setShaderFog(Minecraft.getInstance().gameRenderer.fogRenderer.getBuffer(FogRenderer.FogMode.NONE));
-        Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.LEVEL);
-        FeatureRenderDispatcher featureRenderDispatcher = Minecraft.getInstance().gameRenderer.getFeatureRenderDispatcher();
+        Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.LEVEL);
         MainPhaseSubmitter.INSTANCE.submit(state.levelState().getData(DGRenderStateContainer.KEY), state.levelState().cameraRenderState,
-                poseStack, featureRenderDispatcher.getSubmitNodeStorage());
-        featureRenderDispatcher.renderAllFeatures();
-        if (previousFog != null) RenderSystem.setShaderFog(previousFog);
+                poseStack, submitNodeCollector);
     }
 
     @Override

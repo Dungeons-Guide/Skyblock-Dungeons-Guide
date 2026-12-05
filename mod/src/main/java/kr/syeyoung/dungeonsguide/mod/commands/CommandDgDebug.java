@@ -340,7 +340,7 @@ public class CommandDgDebug {
 
     @DGCommand("dgdebug mockdungeonstart {time}")
     public void mockDungeonStartCommand(int time) {
-        if (!Minecraft.getInstance().isSingleplayer()) {
+        if (Minecraft.getInstance().getSingleplayerServer() == null || Minecraft.getInstance().getSingleplayerServer().isPublished()) {
             ChatTransmitter.addToQueue("This only works in singlepauer", false);
             return;
         }
@@ -383,7 +383,7 @@ public class CommandDgDebug {
         GuiScreenAdapter adapter = new GuiScreenAdapter(new GlobalHUDScale(new OnboardingPage("pages/front.gui")), null, false);
         new Thread(DungeonsGuide.THREAD_GROUP, () -> {
             Minecraft.getInstance().execute(() -> {
-                Minecraft.getInstance().setScreen(adapter);
+                Minecraft.getInstance().gui.setScreen(adapter);
             });
         }).start();
         String features = "advanced.coords,dungeon.map2,secret.actionview,bossfight.health,bossfight.spiritbear,bossfight.spiritbowdisplay,bossfight.terracota,bossfight.phasedisplay,party.list,party.readylist,secret.fairysoulwarn,dungen.watcherwarn,dungeon.lowhealthwarn,dungeon.stats.score,dungeon.stats.tombs,dungeon.stats.totaltombs,dungeon.stats.secretsroom,dungeon.stats.secrets,dungeon.stats.igtime,dungeon.stats.realtime,dungeon.stats.milestone,dungeon.stats.deaths,dungeon.roomname,etc.abilitycd2,qol.cooldown";
@@ -1480,7 +1480,7 @@ public class CommandDgDebug {
         GuiScreenAdapter adapter = new GuiScreenAdapter(new TestView());
         new Thread(DungeonsGuide.THREAD_GROUP, () -> {
             Minecraft.getInstance().execute(() -> {
-                Minecraft.getInstance().setScreen(adapter);
+                Minecraft.getInstance().gui.setScreen(adapter);
             });
         }).start();
     }
@@ -1546,7 +1546,7 @@ public class CommandDgDebug {
             capture.add("held", held.isEmpty() ? null : ItemStack.CODEC.encodeStart(ops, held).getOrThrow());
 
             AbstractContainerMenu menu = mc.player.containerMenu;
-            if (mc.screen != null) capture.addProperty("screen", mc.screen.getTitle().getString());
+            if (mc.gui.screen() != null) capture.addProperty("screen", mc.gui.screen().getTitle().getString());
             JsonArray slots = new JsonArray();
             for (Slot slot : menu.slots) {
                 if (!slot.hasItem()) continue;

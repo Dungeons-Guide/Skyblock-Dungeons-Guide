@@ -36,7 +36,9 @@ public class DGBlockModelRenderState implements RenderState, RenderStateSubmitte
     public Matrix4f transform;
 
     public DGBlockModelRenderState(BlockState blockState, Matrix4f transform) {
-        Minecraft.getInstance().blockModelResolver.update(renderState, blockState, DisplayRenderer.BLOCK_DISPLAY_CONTEXT);
+        renderState.clear();
+        Minecraft.getInstance().getModelManager().getBlockModelSet().get(blockState).update(renderState, blockState, DisplayRenderer.BLOCK_DISPLAY_CONTEXT, 42L);
+        renderState.blockLightCoords = blockState.emissiveRendering() ? LightCoordsUtil.FULL_BRIGHT : LightCoordsUtil.pack(blockState.getLightEmission(), 0);
         this.transform = transform;
     }
 

@@ -54,6 +54,7 @@ import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.Items;
 import net.minecraft.util.*;
+import org.apache.commons.lang3.tuple.Pair;
 import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
 
 import java.awt.*;
@@ -307,9 +308,9 @@ public class GeneralRoomProcessor implements RoomProcessor {
     public static final BlockState STONE = Blocks.POLISHED_GRANITE.defaultBlockState();
     @Override
     public void onBlockUpdate(BlockUpdateEvent blockUpdateEvent) {
-        for (Tuple<BlockPos, BlockState> updatedBlock : blockUpdateEvent.getUpdatedBlocks()) {
-            if (updatedBlock.getB().equals(STONE)) continue;
-            pathfinderWorld.resetBlock(updatedBlock.getA());
+        for (Pair<BlockPos, BlockState> updatedBlock : blockUpdateEvent.getUpdatedBlocks()) {
+            if (updatedBlock.getRight().equals(STONE)) continue;
+            pathfinderWorld.resetBlock(updatedBlock.getLeft());
         }
     }
 

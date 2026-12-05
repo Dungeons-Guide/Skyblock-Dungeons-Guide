@@ -82,7 +82,7 @@ public class DungeonServerLaunchUtils {
                 new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
         new WorldOpenFlows(minecraft, LevelStorageSource.createDefault(Main.getConfigDir().toPath())).createFreshLevel(
                 WORLD_ID, levelSettings, new WorldOptions(0, false, false),
-                registries -> WorldPresets.createFlatWorldDimensions(registries).replaceOverworldGenerator(registries,
+                registries -> registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions().replaceOverworldGenerator(registries,
                         new DungeonRoomChunkGenerator(new FixedBiomeSource(registries.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.THE_VOID)), schematicBytes)),
                 new TitleScreen());
     }

@@ -145,7 +145,7 @@ public class RoomProcessorRedRoom extends GeneralRoomProcessor {
                 }
             });
 
-            double angle = Math.toRadians(dir == Integer.MIN_VALUE ? -Minecraft.getInstance().gameRenderer.getMainCamera().yRot() : dir);
+            double angle = Math.toRadians(dir == Integer.MIN_VALUE ? -Minecraft.getInstance().gameRenderer.mainCamera().yRot() : dir);
             double textWidth = width / (double) WARNING_RESOLUTION, textHeight = height / (double) WARNING_RESOLUTION;
             Vec3[] corners = new Vec3[] {
                     warningCorner(angle, 0, 0),

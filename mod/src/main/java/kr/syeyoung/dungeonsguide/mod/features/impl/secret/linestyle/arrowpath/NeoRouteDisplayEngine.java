@@ -551,7 +551,7 @@ public class NeoRouteDisplayEngine implements IPathDisplayEngine<NeoRouteDisplay
 
     public static void drawIcon(int iconIdx, PathSegment segment, AColor colour, AColor texture, RenderWorldEvent event, double animate, boolean path) {
         float partialTicks = event.partialTicks;
-        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
 
         boolean flag = camera.position().distanceToSqr(segment.from.x, segment.from.y, segment.from.z) > 0.0625;
         Vec3 fixedFrom = flag ? segment.from.add(0, 1.5, 0) : segment.from;
