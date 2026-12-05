@@ -165,6 +165,25 @@ public class DGRenderTypes {
     private static final RenderType BLOCK_HIGHLIGHT_SEE_THROUGH = blockHighlightType("block_highlight_see_through", new ColorTargetState(BlendFunction.TRANSLUCENT), HIGHLIGHT_DEPTH_EQUAL);
     private static final RenderType MODEL_HIGHLIGHT_SEE_THROUGH = modelHighlightType("model_highlight_see_through", new ColorTargetState(BlendFunction.TRANSLUCENT), HIGHLIGHT_DEPTH_EQUAL);
 
+    private static final VertexFormat DISTANT_BOX_FORMAT = VertexFormat.builder(0)
+            .addAttribute("Position", GpuFormat.RGB32_FLOAT)
+            .addAttribute("Color", GpuFormat.RGBA8_UNORM)
+            .addAttribute("UV1", GpuFormat.RG16_SINT)
+            .addAttribute("UV2", GpuFormat.RG16_SINT)
+            .build();
+    private static final RenderPipeline DISTANT_BOX_SEE_THROUGH_PIPELINE = RenderPipeline.builder().withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+            .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/distant_box_see_through"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("dungeonsguide", "distant_box"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("dungeonsguide", "distant_box"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .withVertexBinding(0, DISTANT_BOX_FORMAT)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(NO_DEPTH)
+            .build();
+    private static final RenderType DISTANT_BOX_SEE_THROUGH = RenderType.create("dungeonsguide_distant_box_see_through",
+            RenderSetup.builder(DISTANT_BOX_SEE_THROUGH_PIPELINE).createRenderSetup());
+
     private static final RenderPipeline ENTITY_HIGHLIGHT_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("dungeonsguide", "pipeline/entity_highlight"))
             .withFragmentShader(Identifier.fromNamespaceAndPath("dungeonsguide", "entity_highlight"))
@@ -231,6 +250,10 @@ public class DGRenderTypes {
     public static RenderType repeatSeeThrough(Identifier texture) {
         return REPEAT_SEE_THROUGH.computeIfAbsent(texture, t -> RenderType.create("dungeonsguide_repeat_see_through",
                 RenderSetup.builder(REPEAT_SEE_THROUGH_PIPELINE).withTexture("Sampler0", t).sortOnUpload().createRenderSetup()));
+    }
+
+    public static RenderType distantBoxSeeThrough() {
+        return DISTANT_BOX_SEE_THROUGH;
     }
 
     public static RenderType blockHighlight() {

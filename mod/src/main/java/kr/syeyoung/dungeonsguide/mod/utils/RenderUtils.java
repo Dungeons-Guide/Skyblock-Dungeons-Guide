@@ -39,6 +39,7 @@ import java.util.List;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 
 public class RenderUtils {
@@ -138,7 +139,7 @@ public class RenderUtils {
             container.lineStripRenderStates.add(new LineStripRenderState(loop2, red, 5, true, true));
         }
 
-        container.worldTextRenderStates.add(new WorldTextRenderState("Type: "+dungeonDoor.getType(),
+        container.worldTextRenderStates.add(new WorldTextRenderState(Component.literal("Type: "+dungeonDoor.getType()),
                 new Vec3(dungeonDoor.getPosition().getX(), dungeonDoor.getPosition().getY(), dungeonDoor.getPosition().getZ()),
                 0xFF00FFFF, 0.02f, false, false, true));
     }
@@ -248,11 +249,15 @@ public class RenderUtils {
         container.filledBoxRenderStates.add(new FilledBoxRenderState(entityBox(entity).move(entity.getPosition(partialTicks)), rgb, depth));
     }
     public static void drawTextAtWorld(DGRenderStateContainer container, String text, float x, float y, float z, int color, float scale, boolean increase, boolean renderBlackBox, float partialTicks) {
+        drawTextAtWorld(container, Component.literal(text), x, y, z, color, scale, increase, renderBlackBox, partialTicks);
+    }
+
+    public static void drawTextAtWorld(DGRenderStateContainer container, Component text, float x, float y, float z, int color, float scale, boolean increase, boolean renderBlackBox, float partialTicks) {
         container.worldTextRenderStates.add(new WorldTextRenderState(text, new Vec3(x, y, z), color, scale, increase, renderBlackBox, false));
     }
 
     public static void drawTextAtWorldDepth(DGRenderStateContainer container, String text, float x, float y, float z, int color, float scale, boolean increase, boolean renderBlackBox, float partialTicks) {
-        container.worldTextRenderStates.add(new WorldTextRenderState(text, new Vec3(x, y, z), color, scale, increase, renderBlackBox, true));
+        container.worldTextRenderStates.add(new WorldTextRenderState(Component.literal(text), new Vec3(x, y, z), color, scale, increase, renderBlackBox, true));
     }
 
     public static Vector3f getRenderPos(float x, float y, float z, float partialTicks) {

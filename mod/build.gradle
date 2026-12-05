@@ -78,7 +78,6 @@ afterEvaluate {
 
 sourceSets.main.java {
     // dungeon room collector, uploads 1.8.9 formats
-    exclude "kr/syeyoung/dungeonsguide/mod/features/impl/etc/FeatureCollectDungeonRooms.java"
 }
 
 loom {

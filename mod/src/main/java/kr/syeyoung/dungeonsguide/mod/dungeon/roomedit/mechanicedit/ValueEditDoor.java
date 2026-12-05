@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.mechanicedit;
 
+import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
+import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDungeonRooms;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonDoorState.DungeonDoorData;
@@ -91,24 +93,23 @@ public class ValueEditDoor extends AnnotatedImportOnlyWidget implements ValueEdi
 
     @On(functionName = "expand")
     public void expand() {
-        // TODO: reads FeatureRoomEdit.getBlockUpdates, filled by FeatureRoomEdit's Load .dgrun (waits for the 26.1 .dgrun format; the 1.8.9 room and schematic loads also added one entry of dispensers / droppers), typed by the excluded FeatureCollectDungeonRooms.RoomInfo.BlockUpdate
-        //for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate blockUpdate : FeatureRegistry.ADVANCED_ROOMEDIT.getBlockUpdates()) {
-        //    boolean found = false;
-        //    for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
-        //        if (updatedBlock.getPos().equals(dungeonDoor.getSecretPoint().getOffsetPointList().get(0).getBlockPos(EditingContext.getEditingContext().getRoom()))
-        //                && updatedBlock.getBlock().getBlock() == Blocks.air) {
-        //            found = true;
-        //            break;
-        //        }
-        //    }
-        //    if (found) {
-        //        for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
-        //            OffsetPoint pt = new OffsetPoint(EditingContext.getEditingContext().getRoom(), updatedBlock.getPos());
-        //            if (!dungeonDoor.getSecretPoint().getOffsetPointList().contains(pt))
-        //                dungeonDoor.getSecretPoint().getOffsetPointList().add(pt);
-        //        }
-        //    }
-        //}
+        for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate blockUpdate : FeatureRegistry.ADVANCED_ROOMEDIT.getBlockUpdates()) {
+            boolean found = false;
+            for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
+                if (updatedBlock.getPos().equals(dungeonDoor.getSecretPoint().getOffsetPointList().get(0).getBlockPos(EditingContext.getEditingContext().getRoom()))
+                        && updatedBlock.getBlock().is(Blocks.AIR)) {
+                    found = true;
+                    break;
+                }
+            }
+            if (found) {
+                for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
+                    OffsetPoint pt = new OffsetPoint(EditingContext.getEditingContext().getRoom(), updatedBlock.getPos());
+                    if (!dungeonDoor.getSecretPoint().getOffsetPointList().contains(pt))
+                        dungeonDoor.getSecretPoint().getOffsetPointList().add(pt);
+                }
+            }
+        }
     }
 
     @Override

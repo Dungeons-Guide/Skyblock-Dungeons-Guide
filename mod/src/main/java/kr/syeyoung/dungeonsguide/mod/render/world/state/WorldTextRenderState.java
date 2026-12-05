@@ -26,14 +26,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.util.StringDecomposer;
 import net.minecraft.world.phys.Vec3;
 
 @AllArgsConstructor
 public class WorldTextRenderState implements RenderState, RenderStateSubmitter<WorldTextRenderState> {
-    public String text;
+    public Component text;
     public Vec3 pos;
     public int color;
     public float scale;
@@ -58,9 +57,8 @@ public class WorldTextRenderState implements RenderState, RenderStateSubmitter<W
         poseStack.mulPose(camera.orientation);
         poseStack.scale(lScale, -lScale, lScale);
 
-        String text = state.text;
-        int textWidth = font.width(text);
-        collector.submitText(poseStack, -textWidth / 2, 0, sink -> StringDecomposer.iterateFormatted(text, Style.EMPTY, sink), false,
+        int textWidth = font.width(state.text);
+        collector.submitText(poseStack, -textWidth / 2, 0, state.text.getVisualOrderText(), false,
                 state.depth ? Font.DisplayMode.NORMAL : Font.DisplayMode.SEE_THROUGH, LightCoordsUtil.FULL_BRIGHT, state.color,
                 state.blackBox ? 0x40000000 : 0, 0);
         poseStack.popPose();

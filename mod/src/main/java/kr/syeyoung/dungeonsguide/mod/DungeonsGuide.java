@@ -21,6 +21,7 @@ package kr.syeyoung.dungeonsguide.mod;
 import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonRoomChunkGenerator;
 import kr.syeyoung.dungeonsguide.mod.render.world.renderer.BlockHighlightFeatureRenderer;
 import kr.syeyoung.dungeonsguide.mod.render.world.EntityHighlightLayer;
+import kr.syeyoung.dungeonsguide.mod.render.world.renderer.BlockGhostFeatureRenderer;
 import kr.syeyoung.dungeonsguide.mod.render.world.renderer.WorldImageFeatureRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.FeatureRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
@@ -190,6 +191,7 @@ public class DungeonsGuide {
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> helper.register(new EntityHighlightLayer(renderer)));
         FeatureRendererRegistry.register(BlockHighlightFeatureRenderer.TYPE, BlockHighlightFeatureRenderer::new);
         FeatureRendererRegistry.register(WorldImageFeatureRenderer.TYPE, WorldImageFeatureRenderer::new);
+        FeatureRendererRegistry.register(BlockGhostFeatureRenderer.TYPE, BlockGhostFeatureRenderer::new);
     }
 
     public void init(File f) {

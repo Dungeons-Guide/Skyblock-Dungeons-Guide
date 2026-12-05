@@ -18,32 +18,43 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.etc;
 
-import kr.syeyoung.dungeonsguide.mod.events.impl.WorldUnloadEvent;
-import kr.syeyoung.dungeonsguide.mod.events.impl.LivingTickEvent;
-import kr.syeyoung.dungeonsguide.mod.events.impl.LivingDeathEvent;
-import kr.syeyoung.dungeonsguide.mod.events.impl.EntityEnterWorldEvent;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.TypeAdapter;
+import com.google.gson.internal.Streams;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import com.mojang.authlib.properties.Property;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.DungeonRoomInfo;
-import kr.syeyoung.dungeonsguide.launcher.LetsEncrypt;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
 import kr.syeyoung.dungeonsguide.launcher.Main;
-import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
 import kr.syeyoung.dungeonsguide.launcher.gui.screen.GuiDisplayer;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
-import kr.syeyoung.dungeonsguide.mod.VersionInfo;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
 import kr.syeyoung.dungeonsguide.mod.config.types.TCBoolean;
 import kr.syeyoung.dungeonsguide.mod.dungeon.DungeonContext;
+import kr.syeyoung.dungeonsguide.mod.dungeon.data.DungeonRoomInfo;
+import kr.syeyoung.dungeonsguide.mod.dungeon.data.SpongeSchematic;
 import kr.syeyoung.dungeonsguide.mod.dungeon.map.DungeonRoomScaffoldParser;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
-import kr.syeyoung.dungeonsguide.mod.events.impl.*;
+import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonServerLaunchUtils;
+import kr.syeyoung.dungeonsguide.mod.events.impl.BlockUpdateEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChunkLoadEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.DGTickEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.DungeonRoomDiscoveredEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.EntityEnterWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.EntityExitWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.LivingDeathEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.LivingTickEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.WorldUnloadEvent;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
@@ -54,35 +65,43 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import kr.syeyoung.dungeonsguide.mod.party.PartyContext;
 import kr.syeyoung.dungeonsguide.mod.party.PartyManager;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
-import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.util.*;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.AbstractSkullBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
-import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
-import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
-import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.apache.commons.lang3.tuple.Pair;
 
-import javax.net.ssl.HttpsURLConnection;
 import java.awt.*;
-import java.io.*;
-import java.lang.reflect.Method;
-import java.net.URL;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.List;
@@ -90,14 +109,6 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 import java.util.zip.GZIPOutputStream;
-import net.minecraft.resources.Identifier;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
-import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
-import net.minecraft.network.chat.Component;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
 public class FeatureCollectDungeonRooms extends SimpleFeature {
     public FeatureCollectDungeonRooms() {
@@ -132,7 +143,7 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
     public void init() {
         if (!this.<Boolean>getParameter("prompted").getValue()) {
             Scaler scaler = new Scaler();
-            scaler.scale.setValue((double) new ScaledResolution(Minecraft.getInstance()).getScaleFactor());
+            scaler.scale.setValue((double) Minecraft.getInstance().getWindow().getGuiScale());
             scaler.child.setValue(new FeatureCollectDungeonRooms.WidgetUserApproval());
             GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(scaler, null, false));
         }
@@ -165,10 +176,18 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         private LinkedList<EntityTrajectory> trajectory = new LinkedList<>();
     }
 
-    @Data
+    // sections are copies: chunk resends read into the live sections in place
+    @AllArgsConstructor
     public static class ChunkData {
-        private int x, z;
-        ExtendedBlockStorage[] initialBlockStorages;
+        private final int minSectionY;
+        private final LevelChunkSection[] initialSections;
+        private final List<Pair<BlockPos, CompoundTag>> initialBlockEntities;
+
+        private BlockState getBlockState(BlockPos pos) {
+            int index = (pos.getY() >> 4) - minSectionY;
+            if (index < 0 || index >= initialSections.length) return Blocks.AIR.defaultBlockState();
+            return initialSections[index].getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
+        }
     }
 
     public static class RoomInfo {
@@ -222,7 +241,6 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         ));
         entityData.type = event.entity.getClass().getSimpleName();
         entityDataMap.put(event.entity.getId(), entityData);
-
         Point roompt = Optional.ofNullable(DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext())
                 .map(DungeonContext::getScaffoldParser)
                 .map(DungeonRoomScaffoldParser::getDungeonMapLayout)
@@ -245,13 +263,12 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         }
     }
 
-
     @DGEventHandler(ignoreDisabled = true)
     public void playerInteract(PlayerInteractEvent event) {
         if (event.action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) return;
         BlockState blockState = Minecraft.getInstance().level.getBlockState(event.pos);
         if (blockState == null) return;
-        if (!(blockState.getBlock() == Blocks.lever || blockState.getBlock() == Blocks.chest || blockState.getBlock() == Blocks.trapped_chest || blockState.getBlock() == Blocks.skull)) {
+        if (!(blockState.getBlock() == Blocks.LEVER || blockState.getBlock() == Blocks.CHEST || blockState.getBlock() == Blocks.TRAPPED_CHEST || blockState.getBlock() instanceof AbstractSkullBlock)) {
             return;
         }
         DungeonContext dungeonContext = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
@@ -261,14 +278,14 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         if (dungeonRoom == null) return;
         RoomInfo roomInfo = roomInfoMap.get(dungeonRoom);
         if (roomInfo == null) return;
-
         roomInfo.interactions.add(new RoomInfo.Interaction(System.currentTimeMillis(), event.pos));
     }
 
     @DGEventHandler(ignoreDisabled = true)
     public void onChat(ChatReceivedEvent event) {
         if (event.type == 2) return;
-        if (!TextUtils.getFormattedText(event.message).contains(":")) {
+        // old: if (!TextUtils.getFormattedText(event.message).contains(":")) {
+        if (!TextUtils.getVisibleText(event.message).contains(":")) {
             // this is not user message.
             if (Minecraft.getInstance().player == null) return;
             Vec3 pos = Minecraft.getInstance().player.position();
@@ -328,33 +345,32 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         }
         EntityData entityData = entityDataMap.get(event.entity.getId());
         if (entityData == null) {
-//            System.out.println("WTFF??? it's not on map?? "+event.entity);
             return;
         }
         entityData.id = event.entity.getId();
 
         if (event.entity instanceof RemotePlayer && entityData.playerSkin == null) {
-            entityData.playerSkin = ((RemotePlayer) event.entity).getGameProfile().getProperties().get("textures").stream().findFirst().map(Property::getValue).orElse(null);
+            entityData.playerSkin = ((RemotePlayer) event.entity).getGameProfile().properties().get("textures").stream().findFirst().map(Property::value).orElse(null);
         }
 
-        List<Entity> entityList = event.entity.worldObj.getEntitiesInAABBexcluding(event.entity, new AABB(-0.2,-0.2,-0.2,0.2,0.2,0.2).offset(event.entity.getX(), event.entity.getY()+event.entity.height, event.entity.getZ()), e -> e instanceof ArmorStand);
+        List<Entity> entityList = event.entity.level().getEntities(event.entity, new AABB(-0.2,-0.2,-0.2,0.2,0.2,0.2).move(event.entity.getX(), event.entity.getY()+event.entity.getBbHeight(), event.entity.getZ()), e -> e instanceof ArmorStand);
         Entity theEntity =entityList.stream().min(Comparator.comparingDouble(a -> Math.abs(a.getX() - event.entityLiving.getX()) + Math.abs(a.getZ() - event.entityLiving.getZ()))).orElse(null);
 
         if (theEntity != null && entityData.armorstand == null)
             entityData.armorstand = theEntity.getDisplayName();
 
-        entityData.name = event.entityLiving.getName();
+        entityData.name = event.entityLiving.getName().getString();
 
-        if (event.entityLiving.getHeldItem() != null)
-            entityData.armoritems[4] = event.entityLiving.getHeldItem();
-        if (event.entityLiving.getCurrentArmor(0) != null)
-            entityData.armoritems[0] = event.entityLiving.getCurrentArmor(0);
-        if (event.entityLiving.getCurrentArmor(1) != null)
-            entityData.armoritems[1] = event.entityLiving.getCurrentArmor(1);
-        if (event.entityLiving.getCurrentArmor(2) != null)
-            entityData.armoritems[2] = event.entityLiving.getCurrentArmor(2);
-        if (event.entityLiving.getCurrentArmor(3) != null)
-            entityData.armoritems[3] = event.entityLiving.getCurrentArmor(3);
+        if (!event.entityLiving.getMainHandItem().isEmpty())
+            entityData.armoritems[4] = event.entityLiving.getMainHandItem().copy();
+        if (!event.entityLiving.getItemBySlot(EquipmentSlot.FEET).isEmpty())
+            entityData.armoritems[0] = event.entityLiving.getItemBySlot(EquipmentSlot.FEET).copy();
+        if (!event.entityLiving.getItemBySlot(EquipmentSlot.LEGS).isEmpty())
+            entityData.armoritems[1] = event.entityLiving.getItemBySlot(EquipmentSlot.LEGS).copy();
+        if (!event.entityLiving.getItemBySlot(EquipmentSlot.CHEST).isEmpty())
+            entityData.armoritems[2] = event.entityLiving.getItemBySlot(EquipmentSlot.CHEST).copy();
+        if (!event.entityLiving.getItemBySlot(EquipmentSlot.HEAD).isEmpty())
+            entityData.armoritems[3] = event.entityLiving.getItemBySlot(EquipmentSlot.HEAD).copy();
         if (entityData.trajectory.getLast() == null || entityData.trajectory.getLast().getPos() == null || entityData.trajectory.getLast().getPos().distanceToSqr(event.entity.position()) > 0.1f) {
             entityData.trajectory.add(new EntityData.EntityTrajectory(EntityData.EntityTrajectory.Type.MOVE, event.entity.position(), System.currentTimeMillis()));
         }
@@ -362,80 +378,31 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
 
     @DGEventHandler
     public void onEntityDespawn(LivingDeathEvent event) {
-//        System.out.println("Entity died!!:" +event.entity);
         EntityData entityData = entityDataMap.get(event.entity.getId());
         if (entityData != null) {
             entityData.trajectory.add(new EntityData.EntityTrajectory(EntityData.EntityTrajectory.Type.DEATH, event.entity.position(), System.currentTimeMillis()));
         }
     }
 
-    // TODO: chunk resends come as BlockUpdateEvent now (D105), this diffed them itself and also kept each chunk's first loaded blocks
-    //  as the room's initial state for the schematic export. the initial state part is decided with the feature port
-//    @DGEventHandler(triggerOutOfSkyblock = true, ignoreDisabled = true)
-//    public void onChunkLoad(ChunkUpdateEvent chunkUpdateEvent) {
-//        Set<Tuple<BlockPos, BlockState>> updates = new HashSet<>();
-//        for (LevelChunk updatedChunk : chunkUpdateEvent.getUpdatedChunks()) {
-//            if (updatedChunk.isEmpty()) continue;
-//            if (initialChunkDataMap.containsKey(updatedChunk.getChunkCoordIntPair())) {
-//                // that's block update!
+    @DGEventHandler(triggerOutOfSkyblock = true)
+    public void onChunkLoad(ChunkLoadEvent chunkLoadEvent) {
+        LevelChunk chunk = chunkLoadEvent.chunk;
+        if (initialChunkDataMap.containsKey(chunk.getPos())) return;
 
-//                ChunkData prevChunk = initialChunkDataMap.get(updatedChunk.getChunkCoordIntPair());
-//                ExtendedBlockStorage[] prev = prevChunk.getInitialBlockStorages();
-//                ExtendedBlockStorage[] neu = updatedChunk.getBlockStorageArray();
-//                for (int i = 0; i < prev.length; i++) {
-//                    ExtendedBlockStorage prevSt = prev[i];
-//                    ExtendedBlockStorage neuSt = neu[i];
-//                    if (prevSt == null && neuSt != null) {
-//                        for (int x = 0; x < 16; x++) {
-//                            for (int y = 0; y < 16; y++) {
-//                                for (int z = 0; z < 16; z++) {
-//                                    BlockState blockState = neuSt.get(x,y,z);
-//                                    BlockPos pos = new BlockPos(prevChunk.x * 16 + x,  i * 16 + y, prevChunk.z * 16 + z);
-//                                    updates.add(new Tuple<>(pos, blockState));
-//                                }
-//                            }
-//                        }
-//                    } else if (prevSt != null && neuSt == null) {
-//                        BlockState air = Blocks.air.getDefaultState();
-//                        for (int x = 0; x < 16; x++) {
-//                            for (int y = 0; y < 16; y++) {
-//                                for (int z = 0; z < 16; z++) {
-//                                    BlockPos pos = new BlockPos(prevChunk.x * 16 + x, i * 16 + y, prevChunk.z * 16 + z);
-//                                    updates.add(new Tuple<>(pos, air));
-//                                }
-//                            }
-//                        }
-//                    } else if (prevSt == null && neuSt == null) {
-//                    } else {
-//                        for (int x = 0; x < 16; x++) {
-//                            for (int y = 0; y < 16; y++) {
-//                                for (int z = 0; z < 16; z++) {
-//                                    BlockPos pos = new BlockPos(prevChunk.x * 16 + x, i * 16 + y, prevChunk.z * 16 + z);
-//                                    BlockState prevState = prevSt.get(x,y,z);
-//                                    BlockState neuState = neuSt.get(x,y,z);
-//                                    if (!neuState.equals(prevState)) {
-//                                        updates.add(new Tuple<>(pos, neuState));
-//                                    }
-//                                }
-//                            }
-//                        }
-//                    }
-//                }
-
-//                continue;
-//            }
-//            ChunkData chunkData = new ChunkData();
-//            chunkData.x = updatedChunk.xPosition;
-//            chunkData.z = updatedChunk.zPosition;
-//            chunkData.initialBlockStorages = updatedChunk.getBlockStorageArray();
-//            initialChunkDataMap.put(new ChunkPos(chunkData.x, chunkData.z), chunkData);
-//        }
-//        if (!updates.isEmpty()) {
-//            BlockUpdateEvent.Pre pre = new BlockUpdateEvent.Pre();
-//            pre.setUpdatedBlocks(updates);
-//            onBlockUpdate(pre);
-//        }
-//    }
+        LevelChunkSection[] sections = chunk.getSections();
+        LevelChunkSection[] copies = new LevelChunkSection[sections.length];
+        for (int i = 0; i < sections.length; i++) {
+            copies[i] = sections[i].copy();
+        }
+        List<Pair<BlockPos, CompoundTag>> blockEntities = new ArrayList<>();
+        for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
+            CompoundTag wrapper = new CompoundTag();
+            wrapper.putString("Id", BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntity.getType()).toString());
+            wrapper.put("Data", blockEntity.saveWithoutMetadata(chunk.getLevel().registryAccess()));
+            blockEntities.add(Pair.of(blockEntity.getBlockPos(), wrapper));
+        }
+        initialChunkDataMap.put(chunk.getPos(), new ChunkData(chunk.getMinSectionY(), copies, blockEntities));
+    }
 
     @DGEventHandler(triggerOutOfSkyblock = true, ignoreDisabled = true)
     public void onBlockUpdate(BlockUpdateEvent.Pre blockUpdateEvent) {
@@ -452,9 +419,6 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
                         }));
 
         for (Map.Entry<DungeonRoom, List<Pair<BlockPos, BlockState>>> dungeonRoomListEntry : updatePerRoom.entrySet()) {
-            if (dungeonRoomListEntry.getKey() == null) {
-                System.out.println("WTF!!!");
-            }
             RoomInfo roomInfo = roomInfoMap.get(dungeonRoomListEntry.getKey());
             if (roomInfo  == null) continue;
             roomInfo.blockUpdates.add(new RoomInfo.BlockUpdate(dungeonRoomListEntry.getValue().stream().map(it -> new RoomInfo.BlockUpdate.BlockUpdateData(it.getLeft(), it.getRight())).collect(Collectors.toList()), System.currentTimeMillis()));
@@ -465,13 +429,14 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
     }
     @DGEventHandler(triggerOutOfSkyblock = true, ignoreDisabled = true)
     public void onDungeonRoomDiscover(DungeonRoomDiscoveredEvent discoveredEvent) {
+        if (DungeonServerLaunchUtils.isDungeonIntegratedServerRunning()) return;
         DungeonRoom dungeonRoom = discoveredEvent.getDungeonRoom();
         DungeonContext dungeonContext = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
         if (dungeonContext != dungeonRoom.getContext()) return;
 
         RoomInfo roomInfo = new RoomInfo();
         for (EntityData value : entityDataMap.values()) {
-            if (dungeonRoom.getUnitPoints().contains(dungeonContext.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(new BlockPos(value.trajectory.getFirst().pos)))) {
+            if (dungeonRoom.getUnitPoints().contains(dungeonContext.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(BlockPos.containing(value.trajectory.getFirst().pos)))) {
                 roomInfo.entityData.put(value.id, value);
             }
         }
@@ -479,249 +444,179 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         roomInfoMap.put(dungeonRoom, roomInfo);
     }
 
-    @DGEventHandler(triggerOutOfSkyblock = true, ignoreDisabled = true)
-    public void onWorldLoad(WorldUnloadEvent event) {
-        try {
-            Gson gson = new GsonBuilder()
-                    .disableHtmlEscaping()
-                    .registerTypeAdapter(ItemStack.class, new TypeAdapter<ItemStack>() {
-                        @Override
-                        public void write(JsonWriter out, ItemStack value) throws IOException {
-                            if (value == null) {
-                                out.nullValue();
-                            } else {
-                                out.value(nbttostring("item", value.getTagCompound()));
-                            }
-                        }
-
-                        @Override
-                        public ItemStack read(JsonReader in) throws IOException {
-                            return null;
-                        }
-                    })
-                    .registerTypeAdapter(BlockState.class, new TypeAdapter<BlockState>() {
-                        @Override
-                        public void write(JsonWriter out, BlockState value) throws IOException {
-                            int id = Block.getIdFromBlock(value.getBlock());
-                            int meta = value.getBlock().getMetaFromState(value);
-                            out.value(id+":"+meta);
-                        }
-
-                        @Override
-                        public BlockState read(JsonReader in) throws IOException {
-                            return null;
-                        }
-                    })
-                    .registerTypeAdapter(Vec3.class, new TypeAdapter<Vec3>() {
-                        @Override
-                        public void write(JsonWriter out, Vec3 value) throws IOException {
-                            if (value == null) {
-                                out.nullValue();
-                                return;
-                            }
-                            out.beginArray().value(value.x).value(value.y).value(value.z).endArray();
-                        }
-
-                        @Override
-                        public Vec3 read(JsonReader in) throws IOException {
-                            return null;
-                        }
-                    }).registerTypeAdapter(RoomInfo.BlockUpdate.BlockUpdateData.class, new TypeAdapter<RoomInfo.BlockUpdate.BlockUpdateData>() {
-                        @Override
-                        public void write(JsonWriter out, RoomInfo.BlockUpdate.BlockUpdateData value) throws IOException {
-                            int id = Block.getIdFromBlock(value.getBlock().getBlock());
-                            int meta = value.getBlock().getBlock().getMetaFromState(value.getBlock());
-                            out.beginArray().value(value.getPos().getX()).value(value.getPos().getY()).value(value.getPos().getZ()).value(id+":"+meta).endArray();
-                        }
-
-                        @Override
-                        public RoomInfo.BlockUpdate.BlockUpdateData read(JsonReader in) throws IOException {
-                            return null;
-                        }
-                    })
-                    .registerTypeAdapter(Component.class, new Component.Serializer())
-                    .create();
-            String correlationId = Optional.ofNullable(PartyManager.INSTANCE.getPartyContext())
-                    .map(PartyContext::getPartyID)
-                    .orElse(UUID.randomUUID().toString());
-            for (Map.Entry<DungeonRoom, RoomInfo> dungeonRoomRoomInfoEntry : roomInfoMap.entrySet()) {
-                JsonObject jsonObject = new JsonObject();
-                DungeonRoomInfo dri = dungeonRoomRoomInfoEntry.getKey().getDungeonRoomInfo();
-                if (dri != null) {
-                    jsonObject.addProperty("uuid", dri.getUuid().toString());
-                    jsonObject.addProperty("name", dri.getName());
-                }
-                jsonObject.addProperty("rot", dungeonRoomRoomInfoEntry.getKey().getRoomMatcher().getRotation());
-                RoomInfo roomInfo = dungeonRoomRoomInfoEntry.getValue();
-                jsonObject.addProperty("dungeon", dungeonRoomRoomInfoEntry.getKey().getContext().getDungeonName());
-                jsonObject.addProperty("correlation", correlationId);
-                jsonObject.addProperty("minX", roomInfo.minX);
-                jsonObject.addProperty("minZ", roomInfo.minZ);
-                jsonObject.addProperty("shape", dungeonRoomRoomInfoEntry.getKey().getRoomBounds().getShape());
-                jsonObject.addProperty("color", dungeonRoomRoomInfoEntry.getKey().getColor());
-                jsonObject.addProperty("secrets", dungeonRoomRoomInfoEntry.getKey().getTotalSecrets());
-                jsonObject.add("entities", gson.toJsonTree(roomInfo.entityData));
-                jsonObject.add("blockupdates", gson.toJsonTree(roomInfo.blockUpdates));
-                jsonObject.add("chats", gson.toJsonTree(roomInfo.systemMessages));
-                jsonObject.add("interactions", gson.toJsonTree(roomInfo.interactions));
-                jsonObject.add("player", gson.toJsonTree(roomInfo.playerTrajactory));
-                jsonObject.addProperty("version", "2");
-
-
-
-                CompoundTag nbtTagCompound2 = createNBT(roomInfo, dungeonRoomRoomInfoEntry.getKey());
-                jsonObject.addProperty("schematic", nbttostring("Schematic", nbtTagCompound2));
-
-                try {
-                    String str = gson.toJson(jsonObject);
-                    queueSendLogAsync(str);
-
-                    // if debug
-                    if (FeatureRegistry.DEBUG.isEnabled()) {
-                        new File(Main.getConfigDir(), "runs").mkdirs();
-                        FileOutputStream fos = new FileOutputStream(new File(Main.getConfigDir(), "runs/" + UUID.randomUUID() + ".dgroom"));
-                        JsonWriter jsonWriter = new JsonWriter(new OutputStreamWriter(fos));
-                        gson.toJson(jsonObject, jsonWriter);
-                        jsonWriter.flush();
-                        jsonWriter.close();
-                    }
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-        } finally {
-            entityDataMap.clear();
-            roomInfoMap.clear();
-            initialChunkDataMap.clear();
-        }
+    @AllArgsConstructor
+    private static class FinishedRoom {
+        private final JsonObject header;
+        private final RoomInfo roomInfo;
+        private final BlockPos min;
+        private final int width, length;
     }
 
+    @DGEventHandler(triggerOutOfSkyblock = true, ignoreDisabled = true)
+    public void onWorldLoad(WorldUnloadEvent event) {
+        Map<DungeonRoom, RoomInfo> rooms = roomInfoMap;
+        Map<ChunkPos, ChunkData> chunks = initialChunkDataMap;
+        entityDataMap = new HashMap<>();
+        roomInfoMap = new HashMap<>();
+        initialChunkDataMap = new HashMap<>();
+        if (!isEnabled() || rooms.isEmpty()) return;
 
-    public static final Executor executorService = Executors
-            .newSingleThreadExecutor(new ThreadFactoryBuilder()
-                    .setThreadFactory(DungeonsGuide.THREAD_FACTORY)
-                    .setNameFormat("DG-Error-Reporter-%d").build());
+        String correlationId = Optional.ofNullable(PartyManager.INSTANCE.getPartyContext())
+                .map(PartyContext::getPartyID)
+                .orElse(UUID.randomUUID().toString());
+        List<FinishedRoom> finished = new ArrayList<>();
+        for (Map.Entry<DungeonRoom, RoomInfo> dungeonRoomRoomInfoEntry : rooms.entrySet()) {
+            DungeonRoom dungeonRoom = dungeonRoomRoomInfoEntry.getKey();
+            JsonObject jsonObject = new JsonObject();
+            DungeonRoomInfo dri = dungeonRoom.getDungeonRoomInfo();
+            if (dri != null) {
+                jsonObject.addProperty("uuid", dri.getUuid().toString());
+                jsonObject.addProperty("name", dri.getName());
+            }
+            jsonObject.addProperty("rot", dungeonRoom.getRoomMatcher().getRotation());
+            jsonObject.addProperty("dungeon", dungeonRoom.getContext().getDungeonName());
+            jsonObject.addProperty("correlation", correlationId);
+            jsonObject.addProperty("minX", dungeonRoomRoomInfoEntry.getValue().minX);
+            jsonObject.addProperty("minZ", dungeonRoomRoomInfoEntry.getValue().minZ);
+            jsonObject.addProperty("shape", dungeonRoom.getRoomBounds().getShape());
+            jsonObject.addProperty("color", dungeonRoom.getColor());
+            jsonObject.addProperty("secrets", dungeonRoom.getTotalSecrets());
 
-    public void queueSendLogAsync(String t) {
-        executorService.execute(() -> {
-            try {
-                sendLogActually(t);
-            } catch (Exception ignored) {ignored.printStackTrace();} // not ignored at all lol
+            BlockPos min = dungeonRoom.getRoomBounds().getMin();
+            BlockPos max = dungeonRoom.getRoomBounds().getMax();
+            finished.add(new FinishedRoom(jsonObject, dungeonRoomRoomInfoEntry.getValue(), min, max.getX() - min.getX() + 1, max.getZ() - min.getZ() + 1));
+        }
+        RegistryAccess registryAccess = event.world.registryAccess();
+        writer.execute(() -> {
+            for (FinishedRoom room : finished) {
+                try {
+                    writeRoom(room, chunks, registryAccess);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
         });
     }
 
-    private void sendLogActually(String t) throws IOException {
-        if (!isEnabled()) return;
-        String token = AuthManager.getInstance().getWorkingTokenOrThrow(); // this require privacy policy.
 
-        HttpsURLConnection urlConnection = (HttpsURLConnection) new URL(Main.DOMAIN+"/logging/dgrun").openConnection();
-        urlConnection.setRequestMethod("POST");
-        urlConnection.setDoOutput(true);
-        urlConnection.setDoInput(true);
-        urlConnection.setSSLSocketFactory(LetsEncrypt.LETS_ENCRYPT);
-        urlConnection.setRequestProperty("User-Agent", "DungeonsGuide/"+ VersionInfo.VERSION);
-        urlConnection.setConnectTimeout(10000);
-        urlConnection.setReadTimeout(10000);
-        urlConnection.setRequestProperty("Authorization", "Bearer "+token);
-        urlConnection.getOutputStream().write(t.getBytes(StandardCharsets.UTF_8));
-        int code = urlConnection.getResponseCode(); // make sure to send req actually
-    }
+    private static final Executor writer = Executors
+            .newSingleThreadExecutor(new ThreadFactoryBuilder()
+                    .setThreadFactory(DungeonsGuide.THREAD_FACTORY)
+                    .setNameFormat("DG-Room-Collector-%d").build());
 
+    private void writeRoom(FinishedRoom room, Map<ChunkPos, ChunkData> chunks, RegistryAccess registryAccess) throws IOException {
+        DynamicOps<JsonElement> ops = registryAccess.createSerializationContext(JsonOps.INSTANCE);
+        Gson gson = new GsonBuilder()
+                .disableHtmlEscaping()
+                .registerTypeAdapter(Vec3.class, new TypeAdapter<Vec3>() {
+                    @Override
+                    public void write(JsonWriter out, Vec3 value) throws IOException {
+                        if (value == null) {
+                            out.nullValue();
+                            return;
+                        }
+                        out.beginArray().value(value.x).value(value.y).value(value.z).endArray();
+                    }
 
-    public static String nbttostring(String name, CompoundTag compound) {
+                    @Override
+                    public Vec3 read(JsonReader in) throws IOException {
+                        return null;
+                    }
+                })
+                .registerTypeHierarchyAdapter(Component.class, new TypeAdapter<Component>() {
+                    @Override
+                    public void write(JsonWriter out, Component value) throws IOException {
+                        if (value == null) {
+                            out.nullValue();
+                            return;
+                        }
+                        Streams.write(ComponentSerialization.CODEC.encodeStart(ops, value).getOrThrow(), out);
+                    }
 
-        try {
-            Method method = ReflectionHelper.findMethod(CompoundTag.class, compound, new String[] {"write", "method_5062","func_74734_a", "a"}, DataOutput.class);
+                    @Override
+                    public Component read(JsonReader in) throws IOException {
+                        return null;
+                    }
+                })
+                .create();
 
+        JsonObject jsonObject = room.header;
+        RoomInfo roomInfo = room.roomInfo;
+        jsonObject.add("entities", gson.toJsonTree(roomInfo.entityData));
+        jsonObject.add("blockupdates", blockUpdatesJson(roomInfo.blockUpdates));
+        jsonObject.add("chats", gson.toJsonTree(roomInfo.systemMessages));
+        jsonObject.add("interactions", gson.toJsonTree(roomInfo.interactions));
+        jsonObject.add("player", gson.toJsonTree(roomInfo.playerTrajactory));
+        jsonObject.addProperty("version", "3");
+        jsonObject.addProperty("schematic", Base64.getEncoder().encodeToString(createSchematic(room, chunks).write()));
 
-            ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-            DataOutputStream dataoutputstream = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(byteArrayOutputStream)));
-
-            dataoutputstream.writeByte(compound.getId());
-
-            dataoutputstream.writeUTF(name);
-            method.invoke(compound, dataoutputstream);
-            dataoutputstream.close();
-            byte[] arr = byteArrayOutputStream.toByteArray();
-            return Base64.getEncoder().encodeToString(arr);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
+        File runs = new File(Main.getConfigDir(), "runs");
+        runs.mkdirs();
+        try (JsonWriter jsonWriter = new JsonWriter(new OutputStreamWriter(new GZIPOutputStream(new FileOutputStream(new File(runs, UUID.randomUUID() + ".dgrun"))), StandardCharsets.UTF_8))) {
+            gson.toJson(jsonObject, jsonWriter);
         }
     }
 
-    private CompoundTag createNBT(RoomInfo roomInfo, DungeonRoom dungeonRoom) {
-        CompoundTag compound = new CompoundTag();
-        compound.setShort("Width", (short) (dungeonRoom.getRoomBounds().getMax().getX() - dungeonRoom.getRoomBounds().getMin().getX() + 1));
-        compound.setShort("Height", (short) 255);
-        compound.setShort("Length", (short) (dungeonRoom.getRoomBounds().getMax().getZ() - dungeonRoom.getRoomBounds().getMin().getZ() + 1));
-        int size =compound.getShort("Width") * compound.getShort("Height") * compound.getShort("Length");
+    private JsonObject blockUpdatesJson(List<RoomInfo.BlockUpdate> blockUpdates) {
+        List<String> palette = new ArrayList<>();
+        Map<BlockState, Integer> paletteIndices = new HashMap<>();
+        JsonArray batches = new JsonArray();
+        for (RoomInfo.BlockUpdate blockUpdate : blockUpdates) {
+            JsonArray blocks = new JsonArray();
+            for (RoomInfo.BlockUpdate.BlockUpdateData data : blockUpdate.getUpdatedBlocks()) {
+                int index = paletteIndices.computeIfAbsent(data.getBlock(), state -> {
+                    palette.add(BlockStateParser.serialize(state));
+                    return palette.size() - 1;
+                });
+                JsonArray block = new JsonArray();
+                block.add(data.getPos().getX());
+                block.add(data.getPos().getY());
+                block.add(data.getPos().getZ());
+                block.add(index);
+                blocks.add(block);
+            }
+            JsonObject batch = new JsonObject();
+            batch.addProperty("time", blockUpdate.getTime());
+            batch.add("blocks", blocks);
+            batches.add(batch);
+        }
+        JsonArray paletteJson = new JsonArray();
+        palette.forEach(paletteJson::add);
+        JsonObject result = new JsonObject();
+        result.add("palette", paletteJson);
+        result.add("batches", batches);
+        return result;
+    }
 
-        byte[] blocks = new byte[size];
-        byte[] meta = new byte[size];
-        byte[] extra = new byte[size];
-        byte[] extraNibble = new byte[(int) Math.ceil(size / 2.0)];
-
-        boolean extraEx = false;
-        ListTag tileEntitiesList = new ListTag();
-        for (int x = 0; x < compound.getShort("Width"); x++) {
-            for (int y = 0; y <  compound.getShort("Height"); y++) {
-                for (int z = 0; z < compound.getShort("Length"); z++) {
-                    int index = x + (y * compound.getShort("Length") + z) * compound.getShort("Width");
-                    BlockPos pos = dungeonRoom.getRelativeBlockPosAt(x,y - 70,z);
-                    ChunkData chunkData = initialChunkDataMap.get(new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4));
-
-                    BlockState blockState;
-                    if (chunkData != null) {
-
-                        ExtendedBlockStorage[] blockStorage = chunkData.initialBlockStorages;
-
-                            if (pos.getY() >= 0 && pos.getY() >> 4 < blockStorage.length) {
-                                ExtendedBlockStorage extendedblockstorage = blockStorage[pos.getY() >> 4];
-                                if (extendedblockstorage != null) {
-                                    int j = pos.getX() & 15;
-                                    int k = pos.getY() & 15;
-                                    int i = pos.getZ() & 15;
-                                    blockState = extendedblockstorage.get(j, k, i);
-                                } else {
-                                    blockState = Blocks.air.getDefaultState();
-                                }
-                            } else {
-                                blockState = Blocks.air.getDefaultState();
-                            }
-
-                    } else {
-                        blockState = Blocks.air.getDefaultState();
-                    }
-
-                    int id = Block.getIdFromBlock(blockState.getBlock());
-                    blocks[index] = (byte) id;
-                    meta[index] =  (byte) blockState.getBlock().getMetaFromState(blockState);
-                    if ((extra[index] = (byte) ((id) >> 8)) > 0) {
-                        extraEx = true;
-                    }
+    private SpongeSchematic createSchematic(FinishedRoom room, Map<ChunkPos, ChunkData> chunks) {
+        SpongeSchematic schematic = new SpongeSchematic(room.width, 256, room.length, new int[]{0, -70, 0});
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int y = 0; y < 256; y++) {
+            for (int z = 0; z < room.length; z++) {
+                for (int x = 0; x < room.width; x++) {
+                    pos.set(room.min.getX() + x, y, room.min.getZ() + z);
+                    ChunkData chunkData = chunks.get(new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4));
+                    if (chunkData == null) continue;
+                    schematic.setBlock(x, y, z, chunkData.getBlockState(pos));
                 }
             }
         }
-        for (int i = 0; i < extraNibble.length; i++) {
-            if (i * 2 + 1 < extra.length) {
-                extraNibble[i] = (byte) ((extra[i * 2 + 0] << 4) | extra[i * 2 + 1]);
-            } else {
-                extraNibble[i] = (byte) (extra[i * 2 + 0] << 4);
+
+        for (int cz = room.min.getZ() >> 4; cz <= (room.min.getZ() + room.length - 1) >> 4; cz++) {
+            for (int cx = room.min.getX() >> 4; cx <= (room.min.getX() + room.width - 1) >> 4; cx++) {
+                ChunkData chunkData = chunks.get(new ChunkPos(cx, cz));
+                if (chunkData == null) continue;
+                for (Pair<BlockPos, CompoundTag> blockEntity : chunkData.initialBlockEntities) {
+                    BlockPos at = blockEntity.getLeft();
+                    int x = at.getX() - room.min.getX(), z = at.getZ() - room.min.getZ();
+                    if (x < 0 || z < 0 || x >= room.width || z >= room.length || at.getY() < 0 || at.getY() >= 256) continue;
+                    CompoundTag wrapper = blockEntity.getRight().copy();
+                    wrapper.putIntArray("Pos", new int[]{x, at.getY(), z});
+                    schematic.getBlockEntities().add(wrapper);
+                }
             }
         }
-
-
-        compound.setByteArray("Blocks", blocks);
-        compound.setByteArray("Data", meta);
-        compound.putString("Materials", "Alpha");
-        if (extraEx) {
-            compound.setByteArray("AddBlocks", extraNibble);
-        }
-        compound.put("Entities", new ListTag());
-        compound.put("TileEntities", tileEntitiesList);
-
-        return compound;
+        return schematic;
     }
 
 
@@ -730,17 +625,18 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         if (!FeatureRegistry.DEBUG.isEnabled()) return;
         if (DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext() == null) return;
 
-        Entity hovered = Minecraft.getInstance().pointedEntity;
+        Entity hovered = Minecraft.getInstance().crosshairPickEntity;
         if (hovered == null) return;
         EntityData entityData = entityDataMap.get(hovered.getId());
         if (entityData == null) {
-            RenderUtils.drawTextAtWorld("??Unknown??", (float) hovered.getX(), (float) hovered.getY()+3, (float) hovered.getZ(), 0xFF000000, 0.02f, false, true, event.partialTicks);
+            RenderUtils.drawTextAtWorld(event.container, "??Unknown??", (float) hovered.getX(), (float) hovered.getY()+3, (float) hovered.getZ(), 0xFF000000, 0.02f, false, true, event.partialTicks);
         } else {
             if (entityData.getArmorstand() != null)
-                RenderUtils.drawTextAtWorld(TextUtils.getFormattedText(entityData.getArmorstand()), (float) hovered.getX(), (float) hovered.getY()+3, (float) hovered.getZ(), 0xFF000000, 0.02f, false, true, event.partialTicks);
-            RenderUtils.drawTextAtWorld(entityData.getType(), (float) hovered.getX(), (float) hovered.getY()+3.2f, (float) hovered.getZ(), 0xFF00FF00, 0.02f, false, true, event.partialTicks);
+                RenderUtils.drawTextAtWorld(event.container, entityData.getArmorstand(), (float) hovered.getX(), (float) hovered.getY()+3, (float) hovered.getZ(), 0xFF000000, 0.02f, false, true, event.partialTicks);
+            RenderUtils.drawTextAtWorld(event.container, entityData.getType(), (float) hovered.getX(), (float) hovered.getY()+3.2f, (float) hovered.getZ(), 0xFF00FF00, 0.02f, false, true, event.partialTicks);
             Vec3 pos = entityData.getTrajectory().getFirst().getPos();
             RenderUtils.renderBeaconBeam(
+                    event.container,
                     pos.x,
                     pos.y,
                     pos.z,
@@ -750,13 +646,13 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
             List<Vec3> lines = new ArrayList<>();
             for (EntityData.EntityTrajectory entityTrajectory : entityData.getTrajectory()) {
                 if (entityTrajectory.getPos() == null) {
-                    RenderUtils.drawLinesVec3(lines, new AColor(0,255,0,255), 1.0f, event.partialTicks, false);
+                    RenderUtils.drawLinesVec3(event.container, lines, new AColor(0,255,0,255), 1.0f, event.partialTicks, false);
                     lines.clear();
                     continue;
                 }
                 lines.add(entityTrajectory.getPos());
             }
-            RenderUtils.drawLinesVec3(lines, new AColor(0,255,0,255), 1.0f, event.partialTicks, false);
+            RenderUtils.drawLinesVec3(event.container, lines, new AColor(0,255,0,255), 1.0f, event.partialTicks, false);
         }
     }
 }
