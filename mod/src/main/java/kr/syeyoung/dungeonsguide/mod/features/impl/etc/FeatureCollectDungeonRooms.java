@@ -267,7 +267,6 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
     @DGEventHandler(ignoreDisabled = true)
     public void onChat(ChatReceivedEvent event) {
         if (event.type == 2) return;
-        // old: if (!TextUtils.getFormattedText(event.message).contains(":")) {
         if (!TextUtils.getVisibleText(event.message).contains(":")) {
             // this is not user message.
             if (Minecraft.getInstance().player == null) return;
