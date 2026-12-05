@@ -16,5 +16,6 @@ plugins {
 }
 
 include 'mod'
+include 'loader'
 
 rootProject.name = "Dungeons Guide"

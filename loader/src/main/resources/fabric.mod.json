@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "dungeonsguide_loader",
+  "version": "${version}",
+  "name": "Dungeons Guide Loader",
+  "description": "Loads Dungeons Guide",
+  "license": "AGPL-3.0-or-later",
+  "environment": "client",
+  "entrypoints": {
+    "preLaunch": [
+      "kr.syeyoung.dungeonsguide.loader.FabricEntrypoint"
+    ],
+    "client": [
+      "kr.syeyoung.dungeonsguide.loader.FabricEntrypoint"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "26.2",
+    "java": ">=25"
+  }
+}

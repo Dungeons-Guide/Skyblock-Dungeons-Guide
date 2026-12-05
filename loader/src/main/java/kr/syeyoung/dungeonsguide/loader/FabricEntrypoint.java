@@ -1,0 +1,144 @@
+/*
+ * Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
+ * Copyright (C) 2026  cyoung06 (syeyoung)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package kr.syeyoung.dungeonsguide.loader;
+
+import kr.syeyoung.dungeonsguide.loader.auth.AuthManager;
+import kr.syeyoung.dungeonsguide.loader.branch.UpdateRetrieverUtil;
+import kr.syeyoung.dungeonsguide.loader.exceptions.DungeonsGuideLoadingException;
+import kr.syeyoung.dungeonsguide.loader.exceptions.NoSuitableLoaderFoundException;
+import kr.syeyoung.dungeonsguide.loader.exceptions.NoVersionFoundException;
+import kr.syeyoung.dungeonsguide.loader.gui.ChooserWindow;
+import kr.syeyoung.dungeonsguide.loader.gui.ErrorWindow;
+import kr.syeyoung.dungeonsguide.loader.gui.SplashWindow;
+import kr.syeyoung.dungeonsguide.loader.source.IDGSource;
+import kr.syeyoung.dungeonsguide.loader.source.JarSource;
+import kr.syeyoung.dungeonsguide.loader.source.LocalSource;
+import kr.syeyoung.dungeonsguide.loader.source.RemoteSource;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.security.Security;
+
+public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializer {
+    public static final String POLICY = "https://v2.dungeons.guide/privacyPolicy.gui";
+    public static final String DOMAIN = "https://v2.dungeons.guide/api";
+
+    private static final Logger logger = LogManager.getLogger("DungeonsGuideLoader");
+
+    private static ChainLoader chainLoader;
+
+    @Override
+    public void onPreLaunch() {
+        if (FabricLoader.getInstance().isModLoaded("dungeonsguide")) {
+            logger.info("Dungeons Guide is already loaded, not chain-loading");
+            return;
+        }
+
+        Path extractDir = FabricLoader.getInstance().getGameDir().resolve(".dungeonsguide");
+        LoaderConfig config;
+        try {
+            config = LoaderConfig.load(FabricLoader.getInstance().getConfigDir().resolve("dungeonsguide").resolve("loader.json"));
+            config.save();
+        } catch (IOException e) {
+            logger.error("Failed to read loader.json", e);
+            return;
+        }
+
+        Security.addProvider(new BouncyCastleProvider());
+        AuthManager.getInstance().init();
+
+        ChainLoader loader = new ChainLoader(extractDir);
+        try {
+            IDGSource source = null;
+            boolean choose = false;
+            String loaderName = System.getProperty("dg.loader", config.getModsource());
+            try {
+                if ("devenv".equals(loaderName)) {
+                    throw new DungeonsGuideLoadingException("devenv: dungeonsguide is not loaded by Fabric");
+                } else if ("local".equals(loaderName) || ("auto".equals(loaderName) && FabricEntrypoint.class.getResource(LocalSource.CLASS) != null)) {
+                    source = new LocalSource();
+                } else if ("jar".equals(loaderName) || ("auto".equals(loaderName) && FabricEntrypoint.class.getResource(JarSource.BUNDLED) != null)) {
+                    source = new JarSource(extractDir);
+                } else if ("remote".equals(loaderName) || "auto".equals(loaderName)) {
+                    String branch = System.getProperty("branch", config.getRemoteBranch());
+                    String version = System.getProperty("version", config.getRemoteVersion());
+                    try {
+                        UpdateRetrieverUtil.VersionInfo versionInfo = UpdateRetrieverUtil.getIds(branch, version);
+                        source = new RemoteSource(versionInfo.getFriendlyBranchName(), versionInfo.getBranchId(), versionInfo.getUpdateId(), extractDir);
+                    } catch (IOException e) {
+                        throw new NoVersionFoundException(branch, version, "IO err", e);
+                    }
+                } else {
+                    throw new NoSuitableLoaderFoundException(System.getProperty("dg.loader"), config.getModsource());
+                }
+            } catch (NoSuitableLoaderFoundException | NoVersionFoundException e) {
+                logger.error("No Dungeons Guide version to load", e);
+                choose = true;
+            }
+
+            if (!choose) {
+                try (SplashWindow splash = new SplashWindow("Loading Dungeons Guide " + source.sourceName() + ":" + source.version())) {
+                    choose = splash.waitForChoose(10000);
+                } catch (IOException e) {
+                    logger.warn("Failed to show the splash", e);
+                }
+            }
+
+            if (choose) {
+                try (ChooserWindow chooser = new ChooserWindow()) {
+                    source = chooser.choose(extractDir, config);
+                } catch (IOException e) {
+                    throw new DungeonsGuideLoadingException("The version chooser failed", e);
+                }
+            }
+            if (source == null) return;
+
+            loader.load(source);
+            chainLoader = loader;
+        } catch (DungeonsGuideLoadingException e) {
+            logger.error("Failed to load Dungeons Guide", e);
+            try (ErrorWindow error = new ErrorWindow(e)) {
+                error.waitForContinue();
+            } catch (IOException e2) {
+                logger.error("Failed to show the error window", e2);
+            }
+        }
+    }
+
+    @Override
+    public void onInitializeClient() {
+        if (chainLoader == null) return;
+        try {
+            chainLoader.initialize();
+        } catch (DungeonsGuideLoadingException e) {
+            logger.error("Failed to initialize Dungeons Guide", e);
+            try (ErrorWindow error = new ErrorWindow(e)) {
+                error.waitForContinue();
+            } catch (IOException e2) {
+                logger.error("Failed to show the error window", e2);
+            }
+        }
+    }
+}

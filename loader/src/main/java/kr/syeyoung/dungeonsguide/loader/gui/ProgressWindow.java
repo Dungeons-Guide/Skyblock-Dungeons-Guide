@@ -1,0 +1,107 @@
+/*
+ * Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
+ * Copyright (C) 2026  cyoung06 (syeyoung)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package kr.syeyoung.dungeonsguide.loader.gui;
+
+import javax.swing.*;
+import java.awt.*;
+import java.io.EOFException;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.Serializable;
+import java.util.List;
+
+public class ProgressWindow implements AutoCloseable {
+    public record Bar(String name, String title, int step, int steps) implements Serializable {}
+
+    private sealed interface ToWindow extends Serializable {}
+    private record Bars(List<Bar> bars) implements ToWindow {}
+
+    private static final Color BACKGROUND = new Color(0x111111);
+    private static final Color BAR_BACKGROUND = new Color(0x222222);
+    private static final Color BAR = new Color(0x1E387A);
+
+    private final ForkedJvm jvm;
+
+    public ProgressWindow() throws IOException {
+        jvm = new ForkedJvm(ProgressWindow.class);
+    }
+
+    public void show(List<Bar> bars) throws IOException {
+        jvm.send(new Bars(bars));
+    }
+
+    @Override
+    public void close() {
+        jvm.close();
+    }
+
+    public static void main(String[] args) throws IOException, ClassNotFoundException {
+        System.setOut(System.err);
+        ObjectInputStream in = new ObjectInputStream(System.in);
+        Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+        UIManager.put("Label.font", font);
+        UIManager.put("Label.foreground", Color.WHITE);
+
+        JFrame frame = new JFrame("Dungeons Guide");
+        frame.setUndecorated(true);
+        frame.setResizable(false);
+        JPanel root = (JPanel) frame.getContentPane();
+        root.setBackground(BACKGROUND);
+        JPanel bars = new JPanel(new GridLayout(0, 1, 0, 20));
+        bars.setOpaque(false);
+        root.add(new Padding(new Insets(20, 20, 20, 20), bars));
+
+        while (true) {
+            ToWindow message;
+            try {
+                message = (ToWindow) in.readObject();
+            } catch (EOFException ignored) {
+                break;
+            }
+            switch (message) {
+                case Bars update -> EventQueue.invokeLater(() -> {
+                    bars.removeAll();
+                    for (Bar bar : update.bars()) {
+                        JPanel row = new JPanel(new GridLayout(3, 1, 0, 4));
+                        row.setOpaque(false);
+                        row.add(new JLabel(bar.name()));
+                        row.add(new JLabel(bar.title()));
+                        row.add(new JComponent() {
+                            @Override
+                            protected void paintComponent(Graphics g) {
+                                g.setColor(BAR_BACKGROUND);
+                                g.fillRect(0, 0, getWidth(), getHeight());
+                                g.setColor(BAR);
+                                g.fillRect(0, 0, bar.steps() == 0 ? 0 : getWidth() * bar.step() / bar.steps(), getHeight());
+                            }
+                        });
+                        bars.add(row);
+                    }
+                    frame.setSize(640, 40 + update.bars().size() * 120);
+                    frame.setLocationRelativeTo(null);
+                    bars.revalidate();
+                    bars.repaint();
+                    frame.setVisible(true);
+                });
+            }
+        }
+        frame.dispose();
+        System.exit(0);
+    }
+}
