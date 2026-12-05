@@ -21,9 +21,7 @@ package kr.syeyoung.dungeonsguide.mod.features.impl.etc;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.google.gson.TypeAdapter;
 import com.google.gson.internal.Streams;
 import com.google.gson.stream.JsonReader;
@@ -37,6 +35,7 @@ import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
 import kr.syeyoung.dungeonsguide.mod.config.types.TCBoolean;
 import kr.syeyoung.dungeonsguide.mod.dungeon.DungeonContext;
+import kr.syeyoung.dungeonsguide.mod.dungeon.data.DgRun;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.DungeonRoomInfo;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.SpongeSchematic;
 import kr.syeyoung.dungeonsguide.mod.dungeon.map.DungeonRoomScaffoldParser;
@@ -72,7 +71,6 @@ import lombok.Getter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -99,16 +97,12 @@ import org.apache.commons.lang3.tuple.Pair;
 
 import java.awt.*;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
-import java.util.zip.GZIPOutputStream;
 
 public class FeatureCollectDungeonRooms extends SimpleFeature {
     public FeatureCollectDungeonRooms() {
@@ -191,18 +185,7 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
     }
 
     public static class RoomInfo {
-        @AllArgsConstructor @Data
-        public static class BlockUpdate {
-            @AllArgsConstructor @Data
-            public static class BlockUpdateData {
-                private BlockPos pos;
-                private BlockState block;
-            }
-
-            private List<BlockUpdateData> updatedBlocks = new ArrayList<>();
-            private long time;
-        }
-        private List<BlockUpdate> blockUpdates = new ArrayList<>();
+        private List<DgRun.BlockUpdate> blockUpdates = new ArrayList<>();
 
         private List<Interaction> interactions = new ArrayList<>();
         @Data @AllArgsConstructor
@@ -421,7 +404,7 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         for (Map.Entry<DungeonRoom, List<Pair<BlockPos, BlockState>>> dungeonRoomListEntry : updatePerRoom.entrySet()) {
             RoomInfo roomInfo = roomInfoMap.get(dungeonRoomListEntry.getKey());
             if (roomInfo  == null) continue;
-            roomInfo.blockUpdates.add(new RoomInfo.BlockUpdate(dungeonRoomListEntry.getValue().stream().map(it -> new RoomInfo.BlockUpdate.BlockUpdateData(it.getLeft(), it.getRight())).collect(Collectors.toList()), System.currentTimeMillis()));
+            roomInfo.blockUpdates.add(new DgRun.BlockUpdate(dungeonRoomListEntry.getValue().stream().map(it -> new DgRun.BlockUpdate.BlockUpdateData(it.getLeft(), it.getRight())).collect(Collectors.toList()), System.currentTimeMillis()));
             roomInfo.minX = dungeonRoomListEntry.getKey().getRoomBounds().getMin().getX();
             roomInfo.minZ = dungeonRoomListEntry.getKey().getRoomBounds().getMin().getZ();
 
@@ -446,7 +429,7 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
 
     @AllArgsConstructor
     private static class FinishedRoom {
-        private final JsonObject header;
+        private final DgRun run;
         private final RoomInfo roomInfo;
         private final BlockPos min;
         private final int width, length;
@@ -467,24 +450,24 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         List<FinishedRoom> finished = new ArrayList<>();
         for (Map.Entry<DungeonRoom, RoomInfo> dungeonRoomRoomInfoEntry : rooms.entrySet()) {
             DungeonRoom dungeonRoom = dungeonRoomRoomInfoEntry.getKey();
-            JsonObject jsonObject = new JsonObject();
+            DgRun run = new DgRun();
             DungeonRoomInfo dri = dungeonRoom.getDungeonRoomInfo();
             if (dri != null) {
-                jsonObject.addProperty("uuid", dri.getUuid().toString());
-                jsonObject.addProperty("name", dri.getName());
+                run.setUuid(dri.getUuid());
+                run.setName(dri.getName());
             }
-            jsonObject.addProperty("rot", dungeonRoom.getRoomMatcher().getRotation());
-            jsonObject.addProperty("dungeon", dungeonRoom.getContext().getDungeonName());
-            jsonObject.addProperty("correlation", correlationId);
-            jsonObject.addProperty("minX", dungeonRoomRoomInfoEntry.getValue().minX);
-            jsonObject.addProperty("minZ", dungeonRoomRoomInfoEntry.getValue().minZ);
-            jsonObject.addProperty("shape", dungeonRoom.getRoomBounds().getShape());
-            jsonObject.addProperty("color", dungeonRoom.getColor());
-            jsonObject.addProperty("secrets", dungeonRoom.getTotalSecrets());
+            run.setRot(dungeonRoom.getRoomMatcher().getRotation());
+            run.setDungeon(dungeonRoom.getContext().getDungeonName());
+            run.setCorrelation(correlationId);
+            run.setMinX(dungeonRoomRoomInfoEntry.getValue().minX);
+            run.setMinZ(dungeonRoomRoomInfoEntry.getValue().minZ);
+            run.setShape(dungeonRoom.getRoomBounds().getShape());
+            run.setColor(dungeonRoom.getColor());
+            run.setSecrets(dungeonRoom.getTotalSecrets());
 
             BlockPos min = dungeonRoom.getRoomBounds().getMin();
             BlockPos max = dungeonRoom.getRoomBounds().getMax();
-            finished.add(new FinishedRoom(jsonObject, dungeonRoomRoomInfoEntry.getValue(), min, max.getX() - min.getX() + 1, max.getZ() - min.getZ() + 1));
+            finished.add(new FinishedRoom(run, dungeonRoomRoomInfoEntry.getValue(), min, max.getX() - min.getX() + 1, max.getZ() - min.getZ() + 1));
         }
         RegistryAccess registryAccess = event.world.registryAccess();
         writer.execute(() -> {
@@ -540,52 +523,18 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
                 })
                 .create();
 
-        JsonObject jsonObject = room.header;
+        DgRun run = room.run;
         RoomInfo roomInfo = room.roomInfo;
-        jsonObject.add("entities", gson.toJsonTree(roomInfo.entityData));
-        jsonObject.add("blockupdates", blockUpdatesJson(roomInfo.blockUpdates));
-        jsonObject.add("chats", gson.toJsonTree(roomInfo.systemMessages));
-        jsonObject.add("interactions", gson.toJsonTree(roomInfo.interactions));
-        jsonObject.add("player", gson.toJsonTree(roomInfo.playerTrajactory));
-        jsonObject.addProperty("version", "3");
-        jsonObject.addProperty("schematic", Base64.getEncoder().encodeToString(createSchematic(room, chunks).write()));
+        run.setEntities(gson.toJsonTree(roomInfo.entityData));
+        run.setBlockUpdates(roomInfo.blockUpdates);
+        run.setChats(gson.toJsonTree(roomInfo.systemMessages));
+        run.setInteractions(gson.toJsonTree(roomInfo.interactions));
+        run.setPlayer(gson.toJsonTree(roomInfo.playerTrajactory));
+        run.setSchematic(createSchematic(room, chunks));
 
         File runs = new File(Main.getConfigDir(), "runs");
         runs.mkdirs();
-        try (JsonWriter jsonWriter = new JsonWriter(new OutputStreamWriter(new GZIPOutputStream(new FileOutputStream(new File(runs, UUID.randomUUID() + ".dgrun"))), StandardCharsets.UTF_8))) {
-            gson.toJson(jsonObject, jsonWriter);
-        }
-    }
-
-    private JsonObject blockUpdatesJson(List<RoomInfo.BlockUpdate> blockUpdates) {
-        List<String> palette = new ArrayList<>();
-        Map<BlockState, Integer> paletteIndices = new HashMap<>();
-        JsonArray batches = new JsonArray();
-        for (RoomInfo.BlockUpdate blockUpdate : blockUpdates) {
-            JsonArray blocks = new JsonArray();
-            for (RoomInfo.BlockUpdate.BlockUpdateData data : blockUpdate.getUpdatedBlocks()) {
-                int index = paletteIndices.computeIfAbsent(data.getBlock(), state -> {
-                    palette.add(BlockStateParser.serialize(state));
-                    return palette.size() - 1;
-                });
-                JsonArray block = new JsonArray();
-                block.add(data.getPos().getX());
-                block.add(data.getPos().getY());
-                block.add(data.getPos().getZ());
-                block.add(index);
-                blocks.add(block);
-            }
-            JsonObject batch = new JsonObject();
-            batch.addProperty("time", blockUpdate.getTime());
-            batch.add("blocks", blocks);
-            batches.add(batch);
-        }
-        JsonArray paletteJson = new JsonArray();
-        palette.forEach(paletteJson::add);
-        JsonObject result = new JsonObject();
-        result.add("palette", paletteJson);
-        result.add("batches", batches);
-        return result;
+        run.write(new File(runs, UUID.randomUUID() + ".dgrun"));
     }
 
     private SpongeSchematic createSchematic(FinishedRoom room, Map<ChunkPos, ChunkData> chunks) {

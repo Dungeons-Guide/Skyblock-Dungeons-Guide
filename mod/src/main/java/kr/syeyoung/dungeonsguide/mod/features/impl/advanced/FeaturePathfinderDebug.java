@@ -161,7 +161,6 @@ public class FeaturePathfinderDebug extends SimpleFeature {
                 cnt++;
                 Color c = Color.getHSBColor(cnt / ((float)precalcs.size() * pfDebugPts.size()), 1.0f, 1.0f);
 
-                // TODO: 1.8.9 turned depth off around this, so the first run of strips was see-through; the engine decides depth per run here
                 ClassicPathDisplayEngine.drawLinesPathfindNode(res.getNodeList(),
                         new AColor(c.getRGB(),true), 3.0f, event);
 

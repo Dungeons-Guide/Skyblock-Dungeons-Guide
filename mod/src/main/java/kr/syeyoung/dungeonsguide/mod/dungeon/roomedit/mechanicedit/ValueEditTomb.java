@@ -19,7 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.mechanicedit;
 
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
-import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDungeonRooms;
+import kr.syeyoung.dungeonsguide.mod.dungeon.data.DgRun;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonTombState.DungeonTombData;
@@ -87,9 +87,9 @@ public class ValueEditTomb extends AnnotatedImportOnlyWidget implements ValueEdi
 
     @On(functionName = "expand")
     public void expand() {
-        for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate blockUpdate : FeatureRegistry.ADVANCED_ROOMEDIT.getBlockUpdates()) {
+        for (DgRun.BlockUpdate blockUpdate : FeatureRegistry.ADVANCED_ROOMEDIT.getBlockUpdates()) {
             boolean found = false;
-            for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
+            for (DgRun.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
                 if (updatedBlock.getPos().equals(dungeonTomb.getSecretPoint().getOffsetPointList().get(0).getBlockPos(EditingContext.getEditingContext().getRoom()))
                         && updatedBlock.getBlock().is(Blocks.AIR)) {
                     found = true;
@@ -97,7 +97,7 @@ public class ValueEditTomb extends AnnotatedImportOnlyWidget implements ValueEdi
                 }
             }
             if (found) {
-                for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
+                for (DgRun.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
                     OffsetPoint pt = new OffsetPoint(EditingContext.getEditingContext().getRoom(), updatedBlock.getPos());
                     if (!dungeonTomb.getSecretPoint().getOffsetPointList().contains(pt))
                         dungeonTomb.getSecretPoint().getOffsetPointList().add(pt);

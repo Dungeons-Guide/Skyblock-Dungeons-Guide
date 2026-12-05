@@ -19,7 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.mechanicedit;
 
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
-import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDungeonRooms;
+import kr.syeyoung.dungeonsguide.mod.dungeon.data.DgRun;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.DungeonBreakableWallState;
@@ -86,9 +86,9 @@ public class ValueEditBreakableWall extends AnnotatedImportOnlyWidget implements
 
     @On(functionName = "expand")
     public void expand() {
-        for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate blockUpdate : FeatureRegistry.ADVANCED_ROOMEDIT.getBlockUpdates()) {
+        for (DgRun.BlockUpdate blockUpdate : FeatureRegistry.ADVANCED_ROOMEDIT.getBlockUpdates()) {
             boolean found = false;
-            for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
+            for (DgRun.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
                 if (updatedBlock.getPos().equals(dungeonBreakableWall.getSecretPoint().getOffsetPointList().get(0).getBlockPos(EditingContext.getEditingContext().getRoom()))
                         && updatedBlock.getBlock().is(Blocks.AIR)) {
                     found = true;
@@ -96,7 +96,7 @@ public class ValueEditBreakableWall extends AnnotatedImportOnlyWidget implements
                 }
             }
             if (found) {
-                for (FeatureCollectDungeonRooms.RoomInfo.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
+                for (DgRun.BlockUpdate.BlockUpdateData updatedBlock : blockUpdate.getUpdatedBlocks()) {
                     OffsetPoint pt = new OffsetPoint(EditingContext.getEditingContext().getRoom(), updatedBlock.getPos());
                     if (!dungeonBreakableWall.getSecretPoint().getOffsetPointList().contains(pt))
                         dungeonBreakableWall.getSecretPoint().getOffsetPointList().add(pt);

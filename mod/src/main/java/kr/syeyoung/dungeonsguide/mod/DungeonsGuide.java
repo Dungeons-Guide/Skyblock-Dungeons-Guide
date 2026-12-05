@@ -42,6 +42,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import kr.syeyoung.dungeonsguide.mod.commands.CommandDungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.commands.CommandReparty;
+import kr.syeyoung.dungeonsguide.mod.commands.CommandDgDebugRoomProcess;
 import kr.syeyoung.dungeonsguide.mod.config.Config;
 import kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3.ConfigGuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingPage;
@@ -155,11 +156,13 @@ public class DungeonsGuide {
     @Getter
     CommandDungeonsGuide commandDungeonsGuide;
     CommandDgDebug commandDgDebug;
+    CommandDgDebugRoomProcess commandDgDebugRoomProcess;
 
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandEvent event) {
         CommandRegistrationHelper.registerCommands(event.dispatcher, commandDungeonsGuide);
         CommandRegistrationHelper.registerCommands(event.dispatcher, commandDgDebug);
+        CommandRegistrationHelper.registerCommands(event.dispatcher, commandDgDebugRoomProcess);
 
         CommandNode<FabricClientCommandSource> dg = event.dispatcher.getRoot().getChild("dg");
         for (String alias : CommandDungeonsGuide.ALIASES) {
@@ -248,6 +251,7 @@ public class DungeonsGuide {
 
         commandDungeonsGuide = new CommandDungeonsGuide();
         commandDgDebug = new CommandDgDebug();
+        commandDgDebugRoomProcess = new CommandDgDebugRoomProcess();
 
         registerEventsForge(commandDgDebug);
         registerEventsForge(commandDungeonsGuide);
