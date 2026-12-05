@@ -119,6 +119,42 @@ tasks.withType(JavaCompile) {
     options.compilerArgs += ["-parameters"]
 }
 
+// buildNatives rebuilds the committed libraries in src/main/resources/native from the native/ submodules for the
+// host platform (macOS builds one universal dylib for both arch folders). Not part of the normal build.
+// Needs cmake, ninja, a C++ compiler and a JDK for the JNI headers.
+def nativeLibraries = ["dptsp", "waterboard"]
+def nativeOnMac = System.getProperty("os.name").toLowerCase().contains("mac")
+def nativeArchDirs = nativeOnMac ? ["aarch64", "x86_64"] : [System.getProperty("os.arch") in ["aarch64", "arm64"] ? "aarch64" : "x86_64"]
+
+nativeLibraries.each { lib ->
+    def nativeBuildDir = layout.buildDirectory.dir("natives/$lib").get().asFile
+    def configure = tasks.register("configureNative${lib.capitalize()}", Exec) {
+        def arguments = ["cmake", "-S", rootProject.file("native/$lib").absolutePath, "-B", nativeBuildDir.absolutePath, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release"]
+        if (nativeOnMac) arguments << "-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64"
+        commandLine arguments
+    }
+    tasks.register("compileNative${lib.capitalize()}", Exec) {
+        dependsOn configure
+        commandLine "cmake", "--build", nativeBuildDir.absolutePath
+    }
+}
+
+tasks.register("buildNatives", Copy) {
+    dependsOn nativeLibraries.collect { "compileNative${it.capitalize()}" }
+    into "src/main/resources/native"
+    nativeArchDirs.each { archDir ->
+        into(archDir) {
+            nativeLibraries.each { lib ->
+                from(layout.buildDirectory.dir("natives/$lib")) {
+                    include "lib${lib}.dylib", "lib${lib}.so", "${lib}.dll", "lib${lib}.dll"
+                }
+            }
+            // System.mapLibraryName gives <name>.dll; MinGW names it lib<name>.dll
+            rename { it.startsWith("lib") && it.endsWith(".dll") ? it.substring(3) : it }
+        }
+    }
+}
+
 signing {
     required(project.findProperty("dg.dosign") == "true")
     useGpgCmd()

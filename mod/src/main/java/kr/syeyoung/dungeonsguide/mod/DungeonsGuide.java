@@ -24,6 +24,7 @@ import kr.syeyoung.dungeonsguide.mod.render.world.EntityHighlightLayer;
 import kr.syeyoung.dungeonsguide.mod.render.world.renderer.BlockGhostFeatureRenderer;
 import kr.syeyoung.dungeonsguide.mod.render.world.renderer.WorldImageFeatureRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.FeatureRendererRegistry;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -66,7 +67,6 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.DomElementRegistry;
 import kr.syeyoung.dungeonsguide.mod.overlay.OverlayManager;
 import kr.syeyoung.dungeonsguide.mod.party.PartyManager;
 import kr.syeyoung.dungeonsguide.mod.player.PlayerManager;
-import kr.syeyoung.dungeonsguide.mod.shader.ShaderManager;
 import kr.syeyoung.dungeonsguide.mod.stomp.StompManager;
 import kr.syeyoung.dungeonsguide.mod.utils.BlockCache;
 import kr.syeyoung.dungeonsguide.mod.utils.TimeScoreUtil;
@@ -75,7 +75,9 @@ import kr.syeyoung.dungeonsguide.mod.wsresource.StaticResourceCache;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import kr.syeyoung.dungeonsguide.mod.utils.ProgressManager;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
 import org.apache.logging.log4j.LogManager;
@@ -195,10 +197,13 @@ public class DungeonsGuide {
         FeatureRendererRegistry.register(BlockHighlightFeatureRenderer.TYPE, BlockHighlightFeatureRenderer::new);
         FeatureRendererRegistry.register(WorldImageFeatureRenderer.TYPE, WorldImageFeatureRenderer::new);
         FeatureRendererRegistry.register(BlockGhostFeatureRenderer.TYPE, BlockGhostFeatureRenderer::new);
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(Identifier.fromNamespaceAndPath("dungeonsguide", "resources"), (ResourceManagerReloadListener) this::onResourceReload);
     }
 
     public void init(File f) {
         ProgressManager.ProgressBar progressbar = ProgressManager.push("DungeonsGuide", 5);
+
+        GLCursors.setupCursors();
 
 
         progressbar.step("Creating Configuration");
@@ -301,10 +306,7 @@ public class DungeonsGuide {
     // hotswap fails in dev env due to intellij auto log collection or smth. it holds ref to stacktrace.
 
 
-    // TODO: nothing calls this on 26.1 yet, used to be called by the loader on resource reload
     public void onResourceReload(ResourceManager a) {
-        GLCursors.setupCursors();
-        ShaderManager.onResourceReload();
         DomElementRegistry.onResourceManagerReload();
     }
 
