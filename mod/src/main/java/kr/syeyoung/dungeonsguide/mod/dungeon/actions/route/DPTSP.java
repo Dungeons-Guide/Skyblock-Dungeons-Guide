@@ -21,6 +21,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class DPTSP {
+    private static final long SOLVE_TIMEOUT_MILLIS = 10000;
+
     private final RoomPresetPathPlanner pathPlanner;
     private final ActionDAG dag;
     private final Vec3 start;
@@ -92,8 +94,10 @@ public class DPTSP {
         if (nativeLoaded) {
             try {
                 long handle = startCoroutine();
+                long deadline = System.currentTimeMillis() + SOLVE_TIMEOUT_MILLIS;
                 try {
                     while (true) {
+                        if (System.currentTimeMillis() > deadline) throw new IllegalStateException("TSP solver took longer than " + SOLVE_TIMEOUT_MILLIS + "ms in " + dungeonRoom.getDungeonRoomInfo().getName());
                         roomState.setPlayerPos(new Vec3(getX(handle), getY(handle), getZ(handle)));
                         roomState.setOpenMechanicsBitset(getMech(handle));
                         double cost = everyNode[getNode(handle)].getAction().evalulateCost(roomState, dungeonRoom, cache, pathPlanner);

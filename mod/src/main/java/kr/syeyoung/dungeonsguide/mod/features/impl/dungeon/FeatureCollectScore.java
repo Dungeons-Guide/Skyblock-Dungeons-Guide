@@ -34,6 +34,8 @@ import org.apache.logging.log4j.Logger;
 import org.json.JSONObject;
 
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import net.minecraft.network.chat.Component;
 
 public class FeatureCollectScore extends SimpleFeature {
@@ -64,7 +66,10 @@ public class FeatureCollectScore extends SimpleFeature {
 
         String target = null;
         try {
-            target = StaticResourceCache.INSTANCE.getResource(StaticResourceCache.DATA_COLLECTION).get().getValue();
+            target = StaticResourceCache.INSTANCE.getResource(StaticResourceCache.DATA_COLLECTION).get(1, TimeUnit.SECONDS).getValue();
+        } catch (TimeoutException e) {
+            logger.warn("Timed out getting the data collection resource while trying to send dungeons scored");
+            return;
         } catch (InterruptedException | ExecutionException e) {
             e.printStackTrace();
             throw new RuntimeException(e);
