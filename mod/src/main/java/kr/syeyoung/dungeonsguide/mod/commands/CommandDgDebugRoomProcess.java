@@ -33,13 +33,17 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoomInfoRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.function.FailableRunnable;
 
@@ -50,6 +54,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -499,8 +504,69 @@ public class CommandDgDebugRoomProcess {
         });
     }
 
+    private static OffsetPoint headSecretPoint(DungeonMechanicData value) {
+        if (value instanceof DungeonSecretEssenceState.DungeonSecretEssenceData data) return data.getSecretPoint();
+        if (value instanceof DungeonRedstoneKeyState.DungeonRedstoneKeyData data) return data.getSecretPoint();
+        if (value instanceof DungeonWizardCrystalState.DungeonWizardCrystalData data) return data.getSecretPoint();
+        return null;
+    }
+
+    private static CompoundTag blockEntityAt(DungeonRoomInfo dungeonRoomInfo, OffsetPoint offsetPoint) {
+        SpongeSchematic schematic = dungeonRoomInfo.getSpongeSchematic();
+        int[] offset = schematic.getOffset();
+        int[] pos = {offsetPoint.getX() - offset[0], offsetPoint.getY() - offset[1], offsetPoint.getZ() - offset[2]};
+        for (Tag tag : schematic.getBlockEntities()) {
+            CompoundTag blockEntity = (CompoundTag) tag;
+            if (Arrays.equals(blockEntity.getIntArray("Pos").orElse(null), pos)) return blockEntity;
+        }
+        return null;
+    }
+
+    private static void textureHead(DungeonRoomInfo dungeonRoomInfo, OffsetPoint offsetPoint, CompoundTag headData) {
+        if (headData == null) return;
+        CompoundTag existing = blockEntityAt(dungeonRoomInfo, offsetPoint);
+        if (existing != null && existing.getStringOr("Id", "").equals("minecraft:skull")) return;
+
+        SpongeSchematic schematic = dungeonRoomInfo.getSpongeSchematic();
+        if (existing != null) schematic.getBlockEntities().remove(existing);
+        int[] offset = schematic.getOffset();
+        CompoundTag blockEntity = new CompoundTag();
+        blockEntity.putIntArray("Pos", new int[] {offsetPoint.getX() - offset[0], offsetPoint.getY() - offset[1], offsetPoint.getZ() - offset[2]});
+        blockEntity.putString("Id", "minecraft:skull");
+        blockEntity.put("Data", headData.copy());
+        schematic.getBlockEntities().add(blockEntity);
+        dungeonRoomInfo.setBlock(offsetPoint, dungeonRoomInfo.getBlock(offsetPoint, 0));
+        System.out.println("textured head "+offsetPoint+" on "+dungeonRoomInfo.getName());
+    }
+
+    // the side where both chests have air in front; null if that isn't exactly one side
+    private static Direction doubleChestFacing(DungeonRoomInfo dungeonRoomInfo, OffsetPoint offsetPoint, OffsetPoint offsetPoint2) {
+        Direction axis = offsetPoint.getZ() == offsetPoint2.getZ() ? Direction.EAST : Direction.SOUTH;
+        Direction found = null;
+        for (Direction side : new Direction[] {axis.getClockWise(), axis.getCounterClockWise()}) {
+            if (!dungeonRoomInfo.getBlock(offsetPoint.getX() + side.getStepX(), offsetPoint.getY(), offsetPoint.getZ() + side.getStepZ(), 0).isAir()) continue;
+            if (!dungeonRoomInfo.getBlock(offsetPoint2.getX() + side.getStepX(), offsetPoint2.getY(), offsetPoint2.getZ() + side.getStepZ(), 0).isAir()) continue;
+            if (found != null) return null;
+            found = side;
+        }
+        return found;
+    }
+
     @DGCommand("dgdebug roomprocess placesecretblocks")
     public void placeSecretBlocks() {
+        Map<Class<?>, CompoundTag> headData = new HashMap<>();
+        for (DungeonRoomInfo dungeonRoomInfo : DungeonRoomInfoRegistry.getRegistered()) {
+            if (!dungeonRoomInfo.hasSchematic()) continue;
+            for (DungeonMechanicData value : dungeonRoomInfo.getMechanics().values()) {
+                OffsetPoint offsetPoint = headSecretPoint(value);
+                if (offsetPoint == null || headData.containsKey(value.getClass())) continue;
+                if (!(dungeonRoomInfo.getBlock(offsetPoint, 0).getBlock() instanceof AbstractSkullBlock)) continue;
+                CompoundTag blockEntity = blockEntityAt(dungeonRoomInfo, offsetPoint);
+                if (blockEntity == null || !blockEntity.getStringOr("Id", "").equals("minecraft:skull")) continue;
+                headData.put(value.getClass(), blockEntity.getCompoundOrEmpty("Data"));
+            }
+        }
+
         for (DungeonRoomInfo dungeonRoomInfo : DungeonRoomInfoRegistry.getRegistered()) {
             if (!dungeonRoomInfo.hasSchematic()) {
                 System.out.println("world null for " + dungeonRoomInfo.getName());
@@ -513,18 +579,21 @@ public class CommandDgDebugRoomProcess {
                         System.out.println("setblock "+offsetPoint+" to skul on "+dungeonRoomInfo.getName());
                         dungeonRoomInfo.setBlock(offsetPoint, Blocks.PLAYER_HEAD.defaultBlockState());
                     }
+                    textureHead(dungeonRoomInfo, offsetPoint, headData.get(value.getClass()));
                 } else if (value instanceof DungeonRedstoneKeyState.DungeonRedstoneKeyData) {
                     OffsetPoint offsetPoint = ((DungeonRedstoneKeyState.DungeonRedstoneKeyData) value).getSecretPoint();
                     if (!(dungeonRoomInfo.getBlock(offsetPoint, 0).getBlock() instanceof AbstractSkullBlock)) {
                         System.out.println("setblock "+offsetPoint+" to skul on "+dungeonRoomInfo.getName());
                         dungeonRoomInfo.setBlock(offsetPoint, Blocks.PLAYER_HEAD.defaultBlockState());
                     }
+                    textureHead(dungeonRoomInfo, offsetPoint, headData.get(value.getClass()));
                 } else if (value instanceof DungeonWizardCrystalState.DungeonWizardCrystalData) {
                     OffsetPoint offsetPoint = ((DungeonWizardCrystalState.DungeonWizardCrystalData) value).getSecretPoint();
                         if (!(dungeonRoomInfo.getBlock(offsetPoint, 0).getBlock() instanceof AbstractSkullBlock)) {
                             System.out.println("setblock "+offsetPoint+" to skul on "+dungeonRoomInfo.getName());
                             dungeonRoomInfo.setBlock(offsetPoint, Blocks.PLAYER_HEAD.defaultBlockState());
                         }
+                    textureHead(dungeonRoomInfo, offsetPoint, headData.get(value.getClass()));
                 } else if (value instanceof DungeonSecretChestState.DungeonSecretChestData) {
                     OffsetPoint offsetPoint = ((DungeonSecretChestState.DungeonSecretChestData) value).getSecretPoint();
                         if (!dungeonRoomInfo.getBlock(offsetPoint, 0).is(Blocks.CHEST)) {
@@ -539,14 +608,23 @@ public class CommandDgDebugRoomProcess {
                         }
                 } else if (value instanceof DungeonSecretDoubleChestState.DungeonSecretDoubleChestData) {
                     OffsetPoint offsetPoint = ((DungeonSecretDoubleChestState.DungeonSecretDoubleChestData) value).getSecretPoint();
+                    OffsetPoint offsetPoint2 = ((DungeonSecretDoubleChestState.DungeonSecretDoubleChestData) value).getSecretPoint2();
+                    BlockState chest = Blocks.CHEST.defaultBlockState();
+                    BlockState chest2 = Blocks.CHEST.defaultBlockState();
+                    Direction facing = doubleChestFacing(dungeonRoomInfo, offsetPoint, offsetPoint2);
+                    if (facing != null) {
+                        boolean firstIsLeft = offsetPoint.getX() + facing.getClockWise().getStepX() == offsetPoint2.getX()
+                                && offsetPoint.getZ() + facing.getClockWise().getStepZ() == offsetPoint2.getZ();
+                        chest = chest.setValue(ChestBlock.FACING, facing).setValue(ChestBlock.TYPE, firstIsLeft ? ChestType.LEFT : ChestType.RIGHT);
+                        chest2 = chest2.setValue(ChestBlock.FACING, facing).setValue(ChestBlock.TYPE, firstIsLeft ? ChestType.RIGHT : ChestType.LEFT);
+                    }
                         if (!dungeonRoomInfo.getBlock(offsetPoint, 0).is(Blocks.CHEST)) {
                             System.out.println("setblock "+offsetPoint+" to chest on "+dungeonRoomInfo.getName());
-                            dungeonRoomInfo.setBlock(offsetPoint, Blocks.CHEST.defaultBlockState());
+                            dungeonRoomInfo.setBlock(offsetPoint, chest);
                         }
-                    OffsetPoint offsetPoint2 = ((DungeonSecretDoubleChestState.DungeonSecretDoubleChestData) value).getSecretPoint2();
                         if (!dungeonRoomInfo.getBlock(offsetPoint2, 0).is(Blocks.CHEST)) {
                             System.out.println("setblock "+offsetPoint2+" to chest on "+dungeonRoomInfo.getName());
-                            dungeonRoomInfo.setBlock(offsetPoint2, Blocks.CHEST.defaultBlockState());
+                            dungeonRoomInfo.setBlock(offsetPoint2, chest2);
                         }
                 }
             }
