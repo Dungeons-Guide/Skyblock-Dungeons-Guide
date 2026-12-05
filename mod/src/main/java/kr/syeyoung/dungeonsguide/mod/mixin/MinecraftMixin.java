@@ -20,7 +20,7 @@ package kr.syeyoung.dungeonsguide.mod.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import kr.syeyoung.dungeonsguide.launcher.FabricEventBridge;
+import kr.syeyoung.dungeonsguide.launcher2.FabricEventBridge;
 import kr.syeyoung.dungeonsguide.mod.events.impl.WorldUnloadEvent;
 import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonIntegratedServer;
 import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonRoomChunkGenerator;

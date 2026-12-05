@@ -29,9 +29,12 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegist
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import kr.syeyoung.dungeonsguide.launcher.Main;
-import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;
-import kr.syeyoung.dungeonsguide.launcher.gui.screen.GuiDisplayer;
+import kr.syeyoung.dungeonsguide.launcher2.Main;
+import kr.syeyoung.dungeonsguide.launcher2.events.AuthChangedEvent;
+import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
+import kr.syeyoung.dungeonsguide.launcher2.gui.screen.WidgetPrivacyPolicy;
+import kr.syeyoung.dungeonsguide.launcher2.auth.AuthManager;
+import kr.syeyoung.dungeonsguide.launcher2.auth.token.PrivacyPolicyRequiredToken;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessor;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.commands.CommandDgDebug;
@@ -222,6 +225,9 @@ public class DungeonsGuide {
 
         registerEventsForge(this);
 
+        AuthManager.getInstance().init();
+        registerEventsForge(AuthManager.getInstance());
+
         progressbar.step("Loading Native Libraries");
 
         try {
@@ -326,6 +332,9 @@ public class DungeonsGuide {
                 .description("Reloading Dungeons Guide for new player...")
                 .titleColor(0xFFFFFF00)
                 .build(), 10000));
+
+        if (changedEvent.getAuthToken() instanceof PrivacyPolicyRequiredToken)
+            GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(new GlobalHUDScale(new WidgetPrivacyPolicy())));
     }
 
     public Class<? extends Screen> getModConfigGUI() {

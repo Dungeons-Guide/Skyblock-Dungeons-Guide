@@ -19,7 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
-import kr.syeyoung.dungeonsguide.launcher.FabricEventBridge;
+import kr.syeyoung.dungeonsguide.launcher2.FabricEventBridge;
 import kr.syeyoung.dungeonsguide.mod.events.impl.EntityRenderersReloadEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderLivingEvent;
 import net.minecraft.client.Minecraft;

@@ -18,7 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.mixin;
 
-import kr.syeyoung.dungeonsguide.launcher.FabricEventBridge;
+import kr.syeyoung.dungeonsguide.launcher2.FabricEventBridge;
 import kr.syeyoung.dungeonsguide.mod.events.impl.KeyInputEvent;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;

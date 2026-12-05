@@ -19,7 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import kr.syeyoung.dungeonsguide.launcher.FabricEventBridge;
+import kr.syeyoung.dungeonsguide.launcher2.FabricEventBridge;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderPlayerEvent;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;

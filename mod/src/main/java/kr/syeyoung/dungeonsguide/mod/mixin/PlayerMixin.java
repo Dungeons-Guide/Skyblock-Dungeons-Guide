@@ -21,7 +21,7 @@ package kr.syeyoung.dungeonsguide.mod.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
-import kr.syeyoung.dungeonsguide.launcher.FabricEventBridge;
+import kr.syeyoung.dungeonsguide.launcher2.FabricEventBridge;
 import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerNameFormatEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;

@@ -1,7 +1,7 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.secret;
 
 import com.google.gson.JsonObject;
-import kr.syeyoung.dungeonsguide.launcher.Main;
+import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.VersionInfo;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;

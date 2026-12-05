@@ -4,7 +4,7 @@ import org.lwjgl.util.tinyfd.TinyFileDialogs;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.PointerBuffer;
 import net.minecraft.util.Util;
-import kr.syeyoung.dungeonsguide.launcher.Main;
+import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.precalculation.*;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
