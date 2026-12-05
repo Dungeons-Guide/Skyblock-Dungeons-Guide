@@ -40,7 +40,8 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenMouseEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenRenderEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.WorldLoadEvent;
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
-import kr.syeyoung.dungeonsguide.mod.render.world.MainPhaseSubmitter;
+import kr.syeyoung.dungeonsguide.mod.render.world.submitter.LatePhaseSubmitter;
+import kr.syeyoung.dungeonsguide.mod.render.world.submitter.MainPhaseSubmitter;
 import kr.syeyoung.dungeonsguide.mod.utils.cursor.GLCursors;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
@@ -130,6 +131,8 @@ public class FabricEventBridge {
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
             MainPhaseSubmitter.INSTANCE.submit(context.levelState().getData(DGRenderStateContainer.KEY), context.levelState().cameraRenderState,
+                    context.poseStack(), context.submitNodeCollector());
+            LatePhaseSubmitter.INSTANCE.submit(context.levelState().getData(DGRenderStateContainer.KEY), context.levelState().cameraRenderState,
                     context.poseStack(), context.submitNodeCollector());
         });
 

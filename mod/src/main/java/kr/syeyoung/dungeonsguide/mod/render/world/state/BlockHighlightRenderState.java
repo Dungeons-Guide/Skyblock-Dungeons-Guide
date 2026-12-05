@@ -19,15 +19,16 @@
 package kr.syeyoung.dungeonsguide.mod.render.world.state;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import kr.syeyoung.dungeonsguide.mod.render.world.renderer.BlockHighlightFeatureRenderer;
 import kr.syeyoung.dungeonsguide.mod.render.world.CapturingSubmitNodeCollector;
 import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderTypes;
 import kr.syeyoung.dungeonsguide.mod.render.world.RenderState;
 import kr.syeyoung.dungeonsguide.mod.render.world.RenderStateSubmitter;
+import net.fabricmc.fabric.api.client.rendering.v1.SubmitRenderPhases;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.entity.DisplayRenderer;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -59,32 +60,30 @@ public class BlockHighlightRenderState implements RenderState, RenderStateSubmit
 
     @Override
     public void submit(BlockHighlightRenderState state, CameraRenderState camera, PoseStack poseStack, SubmitNodeCollector collector) {
-        if (state.depth) {
-            submit(state, camera, poseStack, collector, DGRenderTypes.blockHighlight(), DGRenderTypes.modelHighlight());
-        } else {
-            submit(state, camera, poseStack, collector, DGRenderTypes.blockHighlightDepth(), DGRenderTypes.modelHighlightDepth());
-            submit(state, camera, poseStack, collector, DGRenderTypes.blockHighlightSeeThrough(), DGRenderTypes.modelHighlightSeeThrough());
-        }
-    }
-
-    private void submit(BlockHighlightRenderState state, CameraRenderState camera, PoseStack poseStack, SubmitNodeCollector collector,
-                        RenderType blockParts, RenderType models) {
         for (int i = 0; i < state.blocks.size(); i++) {
             BlockPos pos = state.blocks.get(i);
             BlockModelRenderState model = state.models.get(i);
             poseStack.pushPose();
             poseStack.translate(pos.getX() - camera.pos.x, pos.getY() - camera.pos.y, pos.getZ() - camera.pos.z);
-            collector.submitCustomGeometry(poseStack, blockParts, (pose, consumer) -> {
-                PoseStack modelPose = new PoseStack();
-                modelPose.last().set(pose);
-                model.submit(modelPose, new CapturingSubmitNodeCollector(consumer, null, state.color), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
-            });
-            collector.submitCustomGeometry(poseStack, models, (pose, consumer) -> {
-                PoseStack modelPose = new PoseStack();
-                modelPose.last().set(pose);
-                model.submit(modelPose, new CapturingSubmitNodeCollector(null, consumer, state.color), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
-            });
+            if (state.depth) {
+                submitDepthTested(state, model, poseStack, collector);
+            } else {
+                collector.submitCustom(SubmitRenderPhases.ALWAYS_ON_TOP, new BlockHighlightFeatureRenderer.Submit(poseStack.last().copy(), model, state.color));
+            }
             poseStack.popPose();
         }
+    }
+
+    private void submitDepthTested(BlockHighlightRenderState state, BlockModelRenderState model, PoseStack poseStack, SubmitNodeCollector collector) {
+        collector.submitCustomGeometry(poseStack, DGRenderTypes.blockHighlight(), (pose, consumer) -> {
+            PoseStack modelPose = new PoseStack();
+            modelPose.last().set(pose);
+            model.submit(modelPose, new CapturingSubmitNodeCollector(consumer, null, state.color), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+        });
+        collector.submitCustomGeometry(poseStack, DGRenderTypes.modelHighlight(), (pose, consumer) -> {
+            PoseStack modelPose = new PoseStack();
+            modelPose.last().set(pose);
+            model.submit(modelPose, new CapturingSubmitNodeCollector(null, consumer, state.color), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+        });
     }
 }

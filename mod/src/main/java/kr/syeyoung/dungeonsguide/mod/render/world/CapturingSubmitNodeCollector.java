@@ -21,11 +21,13 @@ package kr.syeyoung.dungeonsguide.mod.render.world;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
@@ -43,8 +45,11 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaternionf;
+import org.joml.Vector2f;
+import org.joml.Vector3f;
 
 import java.util.List;
+import java.util.function.Function;
 
 public class CapturingSubmitNodeCollector implements SubmitNodeCollector {
     private final VertexConsumer blockParts;
@@ -73,6 +78,19 @@ public class CapturingSubmitNodeCollector implements SubmitNodeCollector {
             }
             for (BakedQuad quad : part.getQuads(null)) blockParts.putBakedQuad(poseStack.last(), quad, quadInstance);
         }
+    }
+
+    @Override
+    public void submitBlockModel(PoseStack poseStack, Function<ChunkSectionLayer, RenderType> renderTypes, boolean translucent, List<BlockStateModelPart> parts, Mesh mesh,
+                                 int[] tintLayers, int lightCoords, int overlayCoords, int outlineColor) {
+        if (blockParts == null) return;
+        submitBlockModel(poseStack, (RenderType) null, parts, tintLayers, lightCoords, overlayCoords, outlineColor);
+        mesh.forEach(quad -> {
+            for (int i = 0; i < 4; i++) {
+                Vector2f uv = quad.copyUv(i, new Vector2f());
+                blockParts.addVertex(poseStack.last(), quad.copyPos(i, new Vector3f())).setUv(uv.x, uv.y).setColor(color);
+            }
+        });
     }
 
     @Override

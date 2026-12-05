@@ -15,7 +15,6 @@
     "GuiGraphicsExtractorMixin",
     "HoverEventActionMixin",
     "KeyboardHandlerMixin",
-    "LevelRendererMixin",
     "LivingEntityMixin",
     "LivingEntityRendererMixin",
     "MinecraftMixin",
