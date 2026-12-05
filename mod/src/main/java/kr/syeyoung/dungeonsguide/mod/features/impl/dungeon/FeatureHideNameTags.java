@@ -19,15 +19,18 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
-import net.minecraft.entity.item.EntityArmorStand;
-import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderLivingEvent;
 
 
 public class FeatureHideNameTags extends SimpleFeature  {
+    private static final ComponentMatcher HEART = ComponentMatcher.compile("§?❤");
+
     public FeatureHideNameTags() {
         super("Player & Mob", "Hide mob nametags", "Hide mob nametags in dungeon", "dungeon.hidenametag", false);
     }
@@ -39,9 +42,9 @@ public class FeatureHideNameTags extends SimpleFeature  {
         
         if (!SkyblockStatus.isOnDungeon()) return;
 
-        if (renderPlayerEvent.entity instanceof EntityArmorStand) {
-            EntityArmorStand armorStand = (EntityArmorStand) renderPlayerEvent.entity;
-            if (armorStand.getAlwaysRenderNameTag() && armorStand.getName().contains("❤"))
+        if (renderPlayerEvent.entity instanceof ArmorStand) {
+            ArmorStand armorStand = (ArmorStand) renderPlayerEvent.entity;
+            if (armorStand.isCustomNameVisible() && HEART.matches(armorStand.getName()))
                 renderPlayerEvent.setCanceled(true);
         }
     }

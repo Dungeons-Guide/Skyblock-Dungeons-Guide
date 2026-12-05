@@ -19,6 +19,8 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.richtext.DefaultTextHUDFeatureStyleFeature;
@@ -28,7 +30,7 @@ import kr.syeyoung.dungeonsguide.mod.features.richtext.TextHUDFeature;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.richtext.TextSpan;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabList;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabListEntry;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 
 public class FeatureDungeonTombs extends TextHUDFeature {
     public FeatureDungeonTombs() {
@@ -40,12 +42,13 @@ public class FeatureDungeonTombs extends TextHUDFeature {
     }
 
 
+    private static final ComponentMatcher CRYPTS = ComponentMatcher.compile("^ Crypts: §6");
+
     public int getTombsFound() {
         for (TabListEntry tabListEntry : TabList.INSTANCE.getTabListEntries()) {
-            String name = tabListEntry.getEffectiveWithoutName();
-            if (name.startsWith("§r Crypts: §r§6")) {
-                return Integer.parseInt(TextUtils.stripColor(name).substring(9));
-            }
+            Component name = tabListEntry.getEffectiveName();
+            if (!CRYPTS.matches(name)) continue;
+            return Integer.parseInt(TextUtils.getVisibleText(name).substring(9));
         }
         return 0;
     }

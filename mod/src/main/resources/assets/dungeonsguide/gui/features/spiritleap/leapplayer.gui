@@ -12,7 +12,7 @@
                             </stack>
                         </size>
                         <size width="10"/>
-                        <Text bind:text="name" size="16" color="#FF00FF00"/>
+                        <ComponentText bind:text="name" size="16" color="#FF00FF00"/>
                     </row>
                 </padding>
             </bgcolor>

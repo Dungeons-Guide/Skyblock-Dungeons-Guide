@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.customgui;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.TooltipFlag;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapterChestOverride;
@@ -29,14 +31,15 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.audio.PositionedSoundRecord;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.EnumChatFormatting;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 public class WidgetPartyElement extends AnnotatedImportOnlyWidget {
     private final int slot;
@@ -46,7 +49,7 @@ public class WidgetPartyElement extends AnnotatedImportOnlyWidget {
     public final BindableAttribute<ItemStack> itemstack = new BindableAttribute<>(ItemStack.class);
 
     @Bind(variableName = "name")
-    public final BindableAttribute<String> name = new BindableAttribute<>(String.class, "");
+    public final BindableAttribute<Component> name = new BindableAttribute<>(Component.class, Component.empty());
     @Bind(variableName = "note")
     public final BindableAttribute<String> note = new BindableAttribute<>(String.class, "");
     @Bind(variableName = "sidenote")
@@ -69,7 +72,7 @@ public class WidgetPartyElement extends AnnotatedImportOnlyWidget {
     private PartyFinderParty party;
 
     public WidgetPartyElement(WidgetPartyFinder widgetPartyFinder, int slot) {
-        super(new ResourceLocation("dungeonsguide:gui/features/partyFinder/party_element.gui"));
+        super(Identifier.parse("dungeonsguide:gui/features/party_finder/party_element.gui"));
         this.slot = slot;
         this.widgetPartyFinder = widgetPartyFinder;
         WidgetHoverTooltip hoverTooltip;
@@ -84,7 +87,7 @@ public class WidgetPartyElement extends AnnotatedImportOnlyWidget {
             String note = party.note;
             boolean notFound = false;
             boolean cantJoin = !party.canJoin;
-            if (itemstack.getValue().getItem() == Item.getItemFromBlock(Blocks.bedrock)) {
+            if (itemstack.getValue().is(Items.BEDROCK)) {
                 cantJoin = true;
                 notFound = true;
             }
@@ -149,14 +152,8 @@ public class WidgetPartyElement extends AnnotatedImportOnlyWidget {
 
     public MinecraftTooltip createTooltip() {
         if (party == null) return new MinecraftTooltip();
-        List<String> toHover = party.itemStack.getTooltip(Minecraft.getMinecraft().thePlayer, Minecraft.getMinecraft().gameSettings.advancedItemTooltips);
-        for (int i = 0; i < toHover.size(); ++i) {
-            if (i == 0) {
-                toHover.set(i, party.itemStack.getRarity().rarityColor + toHover.get(i));
-            } else {
-                toHover.set(i, EnumChatFormatting.GRAY + toHover.get(i));
-            }
-        }
+        List<Component> toHover = party.itemStack.getTooltipLines(Item.TooltipContext.of(Minecraft.getInstance().level), Minecraft.getInstance().player,
+                Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
 
         MinecraftTooltip minecraftTooltip =  new MinecraftTooltip();
         minecraftTooltip.setTooltip(toHover);
@@ -165,7 +162,7 @@ public class WidgetPartyElement extends AnnotatedImportOnlyWidget {
 
     @On(functionName = "click")
     public void onClick() {
-        Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         GuiScreenAdapterChestOverride.getAdapter(getDomElement()).emulateClick(slot, 0, 0);
     }
 

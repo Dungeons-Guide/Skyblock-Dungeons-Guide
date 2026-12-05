@@ -18,6 +18,12 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.bossfight;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderHUDEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.LivingTickEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.LivingDeathEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenRenderEvent;
 import com.google.gson.Gson;
 import kr.syeyoung.dungeonsguide.mod.events.impl.BlockUpdateEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.KeyBindPressedEvent;
@@ -25,20 +31,19 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEntityEvent;
 import kr.syeyoung.dungeonsguide.mod.features.impl.dungeon.map.BossfightRenderSettings;
 import lombok.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.IResource;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.util.IChatComponent;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
-import net.minecraftforge.client.event.GuiScreenEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.chunk.LevelChunk;
+import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.*;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 
 public abstract class GeneralBossfightProcessor implements BossfightProcessor {
     private final Map<String, PhaseData> phases = new HashMap<String, PhaseData>();
@@ -55,15 +60,15 @@ public abstract class GeneralBossfightProcessor implements BossfightProcessor {
     @Override
     public BossfightRenderSettings getMapRenderSettings() {
         try {
-            IResource resource = Minecraft.getMinecraft().getResourceManager().getResource(new ResourceLocation("dungeonsguide:map/bossfight/"+name+".json"));
+            Resource resource = Minecraft.getInstance().getResourceManager().getResourceOrThrow(Identifier.parse("dungeonsguide:map/bossfight/"+name.toLowerCase()+".json"));
             if (resource != null) {
-                resource.getInputStream();
-                try (InputStreamReader inputStreamReader = new InputStreamReader(resource.getInputStream())) {
+                resource.open();
+                try (InputStreamReader inputStreamReader = new InputStreamReader(resource.open())) {
                     settings = new Gson()
                             .fromJson(inputStreamReader, BossfightRenderSettingSettings.class);
                     if (settings.getResources() != null)
                         for (BossfightRenderSettings value : settings.getResources().values()) {
-                            value.setResourceLocation(new ResourceLocation(value.getLocation()));
+                            value.setResourceLocation(Identifier.parse(value.getLocation()));
                         }
 
                 }
@@ -81,15 +86,15 @@ public abstract class GeneralBossfightProcessor implements BossfightProcessor {
         this.name = name;
 
         try {
-            IResource resource = Minecraft.getMinecraft().getResourceManager().getResource(new ResourceLocation("dungeonsguide:map/bossfight/"+name+".json"));
+            Resource resource = Minecraft.getInstance().getResourceManager().getResourceOrThrow(Identifier.parse("dungeonsguide:map/bossfight/"+name.toLowerCase()+".json"));
             if (resource != null) {
-                resource.getInputStream();
-                try (InputStreamReader inputStreamReader = new InputStreamReader(resource.getInputStream())) {
+                resource.open();
+                try (InputStreamReader inputStreamReader = new InputStreamReader(resource.open())) {
                     settings = new Gson()
                             .fromJson(inputStreamReader, BossfightRenderSettingSettings.class);
                     if (settings.getResources() != null)
                         for (BossfightRenderSettings value : settings.getResources().values()) {
-                            value.setResourceLocation(new ResourceLocation(value.getLocation()));
+                            value.setResourceLocation(Identifier.parse(value.getLocation()));
                         }
 
                 }
@@ -107,9 +112,9 @@ public abstract class GeneralBossfightProcessor implements BossfightProcessor {
     @Override
     public List<MarkerData> getMarkers() {
         List<MarkerData> markerData = new ArrayList<>();
-        for (Entity entity : Minecraft.getMinecraft().theWorld.getLoadedEntityList()) {
-            if (!(entity instanceof EntityLivingBase)) continue;
-            if (((EntityLivingBase) entity).getHealth() <= 0) continue;
+        for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {
+            if (!(entity instanceof LivingEntity)) continue;
+            if (((LivingEntity) entity).getHealth() <= 0) continue;
             MarkerData markerData1 = convertToMarker(entity);
             if (markerData1 != null) markerData.add(markerData1);
         }
@@ -122,7 +127,7 @@ public abstract class GeneralBossfightProcessor implements BossfightProcessor {
         private Map<String, String> phaseMap = new HashMap<>();
     }
 
-    private World world;
+    private DGWorld world;
 
     public void addPhase(PhaseData phaseData) {
         if (phaseData == null) return;
@@ -151,14 +156,19 @@ public abstract class GeneralBossfightProcessor implements BossfightProcessor {
         return currentPhase == null ? "unknown" : currentPhase.getPhase();
     }
 
+    private static final ComponentMatcher BOSS_TAG = ComponentMatcher.compile("^§c[BOSS] ");
+    private static final ComponentMatcher BOSS_TAG_F7 = ComponentMatcher.compile("^§4[BOSS] ");
+
     @Override
-    public void chatReceived(IChatComponent chat) {
+    public void chatReceived(Component chat) {
         if (currentPhase == null) return;
 
+        String visible = TextUtils.getVisibleText(chat).replace(" ", "");
+        if (visible.startsWith("[BOSS]") && !BOSS_TAG.matches(chat) && !BOSS_TAG_F7.matches(chat)) return;
         for (String nextPhase : currentPhase.getNextPhases()) {
             PhaseData phaseData = phases.get(nextPhase);
             if (phaseData == null) continue;
-            if (phaseData.signatureMsgs.contains(chat.getFormattedText().replace(" ", ""))) {
+            if (phaseData.signatureMsgs.contains(visible)) {
                     currentPhase = phaseData;
                     onPhaseChange();
                     return;
@@ -167,27 +177,27 @@ public abstract class GeneralBossfightProcessor implements BossfightProcessor {
     }
 
     @Override
-    public void actionbarReceived(IChatComponent chat) {}
+    public void actionbarReceived(Component chat) {}
 
     @Override
     public void tick() {}
 
     @Override
-    public void drawScreen(float partialTicks) {}
+    public void drawScreen(RenderHUDEvent event) {}
 
     @Override
-    public void drawWorld(float partialTicks) {}
+    public void drawWorld(RenderWorldEvent event) {}
 
     @Override
     public boolean readGlobalChat() {return true;}
 
     @Override
-    public void onPostGuiRender(GuiScreenEvent.DrawScreenEvent.Post event) {
+    public void onPostGuiRender(ScreenRenderEvent.Post event) {
 
     }
 
     @Override
-    public void onEntityUpdate(LivingEvent.LivingUpdateEvent updateEvent) {
+    public void onEntityUpdate(LivingTickEvent updateEvent) {
 
     }
 
@@ -215,7 +225,7 @@ public abstract class GeneralBossfightProcessor implements BossfightProcessor {
     }
 
     @Override
-    public void chunkUpdate(int chunkX, int chunkZ) {
+    public void chunkUpdate(LevelChunk oldChunk, LevelChunk newChunk) {
 
     }
 

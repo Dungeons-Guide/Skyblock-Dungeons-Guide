@@ -19,54 +19,50 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit;
 
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MIntegerSelectionButton;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabelAndElement;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
 
-import java.awt.*;
-
-public class ValueEditInteger extends MPanel implements ValueEdit<Integer> {
+public class ValueEditInteger extends AnnotatedImportOnlyWidget implements ValueEdit<Integer> {
     private Parameter parameter;
 
+    @Bind(variableName = "prev")
+    public final BindableAttribute<String> prev = new BindableAttribute<>(String.class);
+    @Bind(variableName = "value")
+    public final BindableAttribute<String> value = new BindableAttribute<>(String.class);
 
-    @Override
-    public void renderWorld(float partialTicks) {
+    private int data;
 
-    }
-    public ValueEditInteger(final Parameter parameter2) {
+    public ValueEditInteger(Parameter parameter2) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/valueedit/number.gui"));
         this.parameter = parameter2;
-        {
-            MLabel label = new MLabel() {
-                @Override
-                public String getText() {
-                    return parameter.getPreviousData().toString();
-                }
-            };
-            MLabelAndElement mLabelAndElement = new MLabelAndElement("Prev",label);
-            mLabelAndElement.setBounds(new Rectangle(0,0,getBounds().width,20));
-            add(mLabelAndElement);
-        }
-        {
-            int newData = (Integer) parameter.getNewData();
-            final MIntegerSelectionButton textField = new MIntegerSelectionButton(newData);
-            textField.setOnUpdate(new Runnable() {
-                @Override
-                public void run() {
-                    parameter.setNewData(textField.getData());
-                }
-            });
-            MLabelAndElement mLabelAndElement = new MLabelAndElement("New",textField);
-            mLabelAndElement.setBounds(new Rectangle(0,20,getBounds().width,20));
-            add(mLabelAndElement);
-        }
+        prev.setValue(parameter.getPreviousData().toString());
+
+        data = (Integer) parameter.getNewData();
+        value.setValue(String.valueOf(data));
+        value.addOnUpdate((old, neu) -> {
+            try {
+                data = Integer.parseInt(neu);
+                parameter.setNewData(data);
+            } catch (Exception e) {}
+        });
     }
 
-    @Override
-    public void onBoundsUpdate() {
-        for (MPanel panel :getChildComponents()){
-            panel.setSize(new Dimension(getBounds().width, 20));
-        }
+    @On(functionName = "inc")
+    public void inc() {
+        value.setValue(String.valueOf(data + (InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL) ? 5 : 1)));
+    }
+
+    @On(functionName = "dec")
+    public void dec() {
+        value.setValue(String.valueOf(data - (InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL) ? 5 : 1)));
     }
 
     @Override
@@ -75,8 +71,11 @@ public class ValueEditInteger extends MPanel implements ValueEdit<Integer> {
     }
 
     @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(0,0,parentWidth, parentHeight));
+    public void renderWorld(RenderWorldEvent event) {
+    }
+
+    @Override
+    public void onBlockClicked(BlockPos pos) {
     }
 
     public static class Generator implements ValueEditCreator<ValueEditInteger> {

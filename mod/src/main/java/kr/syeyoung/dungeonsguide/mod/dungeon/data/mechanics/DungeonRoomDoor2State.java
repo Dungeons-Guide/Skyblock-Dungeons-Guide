@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -32,10 +33,10 @@ import kr.syeyoung.dungeonsguide.mod.pathfinding.abilitysetting.AlgorithmSetting
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import lombok.Data;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.Tuple;
+import net.minecraft.core.BlockPos;
+import org.apache.commons.lang3.tuple.Pair;
 
-import javax.vecmath.Vector2d;
+import org.joml.Vector2d;
 import java.awt.*;
 import java.util.Set;
 
@@ -65,20 +66,20 @@ public class DungeonRoomDoor2State implements DungeonMechanicState {
     }
 
     @Override
-    public void highlight(Color color, String name, float partialTicks) {
+    public void highlight(DGRenderStateContainer container, Color color, String name, float partialTicks) {
         BlockPos pos = data.pfPoint.getBlockPos(room);
-        RenderUtils.highlightBlock(pos, color, partialTicks);
-        RenderUtils.drawTextAtWorld(name, pos.getX() + 0.5f, pos.getY() + 0.75f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
-        RenderUtils.drawTextAtWorld(getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0.25f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.highlightBlock(container, pos, color, partialTicks);
+        RenderUtils.drawTextAtWorld(container, name, pos.getX() + 0.5f, pos.getY() + 0.75f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.drawTextAtWorld(container, getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0.25f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
     }
 
     @Override
     public String getCurrentState() {
 //        return doorfinder.getType().isKeyRequired() ? "key" : "normal";
         Vector2d id = getIdentifier(room);
-        for (Tuple<Vector2d, EDungeonDoorType> doorsAndState : room.getDoorsAndStates()) {
-            if (doorsAndState.getFirst().equals(id) && doorsAndState.getSecond() != EDungeonDoorType.NONE) {
-                return doorsAndState.getSecond().isKeyRequired() ? "key" : "normal";
+        for (Pair<Vector2d, EDungeonDoorType> doorsAndState : room.getDoorsAndStates()) {
+            if (doorsAndState.getLeft().equals(id) && doorsAndState.getRight() != EDungeonDoorType.NONE) {
+                return doorsAndState.getRight().isKeyRequired() ? "key" : "normal";
             }
         }
         return "no-spawn";
@@ -86,9 +87,9 @@ public class DungeonRoomDoor2State implements DungeonMechanicState {
 
     public boolean isHeadtoBlood(DungeonRoom dungeonRoom) {
         Vector2d id = getIdentifier(dungeonRoom);
-        for (Tuple<Vector2d, EDungeonDoorType> doorsAndState : dungeonRoom.getDoorsAndStates()) {
-            if (doorsAndState.getFirst().equals(id)) {
-                return doorsAndState.getSecond().isHeadToBlood();
+        for (Pair<Vector2d, EDungeonDoorType> doorsAndState : dungeonRoom.getDoorsAndStates()) {
+            if (doorsAndState.getLeft().equals(id)) {
+                return doorsAndState.getRight().isHeadToBlood();
             }
         }
         return false;

@@ -18,13 +18,11 @@
 
 package kr.syeyoung.dungeonsguide.mod;
 
+import net.minecraft.util.Util;
 import javax.swing.*;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
 import java.awt.*;
-import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
 
 public class MessageWithLink extends JEditorPane {
     public MessageWithLink(String htmlBody) {
@@ -33,11 +31,7 @@ public class MessageWithLink extends JEditorPane {
             @Override
             public void hyperlinkUpdate(HyperlinkEvent e) {
                 if (e.getEventType().equals(HyperlinkEvent.EventType.ACTIVATED)) {
-                    try {
-                        Desktop.getDesktop().browse(e.getURL().toURI());
-                    } catch (IOException | URISyntaxException e2) {
-                        e2.printStackTrace();
-                    }
+                    Util.getPlatform().openUri(e.getURL().toString());
                 }
             }
         });

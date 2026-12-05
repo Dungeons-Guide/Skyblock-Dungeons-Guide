@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.dungeon.DungeonContext;
@@ -30,9 +31,10 @@ import kr.syeyoung.dungeonsguide.mod.features.richtext.DefaultTextHUDFeatureStyl
 import kr.syeyoung.dungeonsguide.mod.features.richtext.DefaultingDelegatingTextStyle;
 import kr.syeyoung.dungeonsguide.mod.features.richtext.TextHUDFeature;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.richtext.TextSpan;
-import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 
 import java.util.UUID;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 
 public class FeatureWatcherWarning extends TextHUDFeature {
 
@@ -56,9 +58,11 @@ public class FeatureWatcherWarning extends TextHUDFeature {
     }
 
 
+    private static final ComponentMatcher WATCHER_DONE = ComponentMatcher.compile("^§c[BOSS] The Watcher§f: That will be enough for now\\.$");
+
     @DGEventHandler()
-    public void onChat(ClientChatReceivedEvent clientChatReceivedEvent) {
-        if (clientChatReceivedEvent.message.getFormattedText().equals("§r§c[BOSS] The Watcher§r§f: That will be enough for now.§r"))  {
+    public void onChat(ChatReceivedEvent clientChatReceivedEvent) {
+        if (WATCHER_DONE.matches(clientChatReceivedEvent.message))  {
             warning = System.currentTimeMillis() + 2500;
             DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
             if (context ==null) return;

@@ -20,25 +20,43 @@ package kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard;
 
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.teams.Team;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.teams.TeamManager;
+import lombok.AccessLevel;
 import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.numbers.NumberFormat;
 
 @Data
 public class Score {
     private final String playerName;
     private final int score;
+    private final Component display;
+    private final NumberFormat numberFormat;
 
-    public String getVisibleName() {
-        Team team =  TeamManager.INSTANCE.getPlayerTeam(playerName);
-        if (team != null) {
-            return team.getPrefix() + playerName + team.getSuffix();
+    @EqualsAndHashCode.Exclude @ToString.Exclude @Getter(AccessLevel.NONE) @Setter(AccessLevel.NONE)
+    private Component line;
+    @EqualsAndHashCode.Exclude @ToString.Exclude @Getter(AccessLevel.NONE) @Setter(AccessLevel.NONE)
+    private Team lineTeam;
+    @EqualsAndHashCode.Exclude @ToString.Exclude @Getter(AccessLevel.NONE) @Setter(AccessLevel.NONE)
+    private int lineVersion;
+
+    public Component getLine() {
+        Team team = TeamManager.INSTANCE.getPlayerTeam(playerName);
+        if (line == null || team != lineTeam || team != null && team.getVersion() != lineVersion) {
+            if (team == null) {
+                line = Component.literal(playerName);
+            } else {
+                line = Component.empty()
+                        .append(team.getPrefix() == null ? Component.empty() : team.getPrefix())
+                        .append(Component.literal(playerName))
+                        .append(team.getSuffix() == null ? Component.empty() : team.getSuffix());
+            }
+            lineTeam = team;
+            lineVersion = team == null ? 0 : team.getVersion();
         }
-        return playerName;
-    }
-    public String getJustTeam() {
-        Team team =  TeamManager.INSTANCE.getPlayerTeam(playerName);
-        if (team != null) {
-            return team.getPrefix()+ team.getSuffix();
-        }
-        return playerName;
+        return line;
     }
 }

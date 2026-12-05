@@ -18,24 +18,39 @@
 
 package kr.syeyoung.dungeonsguide.mod.cosmetics.chatdetectors;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.surgical.ReplacementContext;
 import kr.syeyoung.dungeonsguide.mod.party.PartyManager;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
-import net.minecraft.util.IChatComponent;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class ChatDetectorPartyMessages implements IChatDetector {
+    private static final ComponentMatcher ALL_INVITE_ON = ComponentMatcher.compile("§aenabled All Invite$");
+    private static final ComponentMatcher ALL_INVITE_OFF = ComponentMatcher.compile("§cdisabled All Invite$");
+    private static final ComponentMatcher JOINED_PARTY = ComponentMatcher.compile("§ejoined the party\\.$");
+    private static final ComponentMatcher REMOVED = ComponentMatcher.compile("§ehas been removed from the party\\.$");
+    private static final ComponentMatcher LEFT_PARTY = ComponentMatcher.compile("§ehas left the party\\.$");
+    private static final ComponentMatcher INVITE_SENT = ComponentMatcher.compile("§e They have §c60 §eseconds to accept\\.$");
+    private static final ComponentMatcher TRANSFERRED = ComponentMatcher.compile("^§eThe party was transferred to ");
+    private static final ComponentMatcher TRANSFERRED_LEFT = ComponentMatcher.compile("§eleft$");
+    private static final ComponentMatcher TO_LEADER = ComponentMatcher.compile("§eto Party Leader$");
+    private static final ComponentMatcher TO_MODERATOR = ComponentMatcher.compile("§eto Party Moderator$");
+    private static final ComponentMatcher TO_MEMBER = ComponentMatcher.compile("§eto Party Member$");
+    private static final ComponentMatcher YOU_JOINED = ComponentMatcher.compile("^§eYou have joined ");
+    private static final ComponentMatcher PARTYING_WITH = ComponentMatcher.compile("^§eYou'll be partying with: ");
+    private static final ComponentMatcher DUNGEON_GROUP_JOIN = ComponentMatcher.compile("§ejoined the dungeon group! \\(§b");
+
     @Override
-    public List<ReplacementContext> getReplacementContext(IChatComponent chatComponent) {
-        String str = chatComponent.getFormattedText();
-        String strip = TextUtils.stripColor(str);
+    public List<ReplacementContext> getReplacementContext(Component chatComponent) {
+        String strip = TextUtils.getVisibleText(chatComponent);
 
         List<ReplacementContext> detectors = new ArrayList<>();
-        if (str.endsWith("§aenabled All Invite§r") || str.endsWith("§cdisabled All Invite§r") || str.endsWith("§ejoined the party.§r") || str.endsWith("§ehas been removed from the party.§r") || str.endsWith("§ehas left the party.§r")) {
+        if (ALL_INVITE_ON.matches(chatComponent) || ALL_INVITE_OFF.matches(chatComponent) || JOINED_PARTY.matches(chatComponent) || REMOVED.matches(chatComponent) || LEFT_PARTY.matches(chatComponent)) {
             String username = null;
-            for (String s : TextUtils.stripColor(str).split(" ")) {
+            for (String s : strip.split(" ")) {
                 if (s.startsWith("[")) continue;
                 username = s;
                 break;
@@ -44,9 +59,9 @@ public class ChatDetectorPartyMessages implements IChatDetector {
                 detectors.add(new ReplacementContext(
                         strip.indexOf(username), username, null
                 ));
-        } else if (str.endsWith(" They have §r§c60 §r§eseconds to accept.§r")) {
+        } else if (INVITE_SENT.matches(chatComponent)) {
             String username = null;
-            for (String s : TextUtils.stripColor(str).split(" ")) {
+            for (String s : strip.split(" ")) {
                 if (s.startsWith("[")) continue;
                 username = s;
                 break;
@@ -56,7 +71,7 @@ public class ChatDetectorPartyMessages implements IChatDetector {
                         strip.indexOf(username), username, null
                 ));
             username = null;
-            for (String s : TextUtils.stripColor(str.substring(str.indexOf("§r§einvited ")+12)).split(" ")) {
+            for (String s : strip.substring(strip.indexOf("invited ")+8).split(" ")) {
                 if (s.startsWith("[")) continue;
                 username = s;
                 break;
@@ -65,8 +80,8 @@ public class ChatDetectorPartyMessages implements IChatDetector {
                 detectors.add(new ReplacementContext(
                         strip.indexOf(username), username, null
                 ));
-        } else if (str.startsWith("§eThe party was transferred to ")) {
-            String[] messageSplit = TextUtils.stripColor(str.substring(31)).split(" ");
+        } else if (TRANSFERRED.matches(chatComponent)) {
+            String[] messageSplit = strip.substring("The party was transferred to ".length()).split(" ");
             String newLeader = null;
             for (String s : messageSplit) {
                 if (s.startsWith("[")) continue;
@@ -74,7 +89,7 @@ public class ChatDetectorPartyMessages implements IChatDetector {
                 break;
             }
             String oldLeader;
-            if (str.endsWith("§r§eleft§r")) {
+            if (TRANSFERRED_LEFT.matches(chatComponent)) {
                 oldLeader = messageSplit[messageSplit.length - 2];
             } else {
                 oldLeader = messageSplit[messageSplit.length - 1];
@@ -88,15 +103,15 @@ public class ChatDetectorPartyMessages implements IChatDetector {
                 detectors.add(new ReplacementContext(
                         strip.indexOf(newLeader), newLeader, null
                 ));
-        } else if (str.endsWith("§eto Party Leader§r")) {
-            String[] messageSplit = TextUtils.stripColor(str).split(" ");
+        } else if (TO_LEADER.matches(chatComponent)) {
+            String[] messageSplit = strip.split(" ");
             String oldLeader = null;
             for (String s : messageSplit) {
                 if (s.startsWith("[")) continue;
                 oldLeader = s;
                 break;
             }
-            messageSplit = TextUtils.stripColor(str.substring(str.indexOf("has promoted") + 13)).split(" ");
+            messageSplit = strip.substring(strip.indexOf("has promoted") + 13).split(" ");
             String newLeader = null;
             for (String s : messageSplit) {
                 if (s.startsWith("[")) continue;
@@ -111,15 +126,15 @@ public class ChatDetectorPartyMessages implements IChatDetector {
                 detectors.add(new ReplacementContext(
                         strip.indexOf(newLeader), newLeader, null
                 ));
-        } else if (str.endsWith("§r§eto Party Moderator§r")) {
-            String[] messageSplit = TextUtils.stripColor(str).split(" ");
+        } else if (TO_MODERATOR.matches(chatComponent)) {
+            String[] messageSplit = strip.split(" ");
             String oldLeader = null;
             for (String s : messageSplit) {
                 if (s.startsWith("[")) continue;
                 oldLeader = s;
                 break;
             }
-            messageSplit = TextUtils.stripColor(str.substring(str.indexOf("has promoted") + 13)).split(" ");
+            messageSplit = strip.substring(strip.indexOf("has promoted") + 13).split(" ");
             String newModerator = null;
             for (String s : messageSplit) {
                 if (s.startsWith("[")) continue;
@@ -135,15 +150,15 @@ public class ChatDetectorPartyMessages implements IChatDetector {
                         strip.indexOf(newModerator), newModerator, null
                 ));
 
-        } else if (str.endsWith("§r§eto Party Member§r")) {
-            String[] messageSplit = TextUtils.stripColor(str).split(" ");
+        } else if (TO_MEMBER.matches(chatComponent)) {
+            String[] messageSplit = strip.split(" ");
             String oldLeader = null;
             for (String s : messageSplit) {
                 if (s.startsWith("[")) continue;
                 oldLeader = s;
                 break;
             }
-            messageSplit = TextUtils.stripColor(str.substring(str.indexOf("has demoted") + 12)).split(" ");
+            messageSplit = strip.substring(strip.indexOf("has demoted") + 12).split(" ");
             String newMember = null;
             for (String s : messageSplit) {
                 if (s.startsWith("[")) continue;
@@ -159,7 +174,7 @@ public class ChatDetectorPartyMessages implements IChatDetector {
                         strip.indexOf(newMember), newMember, null
                 ));
 
-        } else if (str.startsWith("§eYou have joined ")) {
+        } else if (YOU_JOINED.matches(chatComponent)) {
             String[] messageSplit = strip.split(" ");
             String leader = null;
             for (String s : messageSplit) {
@@ -172,7 +187,7 @@ public class ChatDetectorPartyMessages implements IChatDetector {
             detectors.add(new ReplacementContext(
                     strip.indexOf(username), username, null
             ));
-        } else if (str.startsWith("§eYou'll be partying with: ")) {
+        } else if (PARTYING_WITH.matches(chatComponent)) {
             String[] players = strip.split(" ");
             for (String player : players) {
                 if (player.startsWith("[")) continue;
@@ -181,8 +196,8 @@ public class ChatDetectorPartyMessages implements IChatDetector {
                         strip.indexOf(player), player, null
                 ));
             }
-        } else if (str.contains("§r§ejoined the dungeon group! (§r§b")) {
-            String username = TextUtils.stripColor(str).split(" ")[3];
+        } else if (DUNGEON_GROUP_JOIN.matches(chatComponent)) {
+            String username = strip.split(" ")[3];
             detectors.add(new ReplacementContext(
                     strip.indexOf(username), username, null
             ));

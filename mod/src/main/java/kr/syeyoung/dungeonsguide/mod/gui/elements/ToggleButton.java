@@ -30,8 +30,7 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Export;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Passthrough;
 import kr.syeyoung.dungeonsguide.mod.utils.cursor.EnumCursor;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 @Passthrough(exportName = "_on", bindName = "wgtOn", type = Widget.class)
 @Passthrough(exportName = "_off", bindName = "wgtOff", type = Widget.class)
@@ -57,7 +56,7 @@ public class ToggleButton extends AnnotatedWidget implements Renderer {
 
 
     public ToggleButton() {
-        super(new ResourceLocation("dungeonsguide:gui/elements/toggleButton.gui"));
+        super(Identifier.parse("dungeonsguide:gui/elements/toggle_button.gui"));
 
         enabled.addOnUpdate((old, neu) -> {
             txtEnabled.setValue(String.valueOf(neu));
@@ -78,7 +77,7 @@ public class ToggleButton extends AnnotatedWidget implements Renderer {
             value = isHover ? hoverOff.getValue() : off.getValue();
         }
         Rect original = value.getRelativeBound();
-        GlStateManager.translate(original.getX(), original.getY(), 0);
+        context.pose().translate((float) (original.getX()), (float) (original.getY()));
 
         double absXScale = buildContext.getAbsBounds().getWidth() / buildContext.getSize().getWidth();
         double absYScale = buildContext.getAbsBounds().getHeight() / buildContext.getSize().getHeight();

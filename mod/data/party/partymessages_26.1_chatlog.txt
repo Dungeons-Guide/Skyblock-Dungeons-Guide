@@ -1,0 +1,4 @@
+[21:57:44] system {"text":"You are now in the ","extra":[{"text":"PARTY","color":"gold"},{"text":" channel","color":"green"}],"color":"green"}
+[21:59:35] system {"text":"You are not currently in a party.","color":"red"}
+[21:59:36] system {"text":"You are not in a party!","color":"red"}
+[21:59:37] system {"text":"You are not in a party right now.","color":"red"}

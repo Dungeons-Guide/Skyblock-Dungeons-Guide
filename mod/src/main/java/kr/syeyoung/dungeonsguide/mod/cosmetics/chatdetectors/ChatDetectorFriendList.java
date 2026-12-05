@@ -18,30 +18,22 @@
 
 package kr.syeyoung.dungeonsguide.mod.cosmetics.chatdetectors;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.surgical.ReplacementContext;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
-import net.minecraft.util.IChatComponent;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class ChatDetectorFriendList implements IChatDetector {
+    private static final ComponentMatcher FRIENDS_HEADER = ComponentMatcher.compile("§6Friends \\(Page ");
+
     @Override
-    public List<ReplacementContext> getReplacementContext(IChatComponent chatComponent) {
-        boolean friend = false;
-        int idx = 0;
-        for (IChatComponent iChatComponent : chatComponent) {
-            idx++;
-            if (iChatComponent.getUnformattedText().startsWith(" §6Friends ")) {
-                friend = true;
-            }
-            if (idx > 5 && !friend) return null;
-        }
+    public List<ReplacementContext> getReplacementContext(Component chatComponent) {
+        if (!FRIENDS_HEADER.matches(chatComponent)) return null;
 
-        if (!friend) return null;
-
-        String formatted = chatComponent.getFormattedText();
-        String strip = TextUtils.stripColor(formatted);
+        String strip = TextUtils.getVisibleText(chatComponent);
         int len = 0;
         List<ReplacementContext> replacementContexts = new ArrayList<>();
         for (String s : strip.split("\n")) {

@@ -18,6 +18,11 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 
+import net.minecraft.world.level.block.state.BlockState;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.Level;
+import net.minecraft.client.Minecraft;
 import com.google.common.base.Predicate;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -27,10 +32,10 @@ import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.monster.EntitySilverfish;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Silverfish;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
@@ -60,11 +65,13 @@ public class RoomProcessorIcePath extends GeneralRoomProcessor {
     public void findSilverFishAndDoStuff() {
         final BlockPos low = getDungeonRoom().getRoomBounds().getMin();
         final BlockPos high = getDungeonRoom().getRoomBounds().getMax();
-        List<EntitySilverfish> silverfishs = getDungeonRoom().getContext().getWorld().getEntities(EntitySilverfish.class, new Predicate<EntitySilverfish>() {
+        Level level = Minecraft.getInstance().level;
+        AABB roomBox = new AABB(low.getX(), level.getMinY(), low.getZ(), high.getX() + 1, level.getMaxY() + 1, high.getZ() + 1);
+        List<Silverfish> silverfishs = level.getEntitiesOfClass(Silverfish.class, roomBox, new Predicate<Silverfish>() {
             @Override
-            public boolean apply(@Nullable EntitySilverfish input) {
+            public boolean apply(@Nullable Silverfish input) {
                 if (input.isInvisible()) return false;
-                BlockPos pos = input.getPosition();
+                BlockPos pos = input.blockPosition();
                 return low.getX() < pos.getX() && pos.getX() < high.getX()
                         && low.getZ() < pos.getZ() && pos.getZ() < high.getZ();
             }
@@ -97,7 +104,8 @@ public class RoomProcessorIcePath extends GeneralRoomProcessor {
             for (int x =0; x < width; x++) {
                 OffsetPoint op = ops.getOffsetPointList().get(y * width + x);
                 map2[y][x] = op;
-                map[y][x] = op.getBlock(getDungeonRoom()) == Blocks.air ? 0 : 1;
+                BlockState block = op.getBlock(getDungeonRoom());
+                map[y][x] = block != null && block.isAir() ? 0 : 1;
             }
         }
         endNode.addAll(endNodes.getOffsetPointList());
@@ -105,17 +113,17 @@ public class RoomProcessorIcePath extends GeneralRoomProcessor {
 
     public void tick() {
         super.tick();
-        if (err || silverfish.isDead) {
+        if (err || silverfish.isRemoved()) {
             findSilverFishAndDoStuff();
             if (err) return;
         }
-        if (silverfish.getPosition().equals(lastSilverfishLoc)) {
+        if (silverfish.blockPosition().equals(lastSilverfishLoc)) {
             if (sameTick < 10) {
                 sameTick ++;
                 return;
             } else if (sameTick == 10) {
                 sameTick ++;
-                Point silverfish = getPointOfSilverFishOnMap(this.silverfish.getPosition());
+                Point silverfish = getPointOfSilverFishOnMap(this.silverfish.blockPosition());
                 List<Point> tempSol = solve(map, silverfish.x, silverfish.y, new Predicate<Point>() {
                     @Override
                     public boolean apply(@Nullable Point input) {
@@ -134,16 +142,16 @@ public class RoomProcessorIcePath extends GeneralRoomProcessor {
             sameTick = 0;
         }
 
-        lastSilverfishLoc = silverfish.getPosition();
+        lastSilverfishLoc = silverfish.blockPosition();
     }
 
 
     @Override
-    public void drawWorld(float partialTicks) {
-        super.drawWorld(partialTicks);
+    public void drawWorld(RenderWorldEvent event) {
+        super.drawWorld(event);
         if (!FeatureRegistry.SOLVER_SILVERFISH.isEnabled()) return;
         if (!err)
-        RenderUtils.drawLines(solution, FeatureRegistry.SOLVER_SILVERFISH.getLineColor(), (float) FeatureRegistry.SOLVER_SILVERFISH.getLineWidth(), partialTicks, true);
+        RenderUtils.drawLines(event.container, solution, FeatureRegistry.SOLVER_SILVERFISH.getLineColor(), (float) FeatureRegistry.SOLVER_SILVERFISH.getLineWidth(), event.partialTicks, true);
     }
 
     public Point getPointOfSilverFishOnMap(BlockPos blockPos) {

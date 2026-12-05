@@ -18,6 +18,9 @@
 
 package kr.syeyoung.dungeonsguide.mod.commands;
 
+import com.mojang.brigadier.context.CommandContext;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ClientTickEvent;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import com.mojang.authlib.GameProfile;
 import kr.syeyoung.dungeonsguide.launcher.Main;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
@@ -41,181 +44,90 @@ import kr.syeyoung.dungeonsguide.mod.stomp.StompPayload;
 import kr.syeyoung.dungeonsguide.mod.wsresource.StaticResourceCache;
 import lombok.Setter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.command.CommandBase;
-import net.minecraft.command.ICommandSender;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.ChatStyle;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
 import org.json.JSONObject;
+import net.minecraft.network.chat.Component;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
-public class CommandDungeonsGuide extends CommandBase {
+public class CommandDungeonsGuide {
 
-    @Override
-    public String getCommandName() {
-        return "dungeonsguide";
-    }
-
-    @Override
-    public String getCommandUsage(ICommandSender sender) {
-        return "dungeonsguide";
-    }
-
-    @Override
-    public List<String> getCommandAliases() {
-        return new ArrayList<String>() {{
-            add("dg"); //per issue #400
-            add("dungeonguide"); //because people keep saying "dungeon guide" the singular
-            add("deegee"); //in case another mod/server somehow uses a command "/dg" and no one wants to type out the entire name "dungeonsguide"
-            add("던전가이드"); //easter egg
-            add("던전안내"); //easter egg
-            // for each new alias, make a new line, then: add("[INSERT YOUR ALIAS HERE]");
-            // Shoutout to coobird for the anonymous inner class idea: stackoverflow.com/a/1005083
-        }};
-    }
-
-    //List of subcommands for tab support
-    private static final String[] SUBCOMMANDS = {
-            "reparty",
-            "gui",
-            "v3",
-            "pvall",
-            "asktojoin",
-            "atj",
-            "pv",
-            "purge",
-            "pbroadcast",
-            "partymax",
-            "unload",
-            "aliases"
+    public static final String[] ALIASES = {
+            "dungeonsguide",
+            "dungeonguide", //because people keep saying "dungeon guide" the singular
+            "deegee", //in case another mod/server somehow uses a command "/dg" and no one wants to type out the entire name "dungeonsguide"
+            "던전가이드", //easter egg
+            "던전안내" //easter egg
     };
 
-    @Override
-    public List<String> addTabCompletionOptions(ICommandSender sender, String[] args, BlockPos pos) {
-        if (args.length == 1) {
-            return CommandBase.getListOfStringsMatchingLastWord(args, SUBCOMMANDS);
-        }
-        return Collections.emptyList();
+    @DGCommand("dg")
+    public void openConfig() {
+        target = new ConfigGuiScreenAdapter(null);
     }
 
-    @Override
-    public void processCommand(ICommandSender sender, String[] args) {
-
-        if (args.length == 0) {
-            target = new ConfigGuiScreenAdapter(null);
-            return;
-        }
-
-        String subcommand = args[0].toLowerCase();
-
-        switch (subcommand) {
-            case "reparty":
-                repartyCommand();
-                break;
-
-            case "gui":
-                target = new ConfigGuiScreenAdapter(null, new GlobalHUDScale(new HUDLocationConfig(null)));
-                break;
-            case "pv":
-                pvCommand(args[1], sender); //args[1] is the player name
-                break;
-
-            case "pvall":
-                pvAllCommand();
-                break;
-
-            case "asktojoin":
-            case "atj":
-                askToJoinCommand();
-                break;
-
-            case "purge":
-                purgeCommand();
-                break;
-
-            case "pbroadcast":
-                pBroadcastCommand(args);
-                break;
-
-            case "partymax":
-            case "pm":
-                partyMaxCommand(args);
-                break;
-
-            case "unload":
-                unloadCommand();
-                break;
-
-            case "setuiscale":
-            case "setscale":
-            case "uiscale":
-            case "scale":
-                setUIScale(args);
-                break;
-
-            case "aliases":
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide aliases§7::"));
-                ChatTransmitter.addToQueue(new ChatComponentText(" §7- §e/dungeonsguide"));
-                ChatTransmitter.addToQueue(new ChatComponentText(" §7- §e/dungeonguide"));
-                ChatTransmitter.addToQueue(new ChatComponentText(" §7- §e/deegee"));
-                break;
-
-            default:
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §e/dg §7-§fOpens configuration gui"));
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §e/dg gui §7-§fOpens configuration gui"));
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §e/dg scale [scale] §7-§fSets the Global HUD scale (Also disables Minecraft default HUD scale for you as well if you haven't already.)"));
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §e/dg help §7-§fShows command help"));
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §e/dg reparty §7-§f Reparty."));
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §e/dg asktojoin or /dg atj §7-§f Toggle ask to join §cRequires Discord Rich Presence enabled. (/dg -> Advanced)"));
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §e/dg partymax [number] or /dg pm [number] §7-§f Sets the party max §7(maximum amount people in party, for discord rpc)"));
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §e/dg pv [ign] §7-§f Profile Viewer"));
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §e/dg pvall §7-§f Profile Viewer For all people on party"));
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §e/dg purge §7-§f Purge api cache."));
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §e/dg unload §7-§f Unload Current Version of Dungeons Guide, to load the new version"));
-                break;
-        }
+    @DGCommand("dg gui")
+    public void openGuiConfig() {
+        target = new ConfigGuiScreenAdapter(null, new GlobalHUDScale(new HUDLocationConfig(null)));
     }
 
-    private void setUIScale(String[] args) {
-        if (args.length != 2) {
-            ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §cUsage: /dg " + args[0] + " [scale]"));
-            return;
-        }
-        try {
-            Double.parseDouble(args[1]);
-        } catch ( NumberFormatException e ) {
-            if (args[1] instanceof String && (args[1].toLowerCase().equals("reset") || args[1].toLowerCase().equals("r"))) {
-                FeatureRegistry.GLOBAL_HUD_SCALE.<Double>getParameter("scale").setValue(1d);
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §eGlobal HUD scale successfully reset to 1."));
-            } else {
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §cSorry, but " + args[1] + " is not a valid GUI scale. Try again."));
-            }
-            return;
-        }
-        Double theScale = Double.parseDouble(args[1]);
+    @DGCommand("dg aliases")
+    public void showAlias() {
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide aliases§7::"));
+        ChatTransmitter.addToQueue(Component.literal(" §7- §e/dungeonsguide"));
+        ChatTransmitter.addToQueue(Component.literal(" §7- §e/dungeonguide"));
+        ChatTransmitter.addToQueue(Component.literal(" §7- §e/deegee"));
+    }
+
+    @DGCommand("dg help")
+    public void showHelp() {
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg §7-§fOpens configuration gui"));
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg gui §7-§fOpens configuration gui"));
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg scale [scale] §7-§fSets the Global HUD scale (Also disables Minecraft default HUD scale for you as well if you haven't already.)"));
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg help §7-§fShows command help"));
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg reparty §7-§f Reparty."));
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg asktojoin or /dg atj §7-§f Toggle ask to join §cRequires Discord Rich Presence enabled. (/dg -> Advanced)"));
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg partymax [number] or /dg pm [number] §7-§f Sets the party max §7(maximum amount people in party, for discord rpc)"));
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg pv [ign] §7-§f Profile Viewer"));
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg pvall §7-§f Profile Viewer For all people on party"));
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg purge §7-§f Purge api cache."));
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §e/dg unload §7-§f Unload Current Version of Dungeons Guide, to load the new version"));
+    }
+
+    @DGCommand("dg scale reset")
+    @DGCommand("dg setscale reset")
+    @DGCommand("dg uiscale reset")
+    @DGCommand("dg setuiscale reset")
+    public void resetUIScale() {
+        FeatureRegistry.GLOBAL_HUD_SCALE.<Double>getParameter("scale").setValue(1d);
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §eGlobal HUD scale successfully reset to 1."));
+    }
+
+    @DGCommand("dg scale {scale}")
+    @DGCommand("dg setuiscale {scale}")
+    @DGCommand("dg setscale {scale}")
+    @DGCommand("dg uiscale {scale}")
+    public void setUIScale(@CommandParam(value = "scale", min = 0.5, max = 10) double theScale, CommandContext<FabricClientCommandSource> context) {
+        String alias = context.getNodes().get(1).getNode().getName();
+
         if (theScale < 0.01 || theScale > (Math.PI + Math.E)) {
-            ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §cSorry, but while " + args[1] + " is a valid number, it is not a suitable GUI scale. Try again, §eor reset your Global HUD scale with §6/dg " + args[0] + " reset§e."));
+            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §cSorry, but while " + theScale + " is a valid number, it is not a suitable GUI scale. Try again, §eor reset your Global HUD scale with §6/dg " + alias + " reset§e."));
             return;
         }
-        ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §aSuccessfully set your Global HUD scale to " + args[1] + ". §eTo reset your Global HUD scale, run §6/dg " + args[0] + " reset§e."));
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §aSuccessfully set your Global HUD scale to " + theScale + ". §eTo reset your Global HUD scale, run §6/dg " + alias + " reset§e."));
         FeatureRegistry.GLOBAL_HUD_SCALE.<Boolean>getParameter("mc").setValue(false);
         FeatureRegistry.GLOBAL_HUD_SCALE.<Double>getParameter("scale").setValue(theScale);
     }
 
     @Setter
-    private GuiScreen target;
+    private Screen target;
 
     @SubscribeEvent
-    public void onTick(TickEvent.ClientTickEvent e) {
+    public void onTick(ClientTickEvent e) {
         try {
-            if (target != null && e.phase == TickEvent.Phase.START) {
-                Minecraft.getMinecraft().displayGuiScreen(target);
+            if (target != null && e.phase == ClientTickEvent.Phase.START) {
+                Minecraft.getInstance().gui.setScreen(target);
                 target = null;
             }
         } catch (Exception t) {
@@ -224,53 +136,54 @@ public class CommandDungeonsGuide extends CommandBase {
         }
     }
 
-    @Override
-    public int getRequiredPermissionLevel() {
-        return 0;
-    }
-
-    private void repartyCommand() {
+    @DGCommand("dg reparty")
+    public void repartyCommand() {
         if (!DungeonsGuide.getDungeonsGuide().getCommandReparty().requestReparty(false)) {
-            ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §cRepartying..."));
+            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §cRepartying..."));
         }
     }
 
-    private void pvAllCommand() {
+    @DGCommand("dg pvall")
+    public void pvAllCommand() {
         PartyManager.INSTANCE.requestPartyList(context -> {
             if (context == null) {
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §cYou are not in a party!"));
+                ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §cYou are not in a party!"));
                 return;
             }
             FeatureViewPlayerStatsOnJoin.processPartyMembers(context);
         });
     }
 
-    private void askToJoinCommand() {
+    @DGCommand("dg atj")
+    @DGCommand("dg asktojoin")
+    public void askToJoinCommand() {
         if (!DiscordIntegrationManager.INSTANCE.isLoaded()) {
-            ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §cDiscord GameSDK has been disabled, or it failed to load!"));
+            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §cDiscord GameSDK has been disabled, or it failed to load!"));
             return;
         }
         if (!PartyManager.INSTANCE.canInvite()) {
-            ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §cYou don't have permission to invite people to the party!"));
+            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §cYou don't have permission to invite people to the party!"));
         } else {
             PartyManager.INSTANCE.toggleAllowAskToJoin();
-            ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §fToggled Ask to join to " + (PartyManager.INSTANCE.getAskToJoinSecret() != null ? "§eon" : "§coff")));
+            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §fToggled Ask to join to " + (PartyManager.INSTANCE.getAskToJoinSecret() != null ? "§eon" : "§coff")));
         }
 
         if (!FeatureRegistry.DISCORD_RICHPRESENCE.isEnabled()) {
-            ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §cDiscord Rich Presence is disabled! Enable at /dg -> Discord "));
+            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §cDiscord Rich Presence is disabled! Enable at /dg -> Discord "));
         }
         if (!FeatureRegistry.DISCORD_ASKTOJOIN.isEnabled()) {
-            ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §cDiscord Invite Viewer is disabled! Enable at /dg -> Discord ")); // how
+            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §cDiscord Invite Viewer is disabled! Enable at /dg -> Discord ")); // how
         }
     }
 
-    private void pvCommand(String ign, ICommandSender sender) {
+    @DGCommand("dg pv {ign}")
+    public void pvCommand(String ign, CommandContext<FabricClientCommandSource> ctx) {
+        FabricClientCommandSource sender = ctx.getSource();
         try {
             ApiFetcher.fetchUUIDAsync(ign)
                     .thenAccept(a -> {
                         assert a.orElse(null) != null;
-                        sender.addChatMessage(new ChatComponentText("§eDungeons Guide §7:: §e" + ign + "§f's Profile ").appendSibling(new ChatComponentText("§7view").setChatStyle(new ChatStyle().setChatHoverEvent(
+                        sender.sendFeedback(Component.literal("§eDungeons Guide §7:: §e" + ign + "§f's Profile ").append(Component.literal("§7view").setStyle(Style.EMPTY.withHoverEvent(
                                 new HoverEventRenderPlayer(
                                         new GameProfile(FeatureViewPlayerStatsOnJoin.fromString(a.orElse(null)), ign)
                                 )))));
@@ -281,7 +194,8 @@ public class CommandDungeonsGuide extends CommandBase {
         }
     }
 
-    private void purgeCommand() {
+    @DGCommand("dg purge")
+    public void purgeCommand() {
         ApiFetcher.purgeCache();
         CosmeticsManager cosmeticsManager = DungeonsGuide.getDungeonsGuide().getCosmeticsManager();
         cosmeticsManager.requestPerms();
@@ -292,14 +206,13 @@ public class CommandDungeonsGuide extends CommandBase {
         SkinFetcher.purgeCache();
         DomElementRegistry.onResourceManagerReload();
 
-        ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §fSuccessfully purged API Cache!"));
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §fSuccessfully purged API Cache!"));
     }
 
-    private void pBroadcastCommand(String[] args) {
+    @DGCommand("dg pbroadcast {payload}")
+    public void pBroadcastCommand(@CommandParam(value = "payload", stringType = CommandParam.EnumStringType.GREEDY) String payload) {
         try {
-            String[] payload = new String[args.length - 1];
-            System.arraycopy(args, 1, payload, 0, payload.length);
-            String actualPayload = String.join(" ", payload).replace("$C$", "§");
+            String actualPayload = payload.replace("$C$", "§");
             StompManager.getInstance().send(new StompPayload().header("destination", "/app/party.broadcast").payload(
                     new JSONObject().put("partyID", PartyManager.INSTANCE.getPartyContext().getPartyID())
                             .put("payload", actualPayload).toString()
@@ -312,26 +225,21 @@ public class CommandDungeonsGuide extends CommandBase {
 
     }
 
-    private void partyMaxCommand(String[] args) {
-        if (args.length == 1) {
-            ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §fCurrent party max is §e" + PartyManager.INSTANCE.getMaxParty()));
-        } else if (args.length == 2) {
-            try {
-                int partyMax = Integer.parseInt(args[1]);
-                if (partyMax < 2) {
-                    ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §cparty max can't be smaller than 2"));
-                    return;
-                }
-
-                PartyManager.INSTANCE.setMaxParty(partyMax);
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §fSuccessfully set the party max to §e" + PartyManager.INSTANCE.getMaxParty()));
-            } catch (Exception e) {
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §c" + args[1] + " is not valid number."));
-            }
-        }
+    @DGCommand("dg pm")
+    @DGCommand("dg partymax")
+    public void showPartyMax() {
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §fCurrent party max is §e" + PartyManager.INSTANCE.getMaxParty()));
     }
 
-    private void unloadCommand() {
+    @DGCommand("dg pm {max}")
+    @DGCommand("dg partymax {max}")
+    public void setPartyMax(@CommandParam(value = "max", min = 2, max = 10000) int max) {
+        PartyManager.INSTANCE.setMaxParty(max);
+        ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §fSuccessfully set the party max to §e" + PartyManager.INSTANCE.getMaxParty()));
+    }
+
+    @DGCommand("dg unload")
+    public void unloadCommand() {
         Main.getMain().unloadWithoutStacktraceReference();
     }
 }

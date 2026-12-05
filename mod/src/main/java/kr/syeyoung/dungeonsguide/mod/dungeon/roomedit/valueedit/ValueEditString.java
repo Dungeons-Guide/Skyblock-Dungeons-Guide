@@ -19,54 +19,28 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit;
 
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabelAndElement;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MTextField;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 
-import java.awt.*;
-
-public class ValueEditString extends MPanel implements ValueEdit<String> {
+public class ValueEditString extends AnnotatedImportOnlyWidget implements ValueEdit<String> {
     private Parameter parameter;
 
-    @Override
-    public void renderWorld(float partialTicks) {
-
-    }
+    @Bind(variableName = "prev")
+    public final BindableAttribute<String> prev = new BindableAttribute<>(String.class);
+    @Bind(variableName = "value")
+    public final BindableAttribute<String> value = new BindableAttribute<>(String.class);
 
     public ValueEditString(Parameter parameter2) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/valueedit/string.gui"));
         this.parameter = parameter2;
-        {
-            MLabel label = new MLabel() {
-                @Override
-                public String getText() {
-                    return parameter.getPreviousData().toString();
-                }
-            };
-            MLabelAndElement mLabelAndElement = new MLabelAndElement("Prev",label);
-            mLabelAndElement.setBounds(new Rectangle(0,0,getBounds().width,20));
-            add(mLabelAndElement);
-        }
-        {
-            String newData = (String) parameter.getNewData();
-            MTextField textField = new MTextField() {
-                @Override
-                public void edit(String str) {
-                    parameter.setNewData(str);
-                }
-            };
-            textField.setText(newData);
-            MLabelAndElement mLabelAndElement = new MLabelAndElement("New",textField);
-            mLabelAndElement.setBounds(new Rectangle(0,20,getBounds().width,20));
-            add(mLabelAndElement);
-        }
-    }
+        prev.setValue(parameter.getPreviousData().toString());
 
-    @Override
-    public void onBoundsUpdate() {
-        for (MPanel panel :getChildComponents()){
-            panel.setSize(new Dimension(getBounds().width, 20));
-        }
+        value.setValue((String) parameter.getNewData());
+        value.addOnUpdate((old, neu) -> parameter.setNewData(neu));
     }
 
     @Override
@@ -75,8 +49,11 @@ public class ValueEditString extends MPanel implements ValueEdit<String> {
     }
 
     @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(0,0,parentWidth, parentHeight));
+    public void renderWorld(RenderWorldEvent event) {
+    }
+
+    @Override
+    public void onBlockClicked(BlockPos pos) {
     }
 
     public static class Generator implements ValueEditCreator<ValueEditString> {

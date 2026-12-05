@@ -19,53 +19,41 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.serialization.MapCodec;
 import lombok.Getter;
-import net.minecraft.event.HoverEvent;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.ChatStyle;
-import net.minecraft.util.IChatComponent;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.util.ExtraCodecs;
 
 import java.util.Objects;
 
-public class HoverEventRenderPlayer extends HoverEvent {
+public class HoverEventRenderPlayer implements HoverEvent {
+    public static final MapCodec<HoverEventRenderPlayer> CODEC = ExtraCodecs.STORED_GAME_PROFILE.xmap(HoverEventRenderPlayer::new, HoverEventRenderPlayer::getGameProfile);
+    private static HoverEvent.Action action;
+
     @Getter
     private final GameProfile gameProfile;
-    private IChatComponent cached;
 
     public HoverEventRenderPlayer(GameProfile gameProfile) {
-        super(Action.SHOW_TEXT, new ChatComponentText(""));
         this.gameProfile = Objects.requireNonNull(gameProfile);
+    }
+
+    @Override
+    public HoverEvent.Action action() {
+        if (action == null) action = HoverEvent.Action.valueOf("DUNGEONSGUIDE_RENDER_PLAYER");
+        return action;
     }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        if (!super.equals(o)) return false;
         HoverEventRenderPlayer that = (HoverEventRenderPlayer) o;
-        return Objects.equals(gameProfile.getId(), that.gameProfile.getId());
+        return Objects.equals(gameProfile.id(), that.gameProfile.id());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), gameProfile.getId());
+        return Objects.hash(gameProfile.id());
     }
 
-    @Override
-    public IChatComponent getValue() {
-        if (cached == null) {
-            cached = new ChatComponentText("")
-                    .setChatStyle(
-                            new ChatStyle()
-                                    .setChatHoverEvent(
-                                            new HoverEvent(
-                                                    Action.SHOW_TEXT,
-                                                    new ChatComponentText(gameProfile.getId().toString())
-                                            )
-                                    )
-                    );
-            return cached;
-        }
-        return cached;
-    }
 }

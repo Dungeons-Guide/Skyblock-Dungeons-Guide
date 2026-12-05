@@ -19,25 +19,29 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.etc;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessor;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
-import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 
 public class FeatureAutoAcceptReparty extends SimpleFeature {
     public FeatureAutoAcceptReparty() {
         super("Dungeon Party.Reparty", "Auto accept reparty", "Automatically accept reparty", "qol.autoacceptreparty", true);
     }
+    private static final ComponentMatcher DISBANDED = ComponentMatcher.compile("§ehas disbanded the party!$");
+    private static final ComponentMatcher INVITED = ComponentMatcher.compile("§ehas invited you to join their party!");
+
     private String lastDisband;
 
     @DGEventHandler(triggerOutOfSkyblock = true)
-    public void onChat(ClientChatReceivedEvent clientChatReceivedEvent) {
-        if (clientChatReceivedEvent.message.getFormattedText().endsWith("§ehas disbanded the party!§r")) {
+    public void onChat(ChatReceivedEvent clientChatReceivedEvent) {
+        if (DISBANDED.matches(clientChatReceivedEvent.message)) {
             lastDisband = null;
-            String[] texts = TextUtils.stripColor(clientChatReceivedEvent.message.getFormattedText()).split(" ");
+            String[] texts = TextUtils.getVisibleText(clientChatReceivedEvent.message).split(" ");
             for (String s : texts) {
                 if (s.isEmpty()) continue;
                 if (s.startsWith("[")) continue;
@@ -45,8 +49,8 @@ public class FeatureAutoAcceptReparty extends SimpleFeature {
                 lastDisband = s;
                 break;
             }
-        } else if (clientChatReceivedEvent.message.getFormattedText().contains("§ehas invited you to join their party!")) {
-            String[] texts = TextUtils.stripColor(clientChatReceivedEvent.message.getFormattedText()).split(" ");
+        } else if (INVITED.matches(clientChatReceivedEvent.message)) {
+            String[] texts = TextUtils.getVisibleText(clientChatReceivedEvent.message).split("\\s+");
             boolean equals = false;
             for (String s : texts) {
                 if (s.isEmpty()) continue;

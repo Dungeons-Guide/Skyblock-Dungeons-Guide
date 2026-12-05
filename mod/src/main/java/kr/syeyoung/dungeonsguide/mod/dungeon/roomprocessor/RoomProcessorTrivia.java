@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
@@ -25,20 +27,18 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import kr.syeyoung.dungeonsguide.mod.utils.SkyblockUtils;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import kr.syeyoung.dungeonsguide.mod.wsresource.StaticResourceCache;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.IChatComponent;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Component;
 import org.apache.commons.lang3.math.NumberUtils;
 import org.json.JSONObject;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class RoomProcessorTrivia extends GeneralRoomProcessor {
 
@@ -47,35 +47,38 @@ public class RoomProcessorTrivia extends GeneralRoomProcessor {
     }
 
 
-    private final List<String> questionDialog = new ArrayList<String>();
+    private final List<Component> questionDialog = new ArrayList<>();
     private boolean questionDialogStart = false;
 
     private boolean parseDialog = false;
     @Override
-    public void chatReceived(IChatComponent chat) {
+    public void chatReceived(Component chat) {
         super.chatReceived(chat);
         if (!FeatureRegistry.SOLVER_KAHOOT.isEnabled()) return;
-        String ch2 = chat.getUnformattedText();
+        String ch2 = chat.getString();
         if (parseDialog) {
             parseDialog = false;
             parseDialog();
         }
-        if (chat.getFormattedText().contains("§r§6§lQuestion ")) {
+        if (QUESTION_START.matches(chat)) {
             questionDialogStart = true;
             questionDialog.clear();
         }
-        if (questionDialogStart && (chat.getFormattedText().startsWith("§r§f   ") || chat.getFormattedText().trim().startsWith("§r§6 "))) {
-            questionDialog.add(chat.getFormattedText());
+        if (questionDialogStart && DIALOG_LINE.matches(chat)) {
+            questionDialog.add(chat);
         }
 
-        if (chat.getFormattedText().contains("§r§6 ⓒ")) {
+        if (QUESTION_END.matches(chat)) {
             questionDialogStart = false;
             parseDialog = true;
         }
     }
-    public static final Pattern anwerPattern = Pattern.compile("§r§6 . §a(.+)§r");
+    private static final ComponentMatcher QUESTION_START = ComponentMatcher.compile("§[6l]Question ");
+    private static final ComponentMatcher DIALOG_LINE = ComponentMatcher.compile("^   ");
+    private static final ComponentMatcher QUESTION_END = ComponentMatcher.compile("§6 ⓒ");
+
     private void parseDialog() {
-        String question = TextUtils.stripColor(questionDialog.get(1)).trim();
+        String question = TextUtils.getVisibleText(questionDialog.get(1)).trim();
         String answerA = getAnswer(questionDialog.get(2));
         String answerB = getAnswer(questionDialog.get(3));
         String answerC = getAnswer(questionDialog.get(4));
@@ -85,10 +88,10 @@ public class RoomProcessorTrivia extends GeneralRoomProcessor {
     String correctAnswer;
 
 
-    private String getAnswer(String answerString) {
-        Matcher matcher = anwerPattern.matcher(answerString.trim());
-        if (!matcher.matches()) return "";
-        return matcher.group(1);
+    private String getAnswer(Component answerLine) {
+        String visible = TextUtils.getVisibleText(answerLine).trim();
+        int space = visible.indexOf(' ');
+        return space == -1 ? "" : visible.substring(space + 1);
     }
     private void match(String question, String a, String b, String c) {
         StaticResourceCache.INSTANCE.getResource(StaticResourceCache.TRIVIA_ANSWERS).thenAccept(value -> {
@@ -106,11 +109,11 @@ public class RoomProcessorTrivia extends GeneralRoomProcessor {
                 else theRealAnswer = semi_answers;
             }
             if (theRealAnswer == null)
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §eTrivia §7:: §cCouldn't determine the answer! (no question found)"));
+                ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §eTrivia §7:: §cCouldn't determine the answer! (no question found)"));
             else if (theRealAnswer.length() >1)
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §eTrivia §7:: §cCouldn't determine the answer! ("+theRealAnswer+")"));
+                ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §eTrivia §7:: §cCouldn't determine the answer! ("+theRealAnswer+")"));
             else
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §eTrivia §7:: "+theRealAnswer+"§f is the correct answer!"));
+                ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §eTrivia §7:: "+theRealAnswer+"§f is the correct answer!"));
             correctAnswer = theRealAnswer;
         });
     }
@@ -118,7 +121,7 @@ public class RoomProcessorTrivia extends GeneralRoomProcessor {
     private String takeCareOfPlaceHolders(String input) {
         String str = input;
         if (str.contains("$year")) {
-            ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §fuses §eInventiveTalent§7(https://github.com/InventivetalentDev)§e's Skyblock Api §fto fetch current skyblock year!"));
+            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §fuses §eInventiveTalent§7(https://github.com/InventivetalentDev)§e's Skyblock Api §fto fetch current skyblock year!"));
             try {
                 str = str.replace("$year", SkyblockUtils.getSkyblockYear()+"");
             } catch (IOException e) {
@@ -139,15 +142,15 @@ public class RoomProcessorTrivia extends GeneralRoomProcessor {
     }
 
     @Override
-    public void drawWorld(float partialTicks) {
-        super.drawWorld(partialTicks);
+    public void drawWorld(RenderWorldEvent event) {
+        super.drawWorld(event);
         if (!FeatureRegistry.SOLVER_KAHOOT.isEnabled()) return;
         if (correctAnswer == null) return;
 
         OffsetPoint op = (OffsetPoint) getDungeonRoom().getDungeonRoomInfo().getProperties().get(correctAnswer);
         if (op != null) {
             BlockPos solution = op.getBlockPos(getDungeonRoom());
-            RenderUtils.highlightBoxAColor(AxisAlignedBB.fromBounds(solution.getX(), solution.getY(), solution.getZ(), solution.getX()+1, solution.getY() + 1, solution.getZ() + 1),  FeatureRegistry.SOLVER_KAHOOT.getTargetColor(), partialTicks, false);
+            RenderUtils.highlightBoxAColor(event.container, new AABB(solution.getX(), solution.getY(), solution.getZ(), solution.getX()+1, solution.getY() + 1, solution.getZ() + 1),  FeatureRegistry.SOLVER_KAHOOT.getTargetColor(), event.partialTicks, false);
         }
     }
 

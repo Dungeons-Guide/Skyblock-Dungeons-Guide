@@ -19,6 +19,8 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.boss.terminal;
 
 
+import net.minecraft.world.phys.AABB;
+import net.minecraft.tags.ItemTags;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.config.types.TCBoolean;
 import kr.syeyoung.dungeonsguide.mod.dungeon.DungeonContext;
@@ -31,20 +33,18 @@ import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.item.EntityItemFrame;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
-import net.minecraft.item.EnumDyeColor;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.BlockPos;
-import net.minecraft.world.World;
-import net.minecraftforge.client.event.RenderWorldLastEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import scala.actors.threadpool.Arrays;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.BlockPos;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
+import java.util.Arrays;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -66,7 +66,7 @@ public class FeatureArrowPathSolver extends SimpleFeature {
     private int[][] pendingClicks = new int[5][5];
 
     @DGEventHandler
-    public void drawWorld(RenderWorldLastEvent event) {
+    public void drawWorld(RenderWorldEvent event) {
         if (!isEnabled()) return;
         DungeonContext dc = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
         if (dc == null) {
@@ -74,16 +74,16 @@ public class FeatureArrowPathSolver extends SimpleFeature {
         }
         if (!(dc.getBossfightProcessor() instanceof BossfightProcessorNecron || dc.getBossfightProcessor() instanceof BossfightProcessorMasterModeNecron)) return;
 
-        if (depth && Minecraft.getMinecraft().thePlayer.getPosition().distanceSq(-2,120,75) > 400) return;
-        if (!depth && Minecraft.getMinecraft().thePlayer.getPosition().distanceSq(-2,120,75) > 25) return;
+        if (depth && Minecraft.getInstance().player.blockPosition().distToLowCornerSqr(-2,120,75) > 400) return;
+        if (!depth && Minecraft.getInstance().player.blockPosition().distToLowCornerSqr(-2,120,75) > 25) return;
 
         for (int y = 0; y < 5; y++){
             for (int x = 0; x < 5; x++) {
                 if (solution[y][x] == -1) continue;
                 if (depth)
-                    RenderUtils.drawTextAtWorldDepth((solution[y][x]-pendingClicks[y][x]) + "", -1.7f, 120.5f + y, 75.5f + x, 0xFF00FF00, 0.03f, false, false, event.partialTicks);
+                    RenderUtils.drawTextAtWorldDepth(event.container, (solution[y][x]-pendingClicks[y][x]) + "", -1.7f, 120.5f + y, 75.5f + x, 0xFF00FF00, 0.03f, false, false, event.partialTicks);
                 else
-                    RenderUtils.drawTextAtWorld((solution[y][x]-pendingClicks[y][x]) + "", -1.7f, 120.5f + y, 75.5f + x, 0xFF00FF00, 0.03f, false, false, event.partialTicks);
+                    RenderUtils.drawTextAtWorld(event.container, (solution[y][x]-pendingClicks[y][x]) + "", -1.7f, 120.5f + y, 75.5f + x, 0xFF00FF00, 0.03f, false, false, event.partialTicks);
             }
         }
     }
@@ -99,18 +99,18 @@ public class FeatureArrowPathSolver extends SimpleFeature {
         if (!(dc.getBossfightProcessor() instanceof BossfightProcessorNecron || dc.getBossfightProcessor() instanceof BossfightProcessorMasterModeNecron)) return;
 
 
-        if (Minecraft.getMinecraft().thePlayer.getPosition().distanceSq(-2,120,75) > 400) return;
+        if (Minecraft.getInstance().player.blockPosition().distToLowCornerSqr(-2,120,75) > 400) return;
 
         if (System.currentTimeMillis() < nextUpdate) return;
-        World w = dc.getWorld();
-        List<EntityItemFrame> frames = w.getEntities(EntityItemFrame.class, filter -> {
-            BlockPos pos = filter.getPosition();
+        List<ItemFrame> frames = Minecraft.getInstance().level.getEntitiesOfClass(ItemFrame.class, new AABB(-2, 121, 75, -1, 126, 80), filter -> {
+            // TODO: 1.8.9's getPosition() floored (x, y + 0.5, z), (x + 0.5, y + 0.5, z + 0.5) for the local player; blockPosition() floors (x, y, z)
+            BlockPos pos = filter.blockPosition();
             if (pos.getX() != -2) return false;
             if (pos.getZ() < 75 || pos.getZ() > 79) return false;
             if (pos.getY() < 121 || pos.getY() > 125) return false;
-            ItemStack itemStack = filter.getDisplayedItem();
-            if (itemStack == null) return false;
-            if (itemStack.getItem() == Item.getItemFromBlock(Blocks.wool) || itemStack.getItem() == Items.arrow) return true;
+            ItemStack itemStack = filter.getItem();
+            if (itemStack.isEmpty()) return false;
+            if (itemStack.is(ItemTags.WOOL) || itemStack.is(Items.ARROW)) return true;
             return false;
         });
 
@@ -118,14 +118,16 @@ public class FeatureArrowPathSolver extends SimpleFeature {
         int[][] bfsAble = new int[5][5];
         int[][] solution = new int[5][5];
         Queue<Point> begin = new LinkedList<>();
-        for (EntityItemFrame frame : frames) {
-            int x = frame.getPosition().getZ() - 75;
-            int y = frame.getPosition().getY() - 121;
+        for (ItemFrame frame : frames) {
+            // TODO: 1.8.9's getPosition() floored (x, y + 0.5, z), (x + 0.5, y + 0.5, z + 0.5) for the local player; blockPosition() floors (x, y, z)
+            int x = frame.blockPosition().getZ() - 75;
+            // TODO: 1.8.9's getPosition() floored (x, y + 0.5, z), (x + 0.5, y + 0.5, z + 0.5) for the local player; blockPosition() floors (x, y, z)
+            int y = frame.blockPosition().getY() - 121;
 
-            if (frame.getDisplayedItem().getItem() == Items.arrow) {
+            if (frame.getItem().is(Items.ARROW)) {
                 mapping[y][x] = frame.getRotation()+1;
                 bfsAble[y][x] = 9999;
-            } else if (frame.getDisplayedItem().getMetadata() == EnumDyeColor.LIME.getMetadata()) {
+            } else if (frame.getItem().is(Items.WOOL.lime())) {
                 mapping[y][x] = 10; // starting
                 bfsAble[y][x] = 99999;
             } else {
@@ -210,9 +212,10 @@ public class FeatureArrowPathSolver extends SimpleFeature {
         if (event.isInteractAt()) return;
 
         Entity e = event.getEntity();
-        if (!(e instanceof EntityItemFrame)) return;
-        EntityItemFrame itemFrame = (EntityItemFrame) e;
-        BlockPos pos = itemFrame.getPosition();
+        if (!(e instanceof ItemFrame)) return;
+        ItemFrame itemFrame = (ItemFrame) e;
+        // TODO: 1.8.9's getPosition() floored (x, y + 0.5, z), (x + 0.5, y + 0.5, z + 0.5) for the local player; blockPosition() floors (x, y, z)
+        BlockPos pos = itemFrame.blockPosition();
         if (pos.getX() != -2) return;
         if (pos.getZ() < 75 || pos.getZ() > 79) return;
         if (pos.getY() < 121 || pos.getY() > 125) return;

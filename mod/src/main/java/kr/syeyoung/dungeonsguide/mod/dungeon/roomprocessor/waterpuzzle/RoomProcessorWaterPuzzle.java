@@ -18,6 +18,10 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.waterpuzzle;
 
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.core.registries.BuiltInRegistries;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderHUDEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -30,16 +34,17 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.waterpuzzle.fallback.
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockLever;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.Vec3;
-import net.minecraft.world.World;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
+import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
 
 import java.awt.*;
 import java.util.*;
@@ -104,18 +109,18 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
 
     private void buildLeverStates(){
         for (OffsetPoint offsetPoint : levers.getOffsetPointList()) {
-            if (offsetPoint.getBlock(getDungeonRoom()) == Blocks.lever){
+            BlockState block = offsetPoint.getBlock(getDungeonRoom());
+            if (block != null && block.is(Blocks.LEVER)){
                 BlockPos pos = offsetPoint.getBlockPos(getDungeonRoom());
-                World w=  getDungeonRoom().getContext().getWorld();
-                BlockLever.EnumOrientation enumOrientation = w.getBlockState(pos).getValue(BlockLever.FACING);
-                EnumFacing enumFacing = enumOrientation.getFacing();
-                BlockPos newPos = pos.add(-enumFacing.getDirectionVec().getX(),0,-enumFacing.getDirectionVec().getZ());
+                DGWorld w=  getDungeonRoom().getContext().getWorld();
+                BlockState lever = w.getBlockState(pos);
+                Direction enumFacing = lever.getValue(LeverBlock.FACING);
+                BlockPos newPos = lever.getValue(LeverBlock.FACE) == AttachFace.WALL ? pos.offset(-enumFacing.getStepX(),0,-enumFacing.getStepZ()) : pos;
 
-                int id = Block.getIdFromBlock(w.getBlockState(newPos).getBlock());
-                int data = w.getBlockState(newPos).getBlock().getMetaFromState(w.getBlockState(newPos));
+                String key = BuiltInRegistries.BLOCK.getKey(w.getBlockState(newPos).getBlock()).toString();
 
-                switchFlips.put(id+":"+data, new ArrayList<>());
-                switchLoc.put(id+":"+data, pos);
+                switchFlips.put(key, new ArrayList<>());
+                switchLoc.put(key, pos);
             }
         }
         switchLoc.put("mainStream", ((OffsetPoint) getDungeonRoom().getDungeonRoomInfo().getProperties().get("water-lever")).getBlockPos(getDungeonRoom()));
@@ -135,20 +140,22 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
                 OffsetPoint back = backPoints.get(x * 25 +y);
 
                 ptMapping.put(new Simulator.Pt(x,y), front.getBlockPos(getDungeonRoom()));
-                int frontId = Block.getIdFromBlock(front.getBlock(getDungeonRoom()));
-                int backId = Block.getIdFromBlock(back.getBlock(getDungeonRoom()));
-                int frontData = front.getData(getDungeonRoom());
-                int backData = back.getData(getDungeonRoom());
+                BlockState frontBlock = front.getBlock(getDungeonRoom());
+                BlockState backBlock = back.getBlock(getDungeonRoom());
+                String frontKey = BuiltInRegistries.BLOCK.getKey(frontBlock.getBlock()).toString();
+                String backKey = BuiltInRegistries.BLOCK.getKey(backBlock.getBlock()).toString();
+                boolean frontWater = frontBlock.is(Blocks.WATER);
+                int frontLevel = frontWater ? frontBlock.getValue(LiquidBlock.LEVEL) : 0;
 
                 if (switchfips) {
                     String switchD;
 
-                    if (switchFlips.containsKey(switchD = (backId + ":" + backData)) || switchFlips.containsKey(switchD = (frontId + ":" + frontData))) {
+                    if (switchFlips.containsKey(switchD = backKey) || switchFlips.containsKey(switchD = frontKey)) {
                         switchFlips.get(switchD).add(new Simulator.Pt(x, y));
                     }
                 }
 
-                if (frontId == 0 || frontId == 8  /*flowing*/|| frontId == 9) {
+                if (frontBlock.isAir() || frontWater) {
                     if (y == 24) {
                         OffsetPoint pos;
                         if (x != 0) {
@@ -157,13 +164,11 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
                             pos = frontPoints.get((x+1) * 25 +y);
                         }
 
-                        int id = Block.getIdFromBlock(pos.getBlock(getDungeonRoom()));
-                        int data= pos.getData(getDungeonRoom());
-                        waterNodeEnds.put(id+":"+data, new Simulator.Pt(x,y));
+                        waterNodeEnds.put(BuiltInRegistries.BLOCK.getKey(pos.getBlock(getDungeonRoom()).getBlock()).toString(), new Simulator.Pt(x,y));
                     }
 
-                    nodes[y][x] = new Simulator.Node(frontId != 0 ? frontData >= 8 ? 8 : 8-frontData : 0,
-                            frontId == 0 ? Simulator.NodeType.AIR :
+                    nodes[y][x] = new Simulator.Node(frontWater ? frontLevel >= 8 ? 8 : 8-frontLevel : 0,
+                            !frontWater ? Simulator.NodeType.AIR :
                             y == 0 ? Simulator.NodeType.SOURCE :
                                     Simulator.NodeType.WATER, false);
                 } else {
@@ -178,8 +183,9 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
     private void targetDoors() {
         targetDoors.clear();
         for (OffsetPoint offsetPoint : doorsClosed.getOffsetPointList()) {
-            if (offsetPoint.getBlock(getDungeonRoom()) != Blocks.air) {
-                targetDoors.add(Block.getIdFromBlock(offsetPoint.getBlock(getDungeonRoom()))+":"+offsetPoint.getData(getDungeonRoom()));
+            BlockState block = offsetPoint.getBlock(getDungeonRoom());
+            if (block == null || !block.isAir()) {
+                targetDoors.add(BuiltInRegistries.BLOCK.getKey(block.getBlock()).toString());
             }
         }
     }
@@ -282,8 +288,8 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
     }
 
     @Override
-    public void drawScreen(float partialTicks) {
-        super.drawScreen(partialTicks);
+    public void drawScreen(RenderHUDEvent event) {
+        super.drawScreen(event);
     }
 
     @Override
@@ -321,15 +327,15 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
     }
 
     @Override
-    public void drawWorld(float partialTicks) {
-        super.drawWorld(partialTicks);
+    public void drawWorld(RenderWorldEvent event) {
+        super.drawWorld(event);
         if (!FeatureRegistry.SOLVER_WATERPUZZLE.isEnabled()) return;
         if (!argumentsFulfilled) return;
         for (int y = 0; y < nodes.length; y++) {
             for (int x = 0; x < nodes[y].length; x++) {
                 Simulator.Node n = nodes[y][x];
                 if (n.getNodeType().isWater()) {
-                    RenderUtils.highlightBlock(ptMapping.get(new Simulator.Pt(x,y)), new Color(0, 255, 0, 50), partialTicks, true);
+                    RenderUtils.highlightBlock(event.container, ptMapping.get(new Simulator.Pt(x,y)), new Color(0, 255, 0, 50), event.partialTicks, true);
                 }
             }
         }
@@ -350,12 +356,11 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
                     // target:
 
                     if (i == idx) {
-                        GlStateManager.color(1,1,1,1);
-                        RenderUtils.drawLine(
-                                Minecraft.getMinecraft().thePlayer.getPositionEyes(partialTicks),
-                                new Vec3(pos).addVector(0.5, 0, 0.5),
+                        RenderUtils.drawLine(event.container, 
+                                Minecraft.getInstance().player.getEyePosition(event.partialTicks),
+                                Vec3.atLowerCornerOf(pos).add(0.5, 0, 0.5),
                                 Color.green,
-                                partialTicks,
+                                event.partialTicks,
                                 false);
                     }
 
@@ -363,8 +368,8 @@ public class RoomProcessorWaterPuzzle extends GeneralRoomProcessor {
 
                     double time = (target-System.currentTimeMillis()) / 1000.0 + 0.051;
                     if (time < 0) time = 0;
-                    RenderUtils.drawTextAtWorld(String.format("%.1f", time)+"s", pos.getX()+0.5f, pos.getY()+(i - idx)*0.2f - 0.5f, pos.getZ()+0.5f,
-                            (i == idx) && target < System.currentTimeMillis() ? 0xFF00FF00 : 0xFFFF5500, 0.05f, false, false, partialTicks);
+                    RenderUtils.drawTextAtWorld(event.container, String.format("%.1f", time)+"s", pos.getX()+0.5f, pos.getY()+(i - idx)*0.2f - 0.5f, pos.getZ()+0.5f,
+                            (i == idx) && target < System.currentTimeMillis() ? 0xFF00FF00 : 0xFFFF5500, 0.05f, false, false, event.partialTicks);
                 }
                 culMoves += moves;
             }

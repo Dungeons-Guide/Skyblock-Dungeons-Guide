@@ -18,129 +18,120 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.Parameter;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.MPanel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MButton;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MIntegerSelectionButton;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabel;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MLabelAndElement;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import lombok.Getter;
-import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
 
 import java.awt.*;
 
-public class ValueEditOffsetPoint extends MPanel implements ValueEdit<String> {
+public class ValueEditOffsetPoint extends AnnotatedImportOnlyWidget implements ValueEdit<String> {
     @Getter
     private Parameter parameter;
 
+    @Bind(variableName = "prev")
+    public final BindableAttribute<String> prev = new BindableAttribute<>(String.class);
+    @Bind(variableName = "x")
+    public final BindableAttribute<String> x = new BindableAttribute<>(String.class);
+    @Bind(variableName = "y")
+    public final BindableAttribute<String> y = new BindableAttribute<>(String.class);
+    @Bind(variableName = "z")
+    public final BindableAttribute<String> z = new BindableAttribute<>(String.class);
+    @Bind(variableName = "newPt")
+    public final BindableAttribute<String> newPt = new BindableAttribute<>(String.class);
+
     @Override
-    public void renderWorld(float partialTicks) {
-        RenderUtils.highlightBlock(((OffsetPoint)parameter.getPreviousData()).getBlockPos(EditingContext.getEditingContext().getRoom()), new Color(255,0,0,150), partialTicks);
-        RenderUtils.highlightBlock(((OffsetPoint)parameter.getNewData()).getBlockPos(EditingContext.getEditingContext().getRoom()), new Color(0,255,0,150), partialTicks);
+    public void renderWorld(RenderWorldEvent event) {
+        RenderUtils.highlightBlock(event.container, ((OffsetPoint)parameter.getPreviousData()).getBlockPos(EditingContext.getEditingContext().getRoom()), new Color(255,0,0,150), event.partialTicks);
+        RenderUtils.highlightBlock(event.container, ((OffsetPoint)parameter.getNewData()).getBlockPos(EditingContext.getEditingContext().getRoom()), new Color(0,255,0,150), event.partialTicks);
+    }
+
+    @Override
+    public void onBlockClicked(BlockPos pos) {
+        ((OffsetPoint) parameter.getNewData()).setPosInWorld(EditingContext.getEditingContext().getRoom(), pos);
+        update();
     }
 
     public ValueEditOffsetPoint(final Parameter parameter2) {
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/valueedit/offset_point.gui"));
         this.parameter = parameter2;
-        {
-            MLabel label = new MLabel() {
-                @Override
-                public String getText() {
-                    return parameter.getPreviousData().toString();
-                }
-            };
-            MLabelAndElement mLabelAndElement = new MLabelAndElement("Prev",label);
-            mLabelAndElement.setBounds(new Rectangle(0,0,getBounds().width,20));
-            add(mLabelAndElement);
-        }
-        OffsetPoint newData = (OffsetPoint) parameter.getNewData();
-        {
-            final MIntegerSelectionButton textField = new MIntegerSelectionButton(newData.getX());
-            textField.setOnUpdate(new Runnable() {
-                @Override
-                public void run() {
-                    ((OffsetPoint) parameter.getNewData()).setX(textField.getData());
-                }
-            });
-            MLabelAndElement mLabelAndElement = new MLabelAndElement("x",textField);
-            mLabelAndElement.setBounds(new Rectangle(0,20,getBounds().width,20));
-            add(mLabelAndElement);
-        }
-        {
-            final MIntegerSelectionButton textField = new MIntegerSelectionButton(newData.getY());
-            textField.setOnUpdate(new Runnable() {
-                @Override
-                public void run() {
-                    ((OffsetPoint) parameter.getNewData()).setY(textField.getData());
-                }
-            });
-            MLabelAndElement mLabelAndElement = new MLabelAndElement("y",textField);
-            mLabelAndElement.setBounds(new Rectangle(0,40,getBounds().width,20));
-            add(mLabelAndElement);
-        }
-        {
-            final MIntegerSelectionButton textField = new MIntegerSelectionButton(newData.getZ());
-            textField.setOnUpdate(new Runnable() {
-                @Override
-                public void run() {
-                    ((OffsetPoint) parameter.getNewData()).setZ(textField.getData());
-                }
-            });
-            MLabelAndElement mLabelAndElement = new MLabelAndElement("z",textField);
-            mLabelAndElement.setBounds(new Rectangle(0,60,getBounds().width,20));
-            add(mLabelAndElement);
-        }
-        {
-            final MLabel setToHEre = new MLabel() {
-                @Override
-                public String getText() {
-                    OffsetPoint offsetPoint = (OffsetPoint) parameter.getNewData();
-                    return Block.getIdFromBlock(offsetPoint.getBlock(EditingContext.getEditingContext().getRoom())) +
-                            ":" + offsetPoint.getData(EditingContext.getEditingContext().getRoom());
-                }
-            };
-            MLabelAndElement mLabelAndElement = new MLabelAndElement("newPt",setToHEre);
-            mLabelAndElement.setBounds(new Rectangle(0,80,getBounds().width,20));
-            add(mLabelAndElement);
-        }
-        {
-            final MButton setToHEre2 = new MButton();
-            setToHEre2.setText("Set to here");
-            setToHEre2.setBackgroundColor(Color.green);
-            setToHEre2.setOnActionPerformed(new Runnable() {
-                @Override
-                public void run() {
-                    EntityPlayer player = Minecraft.getMinecraft().thePlayer;
-                    BlockPos pos = new BlockPos(player.posX, player.posY, player.posZ);
-                    ((OffsetPoint)parameter2.getNewData()).setPosInWorld(EditingContext.getEditingContext().getRoom(),pos );
-                }
-            });
-            MLabelAndElement mLabelAndElement = new MLabelAndElement("set",setToHEre2);
-            mLabelAndElement.setBounds(new Rectangle(0,100,getBounds().width,20));
-            add(mLabelAndElement);
-        }
+        prev.setValue(parameter.getPreviousData().toString());
+
+        x.addOnUpdate((old, neu) -> {
+            try {
+                ((OffsetPoint) parameter.getNewData()).setX(Integer.parseInt(neu));
+                newPt.setValue(String.valueOf(((OffsetPoint) parameter.getNewData()).getBlock(EditingContext.getEditingContext().getRoom())));
+            } catch (Exception e) {}
+        });
+        y.addOnUpdate((old, neu) -> {
+            try {
+                ((OffsetPoint) parameter.getNewData()).setY(Integer.parseInt(neu));
+                newPt.setValue(String.valueOf(((OffsetPoint) parameter.getNewData()).getBlock(EditingContext.getEditingContext().getRoom())));
+            } catch (Exception e) {}
+        });
+        z.addOnUpdate((old, neu) -> {
+            try {
+                ((OffsetPoint) parameter.getNewData()).setZ(Integer.parseInt(neu));
+                newPt.setValue(String.valueOf(((OffsetPoint) parameter.getNewData()).getBlock(EditingContext.getEditingContext().getRoom())));
+            } catch (Exception e) {}
+        });
+        update();
     }
 
-    @Override
-    public void onBoundsUpdate() {
-        for (MPanel panel :getChildComponents()){
-            panel.setSize(new Dimension(getBounds().width, 20));
-        }
+    public void update() {
+        OffsetPoint offsetPoint = (OffsetPoint) parameter.getNewData();
+        x.setValue(String.valueOf(offsetPoint.getX()));
+        y.setValue(String.valueOf(offsetPoint.getY()));
+        z.setValue(String.valueOf(offsetPoint.getZ()));
+        newPt.setValue(String.valueOf(offsetPoint.getBlock(EditingContext.getEditingContext().getRoom())));
+    }
+
+    @On(functionName = "incX")
+    public void incX() {
+        x.setValue(String.valueOf(((OffsetPoint) parameter.getNewData()).getX() + (InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL) ? 5 : 1)));
+    }
+    @On(functionName = "decX")
+    public void decX() {
+        x.setValue(String.valueOf(((OffsetPoint) parameter.getNewData()).getX() - (InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL) ? 5 : 1)));
+    }
+    @On(functionName = "incY")
+    public void incY() {
+        y.setValue(String.valueOf(((OffsetPoint) parameter.getNewData()).getY() + (InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL) ? 5 : 1)));
+    }
+    @On(functionName = "decY")
+    public void decY() {
+        y.setValue(String.valueOf(((OffsetPoint) parameter.getNewData()).getY() - (InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL) ? 5 : 1)));
+    }
+    @On(functionName = "incZ")
+    public void incZ() {
+        z.setValue(String.valueOf(((OffsetPoint) parameter.getNewData()).getZ() + (InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL) ? 5 : 1)));
+    }
+    @On(functionName = "decZ")
+    public void decZ() {
+        z.setValue(String.valueOf(((OffsetPoint) parameter.getNewData()).getZ() - (InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL) ? 5 : 1)));
+    }
+
+    @On(functionName = "setToHere")
+    public void setToHere() {
+        BlockPos pos = Minecraft.getInstance().player.blockPosition();
+        ((OffsetPoint)parameter.getNewData()).setPosInWorld(EditingContext.getEditingContext().getRoom(),pos );
+        update();
     }
 
     @Override
     public void setParameter(Parameter parameter) {
         this.parameter = parameter;
-    }
-
-    @Override
-    public void resize(int parentWidth, int parentHeight) {
-        this.setBounds(new Rectangle(0,0,parentWidth, parentHeight));
     }
 
     public static class Generator implements ValueEditCreator<ValueEditOffsetPoint> {
@@ -152,7 +143,7 @@ public class ValueEditOffsetPoint extends MPanel implements ValueEdit<String> {
 
         @Override
         public Object createDefaultValue(Parameter parameter) {
-            return new OffsetPoint(EditingContext.getEditingContext().getRoom(), Minecraft.getMinecraft().thePlayer.getPosition());
+            return new OffsetPoint(EditingContext.getEditingContext().getRoom(), Minecraft.getInstance().player.blockPosition());
         }
 
         @Override

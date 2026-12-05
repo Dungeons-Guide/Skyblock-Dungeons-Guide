@@ -19,6 +19,11 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.etc.ability;
 
 
+import net.minecraft.network.chat.Component;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatch;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import net.minecraft.world.entity.EquipmentSlot;
+import kr.syeyoung.dungeonsguide.mod.utils.SkyblockUtils;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.config.types.TCBoolean;
 import kr.syeyoung.dungeonsguide.mod.config.types.TCInteger;
@@ -31,17 +36,17 @@ import kr.syeyoung.dungeonsguide.mod.features.richtext.DefaultingDelegatingTextS
 import kr.syeyoung.dungeonsguide.mod.features.richtext.NullTextStyle;
 import kr.syeyoung.dungeonsguide.mod.features.richtext.TextHUDFeature;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.richtext.TextSpan;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class FeatureAbilityCooldown extends TextHUDFeature {
 
@@ -288,18 +293,21 @@ public class FeatureAbilityCooldown extends TextHUDFeature {
         return cooldowns;
     }
 
-    Pattern thePattern = Pattern.compile("§b-(\\d+) Mana \\(§6(.+)§b\\)");
-    Pattern thePattern2 = Pattern.compile("§r§aUsed (.+)§r§a! §r§b\\((1194) Mana\\)§r");
-    Pattern thePattern3 = Pattern.compile("§r§aUsed (.+)§r§a!§r");
+    private static final ComponentMatcher MANA_USED = ComponentMatcher.compile("§b-.+ Mana \\(§6(?<name>.+)§b\\)");
+    private static final ComponentMatcher BONZO_MASK = ComponentMatcher.compile("^§aYour §9Bonzo's Mask §asaved your life!$");
+    private static final ComponentMatcher USED_1194 = ComponentMatcher.compile("^§aUsed §?(?<name>.+)§a! §b\\(1194 Mana\\)$");
+    private static final ComponentMatcher USED = ComponentMatcher.compile("^§aUsed §?(?<name>.+)§a!$");
+    private static final ComponentMatcher PICKAXE_USED = ComponentMatcher.compile("^§aYou used your ");
+    private static final ComponentMatcher PICKAXE_ABILITY = ComponentMatcher.compile("§aPickaxe Ability!$");
 
     private String lastActionbarAbility;
 
     @DGEventHandler()
-    public void onChat(ClientChatReceivedEvent clientChatReceivedEvent) {
+    public void onChat(ChatReceivedEvent clientChatReceivedEvent) {
         if (clientChatReceivedEvent.type == 2) {
-            Matcher m = thePattern.matcher(clientChatReceivedEvent.message.getFormattedText());
-            if (m.find()) {
-                String name = m.group(2);
+            ComponentMatch m = MANA_USED.match(clientChatReceivedEvent.message);
+            if (m != null) {
+                String name = m.group("name");
                 if (!name.equalsIgnoreCase(lastActionbarAbility)) {
                     used(name);
                 }
@@ -308,21 +316,21 @@ public class FeatureAbilityCooldown extends TextHUDFeature {
                 lastActionbarAbility = null;
             }
         } else {
-            String message = clientChatReceivedEvent.message.getFormattedText();
-            if (message.equals("§r§aYour §r§9Bonzo's Mask §r§asaved your life!§r")) {
+            Component message = clientChatReceivedEvent.message;
+            if (BONZO_MASK.matches(message)) {
                 used("Clownin' Around");
             } else {
-                Matcher m = thePattern2.matcher(message);
-                if (m.matches()) {
-                    String abilityName = TextUtils.stripColor(m.group(1));
+                ComponentMatch m = USED_1194.match(message);
+                if (m != null) {
+                    String abilityName = m.group("name");
                     used(abilityName);
                 } else {
-                    Matcher m2 = thePattern3.matcher(message);
-                    if (m2.matches()) {
-                        String abilityName = TextUtils.stripColor(m2.group(1));
+                    ComponentMatch m2 = USED.match(message);
+                    if (m2 != null) {
+                        String abilityName = m2.group("name");
                         used(abilityName);
-                    } else if (message.startsWith("§r§aYou used your ") || message.endsWith("§r§aPickaxe Ability!§r")) {
-                        String nocolor = TextUtils.stripColor(message);
+                    } else if (PICKAXE_USED.matches(message) || PICKAXE_ABILITY.matches(message)) {
+                        String nocolor = TextUtils.getVisibleText(message);
                         String abilityName = nocolor.substring(nocolor.indexOf("your") + 5, nocolor.indexOf("Pickaxe") - 1);
                         used(abilityName);
                     }
@@ -344,36 +352,32 @@ public class FeatureAbilityCooldown extends TextHUDFeature {
         }
     }
 
+    private static final ComponentMatcher LORE_COOLDOWN = ComponentMatcher.compile("^§8Cooldown: §a");
+    private static final ComponentMatcher LORE_ABILITY = ComponentMatcher.compile("^§6Ability: ");
+    private static final ComponentMatcher LORE_ITEM_ABILITY = ComponentMatcher.compile("^§6Item Ability: ");
+    private static final ComponentMatcher LORE_RIGHT_CLICK = ComponentMatcher.compile("§6 §[el]RIGHT CLICK$");
     public void checkForCooldown(ItemStack itemStack) {
-        if (itemStack == null) return;
-        NBTTagCompound nbt = itemStack.getTagCompound();
-        if (nbt == null) return;
-        NBTTagCompound extra = nbt.getCompoundTag("ExtraAttributes");
-        if (extra == null) return;
-        String id = extra.getString("id");
+        if (itemStack.isEmpty()) return;
+        CompoundTag extra = SkyblockUtils.getExtraAttributes(itemStack);
+        String id = extra.getStringOr("id", "");
         List<SkyblockAbility> skyblockAbility = skyblockAbilitiesByItemID.get(id);
 
-        NBTTagCompound display = nbt.getCompoundTag("display");
-        if (display == null) return;
-        NBTTagList lore = display.getTagList("Lore", 8);
+        List<Component> lore = itemStack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines();
         int thecd = -1;
         SkyblockAbility currentAbility = null;
-        for (int i = 0; i < lore.tagCount(); i++) {
-            String specific = lore.getStringTagAt(i);
-            if (specific.startsWith("§8Cooldown: §a") && currentAbility != null) {
-                String thecdstr = TextUtils.stripColor(specific).substring(10).trim();
+        for (int i = 0; i < lore.size(); i++) {
+            Component specific = lore.get(i);
+            String visible = TextUtils.getVisibleText(specific);
+            if (LORE_COOLDOWN.matches(specific) && currentAbility != null) {
+                String thecdstr = visible.substring(10).trim();
                 thecdstr = thecdstr.substring(0, thecdstr.length() - 1);
                 thecd = Integer.parseInt(thecdstr);
                 currentAbility.setCooldown(thecd);
                 currentAbility = null;
-            } else if (specific.startsWith("§6Ability: ") || specific.startsWith("§6Item Ability: ")) {
-                String ability;
-                if (specific.startsWith("§6I"))
-                    ability = specific.substring(18);
-                else
-                    ability = specific.substring(11);
-                if (ability.endsWith(" §e§lRIGHT CLICK")) ability = ability.replace(" §e§lRIGHT CLICK", "");
-                ability = TextUtils.stripColor(ability).trim();
+            } else if (LORE_ABILITY.matches(specific) || LORE_ITEM_ABILITY.matches(specific)) {
+                String ability = visible.substring(visible.indexOf(": ") + 2);
+                if (LORE_RIGHT_CLICK.matches(specific)) ability = ability.substring(0, ability.length() - " RIGHT CLICK".length());
+                ability = ability.trim();
 
                 if (skyblockAbility != null) {
                     for (SkyblockAbility skyblockAbility1 : skyblockAbility) {
@@ -391,13 +395,12 @@ public class FeatureAbilityCooldown extends TextHUDFeature {
 
     @DGEventHandler
     public void onTick(DGTickEvent event) {
-        EntityPlayerSP sp = Minecraft.getMinecraft().thePlayer;
+        LocalPlayer sp = Minecraft.getInstance().player;
         if (sp == null) return;
-        if (sp.inventory == null || sp.inventory.armorInventory == null) return;
-        for (ItemStack itemStack : sp.inventory.armorInventory) {
-            checkForCooldown(itemStack);
+        for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD}) {
+            checkForCooldown(sp.getItemBySlot(slot));
         }
-        for (ItemStack itemStack : sp.inventory.mainInventory) {
+        for (ItemStack itemStack : sp.getInventory().getNonEquipmentItems()) {
             checkForCooldown(itemStack);
         }
     }

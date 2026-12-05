@@ -29,11 +29,11 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.DGTickEvent;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.BlockPos;
-import net.minecraft.world.World;
-import net.minecraftforge.client.event.RenderWorldLastEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
+import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -49,7 +49,7 @@ public class FeatureSimonSaysSolver extends SimpleFeature {
     private final LinkedList<BlockPos> orderClick = new LinkedList<BlockPos>();
 
     @DGEventHandler
-    public void drawWorld(RenderWorldLastEvent event) {
+    public void drawWorld(RenderWorldEvent event) {
         float partialTicks = event.partialTicks;
         if (!isEnabled()) return;
         DungeonContext dc = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
@@ -57,13 +57,13 @@ public class FeatureSimonSaysSolver extends SimpleFeature {
             return;
         }
         if (!(dc.getBossfightProcessor() instanceof BossfightProcessorNecron || dc.getBossfightProcessor() instanceof BossfightProcessorMasterModeNecron)) return;
-        if (Minecraft.getMinecraft().thePlayer.getPosition().distanceSq(110,120,94) > 400) return;
+        if (Minecraft.getInstance().player.blockPosition().distToLowCornerSqr(110,120,94) > 400) return;
 
 
         if (orderClick.size() >= 1)
-            RenderUtils.highlightBlock(orderClick.get(0), new Color(0, 255 ,255, 100), partialTicks, false);
+            RenderUtils.highlightBlock(event.container, orderClick.get(0), new Color(0, 255 ,255, 100), partialTicks, false);
         if (orderClick.size() >= 2)
-            RenderUtils.highlightBlock(orderClick.get(1), new Color(255, 170, 0, 100), partialTicks, false);
+            RenderUtils.highlightBlock(event.container, orderClick.get(1), new Color(255, 170, 0, 100), partialTicks, false);
     }
     private boolean wasButton = false;
     @DGEventHandler
@@ -75,21 +75,21 @@ public class FeatureSimonSaysSolver extends SimpleFeature {
         }
         if (!(dc.getBossfightProcessor() instanceof BossfightProcessorNecron || dc.getBossfightProcessor() instanceof BossfightProcessorMasterModeNecron)) return;
 
-        World w = dc.getWorld();
-        if (wasButton && w.getBlockState(new BlockPos(110, 121, 92)).getBlock() == Blocks.air) { // check here instead :D
+        DGWorld w = dc.getWorld();
+        if (wasButton && w.isAir(new BlockPos(110, 121, 92))) { // check here instead :D
             orderClick.clear();
             orderBuild.clear();
             wasButton = false;
-        } else if (!wasButton && w.getBlockState(new BlockPos(110, 121, 92)).getBlock() == Blocks.stone_button){
+        } else if (!wasButton && w.getBlockState(new BlockPos(110, 121, 92)).is(Blocks.STONE_BUTTON)){
             orderClick.addAll(orderBuild);
             wasButton = true;
         }
 
 
         if (!wasButton) {
-            for (BlockPos allInBox : BlockPos.getAllInBox(new BlockPos(111, 120, 92), new BlockPos(111, 123, 95))) {
-                if (w.getBlockState(allInBox).getBlock() == Blocks.sea_lantern && !orderBuild.contains(allInBox)) {
-                    orderBuild.add(allInBox);
+            for (BlockPos allInBox : BlockPos.betweenClosed(new BlockPos(111, 120, 92), new BlockPos(111, 123, 95))) {
+                if (w.getBlockState(allInBox).is(Blocks.SEA_LANTERN) && !orderBuild.contains(allInBox)) {
+                    orderBuild.add(allInBox.immutable());
                 }
             }
         }
@@ -103,11 +103,11 @@ public class FeatureSimonSaysSolver extends SimpleFeature {
         if (dc == null) return;
         if (!(dc.getBossfightProcessor() instanceof BossfightProcessorNecron || dc.getBossfightProcessor() instanceof BossfightProcessorMasterModeNecron)) return;
         if (event.action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) return;
-        World w = dc.getWorld();
+        DGWorld w = dc.getWorld();
 
-        BlockPos pos = event.pos.add(1,0,0);
+        BlockPos pos = event.pos.offset(1,0,0);
         if (120 <= pos.getY() && pos.getY() <= 123 && pos.getX() == 111 && 92 <= pos.getZ() && pos.getZ() <= 95) {
-            if (w.getBlockState(event.pos).getBlock() != Blocks.stone_button) return;
+            if (!w.getBlockState(event.pos).is(Blocks.STONE_BUTTON)) return;
             if (pos.equals(orderClick.peek())) {
                 orderClick.poll();
             }

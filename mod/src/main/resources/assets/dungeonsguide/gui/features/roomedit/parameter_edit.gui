@@ -1,0 +1,60 @@
+<!--
+  ~ Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
+  ~ Copyright (C) 2026  cyoung06 (syeyoung)
+  ~
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as published
+  ~ by the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<align vAlign="CENTER" hAlign="START">
+    <padding left="10">
+        <size width="200" height="300">
+            <bgcolor backgroundColor="#B3111111">
+                <padding left="5" right="5" top="5" bottom="5">
+                    <col crossAlign="STRETCH">
+                        <size height="20">
+                            <row crossAlign="CENTER">
+                                <size width="60"><Text text="Name" color="#FFFFFFFF"/></size>
+                                <flexible><TextField bind:value="name"/></flexible>
+                            </row>
+                        </size>
+                        <size height="20">
+                            <row>
+                                <aspectRatio width="1" height="1"><RoundButton text="&lt;" on:click="prevClass"/></aspectRatio>
+                                <flexible>
+                                    <align hAlign="CENTER" vAlign="CENTER">
+                                        <Text bind:text="classSelection" color="#FFFFFFFF"/>
+                                    </align>
+                                </flexible>
+                                <aspectRatio width="1" height="1"><RoundButton text="&gt;" on:click="nextClass"/></aspectRatio>
+                            </row>
+                        </size>
+                        <flexible>
+                            <padding top="5" bottom="5">
+                                <slot bind:child="valueEdit">
+                                    <Text text="No Value Edit" color="#FFFFFFFF"/>
+                                </slot>
+                            </padding>
+                        </flexible>
+                        <size height="20">
+                            <row>
+                                <flexible><RoundButton text="Delete" on:click="delete"/></flexible>
+                                <flexible><RoundButton text="Go back" on:click="back"/></flexible>
+                            </row>
+                        </size>
+                    </col>
+                </padding>
+            </bgcolor>
+        </size>
+    </padding>
+</align>

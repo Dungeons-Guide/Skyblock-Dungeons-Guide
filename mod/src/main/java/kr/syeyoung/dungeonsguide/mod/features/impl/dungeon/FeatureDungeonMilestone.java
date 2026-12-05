@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
@@ -33,14 +34,14 @@ import kr.syeyoung.dungeonsguide.mod.features.richtext.TextHUDFeature;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.richtext.TextSpan;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabList;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabListEntry;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.Getter;
-import net.minecraft.util.ChatComponentText;
-import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraft.network.chat.MutableComponent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
+import net.minecraft.network.chat.Component;
 
 public class FeatureDungeonMilestone extends TextHUDFeature {
     public FeatureDungeonMilestone() {
@@ -67,15 +68,17 @@ public class FeatureDungeonMilestone extends TextHUDFeature {
         return dummyText;
     }
 
+    private static final ComponentMatcher MILESTONE = ComponentMatcher.compile("^ Your Milestone: §e");
+
     @Override
     public TextSpan getText() {
         TextSpan actualBit = new TextSpan(new NullTextStyle(), "");
         actualBit.addChild(new TextSpan(getStyle("title"), "Milestone"));
         actualBit.addChild(new TextSpan(getStyle("separator"), ": "));
         for (TabListEntry tabListEntry : TabList.INSTANCE.getTabListEntries()) {
-            String name = tabListEntry.getEffectiveName();
-            if (name.startsWith("§r Milestone: §r")) {
-                String milestone = TextUtils.stripColor(name).substring(13);
+            Component name = tabListEntry.getEffectiveName();
+            if (MILESTONE.matches(name)) {
+                String milestone = TextUtils.getVisibleText(name).substring(18);
                 actualBit.addChild(new TextSpan(getStyle("number"), milestone+""));
                 break;
             }
@@ -89,22 +92,21 @@ public class FeatureDungeonMilestone extends TextHUDFeature {
     @Getter
     private final List<String[]> milestoneReached = new ArrayList<>();
 
-    public static final Pattern milestone_pattern = Pattern.compile("§r§e§l(.+) Milestone §r§e(.)§r§7: .+ §r§a(.+)§r");
+    private static final ComponentMatcher MILESTONE_REACHED = ComponentMatcher.compile("^§[el].+ Milestone §e.+§7: ");
 
 
     @DGEventHandler()
-    public void onChat(ClientChatReceivedEvent clientChatReceivedEvent) {
+    public void onChat(ChatReceivedEvent clientChatReceivedEvent) {
         if (clientChatReceivedEvent.type == 2) return;
         if (!SkyblockStatus.isOnDungeon()) return;
         DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
         if (context == null) return;
-        String txt = clientChatReceivedEvent.message.getFormattedText();
-        if (milestone_pattern.matcher(txt).matches()) {
+        if (MILESTONE_REACHED.matches(clientChatReceivedEvent.message)) {
             milestoneReached.add(new String[] {
                     TextUtils.formatTime(FeatureRegistry.DUNGEON_REALTIME.getTimeElapsed()),
                     TextUtils.formatTime(FeatureRegistry.DUNGEON_SBTIME.getTimeElapsed())
             });
-            ChatTransmitter.sendDebugChat(new ChatComponentText("Reached Milestone At " +  TextUtils.formatTime(FeatureRegistry.DUNGEON_REALTIME.getTimeElapsed()) + " / "+TextUtils.formatTime(FeatureRegistry.DUNGEON_SBTIME.getTimeElapsed())));
+            ChatTransmitter.sendDebugChat(Component.literal("Reached Milestone At " +  TextUtils.formatTime(FeatureRegistry.DUNGEON_REALTIME.getTimeElapsed()) + " / "+TextUtils.formatTime(FeatureRegistry.DUNGEON_SBTIME.getTimeElapsed())));
         }
     }
 }

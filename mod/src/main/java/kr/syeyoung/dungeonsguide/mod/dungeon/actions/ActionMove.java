@@ -27,9 +27,8 @@ import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.awt.*;
 import java.util.*;
@@ -74,7 +73,7 @@ public class ActionMove extends AbstractActionMove {
     @Override
     public boolean isComplete(DungeonRoom dungeonRoom) {
         return targets.stream().flatMap(a -> a.getOffsetPointSet().stream()).anyMatch(
-                a-> a.getPos(dungeonRoom).squareDistanceTo(Minecraft.getMinecraft().thePlayer.getPositionVector()) < 0.625
+                a-> a.getPos(dungeonRoom).distanceToSqr(Minecraft.getInstance().player.position()) < 0.625
         );
     }
 

@@ -21,16 +21,17 @@ package kr.syeyoung.dungeonsguide.mod.dungeon.dataprovider.catacombs.impl;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.dataprovider.catacombs.CatacombsDataProvider;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.bossfight.*;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.world.World;
+import net.minecraft.network.chat.MutableComponent;
+import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
+import net.minecraft.network.chat.Component;
 
 public class MasterModeDataProvider extends CatacombsDataProvider {
 
 
     @Override
-    public BossfightProcessor createBossfightProcessor(World w, String dungeonName) {
-        String floor = dungeonName.substring(14).trim();
-        ChatTransmitter.sendDebugChat(new ChatComponentText("Floor: Master mode " +floor+ " Building boss fight processor"));
+    public BossfightProcessor createBossfightProcessor(DGWorld w, String dungeonName) {
+        String floor = dungeonName.substring(dungeonName.indexOf('(') + 1, dungeonName.indexOf(')'));
+        ChatTransmitter.sendDebugChat(Component.literal("Floor: Master mode " +floor+ " Building boss fight processor"));
         if (floor.equals("M5")) {
             return new BossfightProcessorLivid(true);
         } else if (floor.equals("M1")) {
@@ -49,7 +50,7 @@ public class MasterModeDataProvider extends CatacombsDataProvider {
 
     @Override
     public boolean isTrapSpawn(String dungeonName) {
-        String floor = dungeonName.substring(14).trim();
+        String floor = dungeonName.substring(dungeonName.indexOf('(') + 1, dungeonName.indexOf(')'));
         switch (floor) {
             case "M3":
             case "M4":

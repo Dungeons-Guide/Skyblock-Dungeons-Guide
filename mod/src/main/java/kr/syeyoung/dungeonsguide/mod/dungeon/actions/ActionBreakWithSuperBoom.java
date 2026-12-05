@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.actions;
 
+import net.minecraft.world.level.block.state.BlockState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.actions.route.RoomState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -26,7 +27,7 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.preset.RoomPresetPathPlanner;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import net.minecraft.init.Blocks;
+import net.minecraft.world.level.block.Blocks;
 
 @Data
 @EqualsAndHashCode(callSuper=false)
@@ -35,7 +36,8 @@ public class ActionBreakWithSuperBoom extends AbstractAction {
 
     @Override
     public boolean isComplete(DungeonRoom dungeonRoom) {
-        return target.getOffsetPointList().get(0).getBlock(dungeonRoom) == Blocks.air;
+        BlockState block = target.getOffsetPointList().get(0).getBlock(dungeonRoom);
+        return block != null && block.isAir();
     }
 
     public ActionBreakWithSuperBoom(OffsetPointSet target) {

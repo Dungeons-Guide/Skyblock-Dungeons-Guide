@@ -21,12 +21,12 @@ package kr.syeyoung.dungeonsguide.mod.events.impl;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import net.minecraft.network.play.server.S45PacketTitle;
-import net.minecraftforge.fml.common.eventhandler.Event;
+import net.minecraft.network.protocol.Packet;
+import kr.syeyoung.dungeonsguide.mod.events.DGEvent;
 
 @Data
 @EqualsAndHashCode(callSuper=false)
 @AllArgsConstructor
-public class TitleEvent extends Event {
-    S45PacketTitle packetTitle;
+public class TitleEvent extends DGEvent {
+    Packet<?> packetTitle;
 }

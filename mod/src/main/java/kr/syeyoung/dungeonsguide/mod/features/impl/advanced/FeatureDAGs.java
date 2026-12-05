@@ -35,13 +35,10 @@ import kr.syeyoung.dungeonsguide.mod.features.impl.secret.linestyle.IPathDisplay
 import kr.syeyoung.dungeonsguide.mod.features.impl.secret.routedisplay.RoomRouteHandler;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import org.lwjgl.opengl.GL11;
+import net.minecraft.client.player.LocalPlayer;
+import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
+import net.minecraft.client.gui.Font;
+import net.minecraft.util.ARGB;
 
 import java.awt.*;
 import java.util.*;
@@ -57,8 +54,8 @@ public class FeatureDAGs extends RawRenderingGuiFeature {
         if (DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext() == null || DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext().getScaffoldParser() == null) return false;
         DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
 
-        EntityPlayerSP thePlayer = Minecraft.getMinecraft().thePlayer;
-        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.getPositionVector());
+        LocalPlayer thePlayer = Minecraft.getInstance().player;
+        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.position());
         DungeonRoom dungeonRoom = context.getScaffoldParser().getRoomMap().get(roomPt);
         if (dungeonRoom == null) return false;
         return dungeonRoom.getRoomProcessor() instanceof GeneralRoomProcessor;
@@ -79,8 +76,8 @@ public class FeatureDAGs extends RawRenderingGuiFeature {
         if (DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext() == null || DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext().getScaffoldParser() == null) return;
         DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
 
-        EntityPlayerSP thePlayer = Minecraft.getMinecraft().thePlayer;
-        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.getPositionVector());
+        LocalPlayer thePlayer = Minecraft.getInstance().player;
+        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.position());
         DungeonRoom dungeonRoom = context.getScaffoldParser().getRoomMap().get(roomPt);
         if (dungeonRoom == null) return;
         RoomRouteHandler roomRouteHandler = FeatureRegistry.SECRET_ROUTE_REGISTRY.getRoomHandler(dungeonRoom);
@@ -131,15 +128,15 @@ public class FeatureDAGs extends RawRenderingGuiFeature {
     }
 
     @Override
-    public void drawHUD(float partialTicks) {
+    public void drawHUD(RenderingContext renderingContext, float partialTicks) {
         if (!isHUDViewable()) return;
 
         if (!SkyblockStatus.isOnDungeon()) return;
         if (DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext() == null || DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext().getScaffoldParser() == null) return;
         DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
 
-        EntityPlayerSP thePlayer = Minecraft.getMinecraft().thePlayer;
-        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.getPositionVector());
+        LocalPlayer thePlayer = Minecraft.getInstance().player;
+        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.position());
         DungeonRoom dungeonRoom = context.getScaffoldParser().getRoomMap().get(roomPt);
         if (dungeonRoom == null) return;
         RoomRouteHandler roomRouteHandler = FeatureRegistry.SECRET_ROUTE_REGISTRY.getRoomHandler(dungeonRoom);
@@ -147,15 +144,14 @@ public class FeatureDAGs extends RawRenderingGuiFeature {
 
         // we got all positions in above tick.
 
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
-        fr.drawString("Black=Disabled / Pink=Current / Dark Green=Parent Completed / Green=Completed", 0 ,0, 0xFFFFFF00);
-        GL11.glLineWidth(5.0f);
+        Font fr = Minecraft.getInstance().font;
+        renderingContext.drawString("Black=Disabled / Pink=Current / Dark Green=Parent Completed / Green=Completed", 0 ,0, 0xFFFFFF00, false);
+        float lineWidth = 5.0f;
 
         for (IPathDisplayEngine<?> value2 : roomRouteHandler.getPath().values()) {
 //            if (value.isCalculating()) continue;
             ActionRoute value = value2.getActionRoute();
 
-            WorldRenderer worldRenderer = Tessellator.getInstance().getWorldRenderer();
             int nodestatus[] = value.getDag().getNodeStatus(value.getDagId());
             for (ActionDAGNode allNode : value.getDag().getAllNodes()) {
                 Point p = locations.get(allNode);
@@ -170,7 +166,7 @@ public class FeatureDAGs extends RawRenderingGuiFeature {
                 int color =
                         value.getCurrentAction() == allNode.getAction() ? 0xFFFF00FF :
                         status == 0 ? 0xFF000000 : status == 1 ? 0xFF00DD00 : status == 2 ? 0xFF007700 : status == 3 ? 0xFF777777 : -1;
-                RenderUtils.drawRect(p.x, p.y, p.x+25, p.y+25, new AColor(color, true));
+                renderingContext.drawRect(p.x, p.y, p.x+25, p.y+25, new AColor(color, true));
 
                 String name = allNode.getAction().toString().split("\n")[0];
                 if (allNode.getAction() instanceof ActionChangeState) {
@@ -181,85 +177,39 @@ public class FeatureDAGs extends RawRenderingGuiFeature {
                         name = state.getMechanicName()+":"+state.getState();
                     }
                 }
-                fr.drawString(name, p.x, p.y, 0xFFFFFFFF);
+                renderingContext.drawString(name, p.x, p.y, 0xFFFFFFFF, false);
 
 
-                GlStateManager.color(1,1,1,1);
-                GlStateManager.disableTexture2D();
-                worldRenderer.begin(GL11.GL_LINES, DefaultVertexFormats.POSITION_COLOR);
                 for (ActionDAGNode actionDAGNode : allNode.getRequire()) {
                     Point p2 = locations.get(actionDAGNode);
                     if (p2 == null) continue;
-                    worldRenderer.pos(p.x + 12.5, p.y + 12.5, 0).color(
-                            0.5f,
-                            0.0f,
-                            1.0f,
-                            1.0f
-                    ).endVertex();
-                    worldRenderer.pos(p2.x + 12.5, p2.y + 12.5, 0).color(
-                            0.5f,
-                            0.0f,
-                            1.0f,
-                            1.0f
-                    ).endVertex();
+                    renderingContext.drawLine(p.x + 12.5, p.y + 12.5, p2.x + 12.5, p2.y + 12.5, lineWidth, ARGB.colorFromFloat(1.0f, 0.5f, 0.0f, 1.0f));
                 }
                 for (ActionDAGNode actionDAGNode : allNode.getOr()) {
                     Point p2 = locations.get(actionDAGNode);
                     if (p2 == null) continue;
-                    worldRenderer.pos(p.x + 12.5, p.y + 12.5, 0).color(
-                            0.0f,
-                            0.5f,
-                            1.0f,
-                            1.0f
-                    ).endVertex();
-                    worldRenderer.pos(p2.x + 12.5, p2.y + 12.5, 0).color(
-                            0.0f,
-                            0.5f,
-                            1.0f,
-                            1.0f
-                    ).endVertex();
+                    renderingContext.drawLine(p.x + 12.5, p.y + 12.5, p2.x + 12.5, p2.y + 12.5, lineWidth, ARGB.colorFromFloat(1.0f, 0.0f, 0.5f, 1.0f));
                 }
                 for (ActionDAGNode actionDAGNode : allNode.getOptional()) {
                     Point p2 = locations.get(actionDAGNode);
                     if (p2 == null) continue;
-                    worldRenderer.pos(p.x + 12.5, p.y + 12.5, 0).color(
-                            0.0f,
-                            0.0f,
-                            1.0f,
-                            1.0f
-                    ).endVertex();
-                    worldRenderer.pos(p2.x + 12.5, p2.y + 12.5, 0).color(
-                            0.0f,
-                            0.0f,
-                            1.0f,
-                            1.0f
-                    ).endVertex();
+                    renderingContext.drawLine(p.x + 12.5, p.y + 12.5, p2.x + 12.5, p2.y + 12.5, lineWidth, ARGB.colorFromFloat(1.0f, 0.0f, 0.0f, 1.0f));
                 }
-                Tessellator.getInstance().draw();
-                GlStateManager.enableTexture2D();
             }
 
             if (!value.isCalculating()) {
-                GlStateManager.color(1, 1, 1, 1);
-                worldRenderer.begin(GL11.GL_LINE_STRIP, DefaultVertexFormats.POSITION_COLOR);
-                GlStateManager.enableTexture2D();
                 int cnt = 0;
+                Point last = null;
                 for (ActionDAGNode actionDAGNode : value.getOrder()) {
                     Point p = locations.get(actionDAGNode);
                     if (p != null) {
-                        worldRenderer.pos(p.x + 15, p.y + 15, 0).color(
-                                0.0f,
-                                1.0f,
-                                0.0f,
-                                1.0f
-                        ).endVertex();
+                        if (last != null)
+                            renderingContext.drawLine(last.x + 15, last.y + 15, p.x + 15, p.y + 15, lineWidth, ARGB.colorFromFloat(1.0f, 0.0f, 1.0f, 0.0f));
+                        last = p;
                         cnt++;
-                        fr.drawString(cnt + "", p.x, p.y + 10, 0xFFFFFFFF);
+                        renderingContext.drawString(cnt + "", p.x, p.y + 10, 0xFFFFFFFF, false);
                     }
                 }
-                GlStateManager.disableTexture2D();
-                Tessellator.getInstance().draw();
-                GlStateManager.enableTexture2D();
             }
         }
     }

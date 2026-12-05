@@ -19,6 +19,8 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
@@ -32,7 +34,7 @@ import kr.syeyoung.dungeonsguide.mod.features.richtext.TextHUDFeature;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.richtext.TextSpan;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabList;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabListEntry;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 
 public class FeatureDungeonSecrets extends TextHUDFeature {
     public FeatureDungeonSecrets() {
@@ -47,23 +49,26 @@ public class FeatureDungeonSecrets extends TextHUDFeature {
                 .setTextShader(new AColor(0xFF, 0xFF,0x55,255)));
     }
 
+    private static final ComponentMatcher SECRET_COUNT = ComponentMatcher.compile("^ Secrets Found: §b");
+    private static final ComponentMatcher SECRET_PERCENTAGE = ComponentMatcher.compile("^ Secrets Found: §e");
+
     public int getSecretsFound() {
         for (TabListEntry tabListEntry : TabList.INSTANCE.getTabListEntries()) {
-            String name = tabListEntry.getEffectiveName();
-            if (name.startsWith("§r Secrets Found: §r§b") && !name.contains("%")) {
-                String noColor = TextUtils.stripColor(name);
-                return Integer.parseInt(noColor.substring(16));
-            }
+            Component name = tabListEntry.getEffectiveName();
+            if (!SECRET_COUNT.matches(name)) continue;
+            String visible = TextUtils.getVisibleText(name);
+            if (visible.contains("%")) continue;
+            return Integer.parseInt(visible.substring(16));
         }
         return 0;
     }
     public double getSecretPercentage() {
         for (TabListEntry tabListEntry : TabList.INSTANCE.getTabListEntries()) {
-            String name = tabListEntry.getEffectiveName();
-            if (name.startsWith("§r Secrets Found: §r") && name.contains("%")) {
-                String noColor = TextUtils.stripColor(name);
-                return Double.parseDouble(noColor.substring(16).replace("%", ""));
-            }
+            Component name = tabListEntry.getEffectiveName();
+            if (!SECRET_PERCENTAGE.matches(name)) continue;
+            String visible = TextUtils.getVisibleText(name);
+            if (!visible.contains("%")) continue;
+            return Double.parseDouble(visible.substring(16).replace("%", ""));
         }
         return 0;
     }

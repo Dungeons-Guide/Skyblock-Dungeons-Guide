@@ -18,19 +18,22 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.customgui;
 
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import net.minecraft.core.component.DataComponents;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class PartyFinderParty {
     public ItemStack itemStack;
-    public String leader = "";
+    public Component leader = Component.empty();
     public List<MemberData> members = new ArrayList<>();
 
     public String note = "";
@@ -46,45 +49,46 @@ public class PartyFinderParty {
     }
 
     public static PartyFinderParty fromItemStack(ItemStack itemStack) {
-        PartyFinderParty party = fromItemNbt(itemStack.getTagCompound());
+        PartyFinderParty party = fromItemNbt(itemStack);
         party.itemStack = itemStack;
         return party;
     }
 
-    private static PartyFinderParty fromItemNbt(NBTTagCompound stackTagCompound) {
-        if (stackTagCompound != null && stackTagCompound.hasKey("display", 10)) {
-            NBTTagCompound nbttagcompound = stackTagCompound.getCompoundTag("display");
-            String name = nbttagcompound.getString("Name");
-
-            if (nbttagcompound.getTagId("Lore") == 9) {
-                NBTTagList nbttaglist1 = nbttagcompound.getTagList("Lore", 8);
-                return fromLore(name, nbttaglist1);
-            }
+    private static PartyFinderParty fromItemNbt(ItemStack itemStack) {
+        if (itemStack.has(DataComponents.LORE)) {
+            return fromLore(itemStack.getHoverName(), itemStack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
         }
         return new PartyFinderParty();
     }
 
-    private static PartyFinderParty fromLore(String name, NBTTagList tagList) {
+    private static final ComponentMatcher NOTE = ComponentMatcher.compile("^§7Note: ");
+    private static final ComponentMatcher REQUIRES = ComponentMatcher.compile("^§cRequires ");
+    private static final ComponentMatcher DUNGEON_LEVEL = ComponentMatcher.compile("^§7Dungeon Level Required: §b");
+    private static final ComponentMatcher CLASS_LEVEL = ComponentMatcher.compile("^§7Class Level Required: §b");
+    private static final ComponentMatcher MEMBERS = ComponentMatcher.compile("^§7Members:");
+
+    private static PartyFinderParty fromLore(Component name, List<Component> tagList) {
         PartyFinderParty party = new PartyFinderParty();
-        for (int i = 0; i < tagList.tagCount(); i++) {
-            String line = tagList.getStringTagAt(i);
-            if (line.startsWith("§7§7Note: ")) {
-                party.note = line.substring(10).trim();
-                if (i + 1 < tagList.tagCount()) {
-                    String nextLine = tagList.getStringTagAt(i + 1);
-                    if (!nextLine.contains("§7") && !nextLine.replaceAll("§.| ", "").isEmpty()) {
-                        i++;
-                        party.note += " " + nextLine;
-                    }
+        for (int i = 0; i < tagList.size(); i++) {
+            Component line = tagList.get(i);
+            String text = line.getString();
+            if (NOTE.matches(line)) {
+                party.note = text.substring(text.indexOf(": ") + 2).trim();
+                while (i + 1 < tagList.size()) {
+                    Component nextLine = tagList.get(i + 1);
+                    if (nextLine.getString().isBlank()) break;
+                    if (CLASS_LEVEL.matches(nextLine) || DUNGEON_LEVEL.matches(nextLine) || MEMBERS.matches(nextLine)) break;
+                    i++;
+                    party.note += " " + nextLine.getString().trim();
                 }
-            } else if (line.startsWith("§cRequires ")) {
+            } else if (REQUIRES.matches(line)) {
                 party.canJoin = false;
-            } else if (line.startsWith("§7Dungeon Level Required: §b")) {
-                party.requiredDungeonLevel = Integer.parseInt(line.substring(28));
-            } else if (line.startsWith("§7Class Level Required: §b")) {
-                party.requiredClassLevel = Integer.parseInt(line.substring(26));
-            } else if (line.startsWith(" ") && line.contains(":")) {
-                String dungeonClass = TextUtils.stripColor(line).trim();
+            } else if (DUNGEON_LEVEL.matches(line)) {
+                party.requiredDungeonLevel = Integer.parseInt(text.substring(text.indexOf(": ") + 2));
+            } else if (CLASS_LEVEL.matches(line)) {
+                party.requiredClassLevel = Integer.parseInt(text.substring(text.indexOf(": ") + 2));
+            } else if (text.startsWith(" ") && text.contains(":")) {
+                String dungeonClass = text.trim();
                 String playerName = dungeonClass.split(":")[0].trim();
                 String playerClazzData = dungeonClass.split(":")[1].trim();
                 String clazz = playerClazzData.split(" ")[0];
@@ -98,7 +102,7 @@ public class PartyFinderParty {
                 party.members.add(new MemberData(playerName, clazz, Integer.parseInt(clazzLv)));
             }
         }
-        party.leader = name.split("'")[0];
+        party.leader = Component.literal(name.getString().split("'")[0]).withStyle(name.getStyle());
         return party;
     }
 }

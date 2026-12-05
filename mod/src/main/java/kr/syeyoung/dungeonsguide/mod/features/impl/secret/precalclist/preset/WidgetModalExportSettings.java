@@ -20,9 +20,8 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.preset.PathfindPreset;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.preset.RoomPreset;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.audio.PositionedSoundRecord;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.Tuple;
+import net.minecraft.resources.Identifier;
+import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.io.FileUtils;
 
 import java.awt.*;
@@ -34,6 +33,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 public class WidgetModalExportSettings extends AnnotatedImportOnlyWidget {
 
@@ -43,12 +44,12 @@ public class WidgetModalExportSettings extends AnnotatedImportOnlyWidget {
 
     private PathfindPreset preset;
     public WidgetModalExportSettings(PathfindPreset preset) {
-        super(new ResourceLocation("dungeonsguide:gui/features/precalclist/presetview/modal_export_settings.gui"));
+        super(Identifier.parse("dungeonsguide:gui/features/precalclist/presetview/modal_export_settings.gui"));
 
         this.preset = preset;
 
         includePrecalc.addOnUpdate((old, neu) -> {
-            Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         });
     }
 
@@ -56,7 +57,7 @@ public class WidgetModalExportSettings extends AnnotatedImportOnlyWidget {
 
     @On(functionName = "confirm")
     public void confirm() {
-        Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 
 
         File target = new File(Main.getConfigDir(), "presetExports");
@@ -123,12 +124,12 @@ public class WidgetModalExportSettings extends AnnotatedImportOnlyWidget {
             WidgetNotificationProgress progress = new WidgetNotificationProgress(uid, "Exporting Preset");
             FeatureRegistry.NOTIFICATIONS.getRootWidget().updateNotification(uid, progress);
 
-            List<Tuple<String, File>> files = new ArrayList<>();
+            List<Pair<String, File>> files = new ArrayList<>();
             PathfindPrecalculationRegistry registry = PathfindPrecalculationRegistry.getINSTANCE();
             for (RoomPreset value : preset.getPresets().values()) {
                 for (String calcid : value.getPrecalculations()) {
                     PathfindPrecalculation precalc = registry.getById(calcid);
-                    files.add(new Tuple(precalc.getId(), new File(precalc.getFile())));
+                    files.add(Pair.of(precalc.getId(), new File(precalc.getFile())));
                 }
             }
 
@@ -156,12 +157,12 @@ public class WidgetModalExportSettings extends AnnotatedImportOnlyWidget {
 
 
                 if (includePrecalc) {
-                    for (Tuple<String, File> srcFile : files) {
-                        FileInputStream fis = new FileInputStream(srcFile.getSecond());
-                        ZipEntry zipEntry = new ZipEntry("precalculations/"+srcFile.getFirst()+".pfres");
+                    for (Pair<String, File> srcFile : files) {
+                        FileInputStream fis = new FileInputStream(srcFile.getRight());
+                        ZipEntry zipEntry = new ZipEntry("precalculations/"+srcFile.getLeft()+".pfres");
                         zipOut.putNextEntry(zipEntry);
 
-                        Files.copy(srcFile.getSecond().toPath(), zipOut);
+                        Files.copy(srcFile.getRight().toPath(), zipOut);
 
                         fis.close();
 
@@ -191,7 +192,7 @@ public class WidgetModalExportSettings extends AnnotatedImportOnlyWidget {
 
     @On(functionName = "cancel")
     public void cancel() {
-        Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 
         PopupMgr.getPopupMgr(getDomElement()).closePopup(null);
     }

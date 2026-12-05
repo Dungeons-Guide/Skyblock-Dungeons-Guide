@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon.spiritleap;
 
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenOpenEvent;
 
 
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
@@ -28,12 +29,10 @@ import kr.syeyoung.dungeonsguide.mod.gui.elements.Scaler;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.ScaledResolution;
-import net.minecraft.client.gui.inventory.GuiChest;
-import net.minecraft.inventory.ContainerChest;
-import net.minecraft.inventory.IInventory;
-import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.Container;
 
 public class FeatureCustomLeapGui extends SimpleFeature {
     public FeatureCustomLeapGui() {
@@ -46,18 +45,18 @@ public class FeatureCustomLeapGui extends SimpleFeature {
     private WidgetSpiritLeap widgetSpiritLeap;
     private GuiScreenAdapterChestOverride guiScreenAdapter;
 
-    private String conditionCheck(GuiScreen guiScreen) {
-        if (!(guiScreen instanceof GuiChest)) return null;
-        GuiChest chest = (GuiChest) guiScreen;
-        if (!(chest.inventorySlots instanceof ContainerChest)) return null;
-        ContainerChest containerChest = (ContainerChest) chest.inventorySlots;
-        IInventory lower = containerChest.getLowerChestInventory();
+    private String conditionCheck(Screen guiScreen) {
+        if (!(guiScreen instanceof ContainerScreen)) return null;
+        ContainerScreen chest = (ContainerScreen) guiScreen;
+        if (!(chest.getMenu() instanceof ChestMenu)) return null;
+        ChestMenu containerChest = (ChestMenu) chest.getMenu();
+        Container lower = containerChest.getContainer();
         if (lower == null) return null;
-        return lower.getName();
+        return chest.getTitle().getString();
     }
 
     @DGEventHandler
-    public void onGuiOpen(GuiOpenEvent event) {
+    public void onGuiOpen(ScreenOpenEvent event) {
         String name = conditionCheck(event.gui);
         if (name == null) {
             widgetSpiritLeap = null;
@@ -77,13 +76,13 @@ public class FeatureCustomLeapGui extends SimpleFeature {
             widgetSpiritLeap = new WidgetSpiritLeap();
 
             Scaler scaler = new Scaler();
-            scaler.scale.setValue((double) new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor());
+            scaler.scale.setValue((double) Minecraft.getInstance().getWindow().getGuiScale());
             scaler.child.setValue(widgetSpiritLeap);
-            int x = (int) (Math.max(0, Minecraft.getMinecraft().displayWidth / 2 - 200 * scaler.scale.getValue()));
-            int y = (int) (Math.max(0, Minecraft.getMinecraft().displayHeight / 2 - 200 * scaler.scale.getValue()) + 100);
+            int x = (int) (Math.max(0, Minecraft.getInstance().getWindow().getWidth() / 2 - 200 * scaler.scale.getValue()));
+            int y = (int) (Math.max(0, Minecraft.getInstance().getWindow().getHeight() / 2 - 200 * scaler.scale.getValue()) + 100);
             guiScreenAdapter = new GuiScreenAdapterChestOverride(scaler, x, y);
         }
-        guiScreenAdapter.setGuiChest((GuiChest) event.gui);
+        guiScreenAdapter.setGuiChest((ContainerScreen) event.gui);
 
         event.gui = guiScreenAdapter;
     }

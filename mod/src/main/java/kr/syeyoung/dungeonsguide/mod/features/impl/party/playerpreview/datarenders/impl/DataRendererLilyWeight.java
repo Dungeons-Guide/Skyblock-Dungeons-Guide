@@ -19,10 +19,12 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.impl;
 
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.IDataRenderer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
+import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
+import net.minecraft.client.gui.Font;
 
 import java.awt.*;
 import java.util.Arrays;
@@ -30,40 +32,40 @@ import java.util.List;
 
 public class DataRendererLilyWeight implements IDataRenderer {
     @Override
-    public Dimension renderData(PlayerProfile playerProfile) {
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
+    public Dimension renderData(RenderingContext context, PlayerProfile playerProfile) {
+        Font fr = Minecraft.getInstance().font;
         if (playerProfile.getLilyWeight() == null)
-            fr.drawString("§eLily Weight §cAPI DISABLED", 0,0,-1);
+            context.drawString("§eLily Weight §cAPI DISABLED", 0,0,-1, false);
         else
-            fr.drawString("§eLily Weight §b"+String.format("%.3f", playerProfile.getLilyWeight().getTotal()), 0,0,-1);
-        return new Dimension(100, fr.FONT_HEIGHT);
+            context.drawString("§eLily Weight §b"+String.format("%.3f", playerProfile.getLilyWeight().getTotal()), 0,0,-1, false);
+        return new Dimension(100, fr.lineHeight);
     }
 
     @Override
-    public Dimension renderDummy() {
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
-        fr.drawString("§eLily Weight §b300", 0,0,-1);
-        return new Dimension(100, fr.FONT_HEIGHT);
+    public Dimension renderDummy(RenderingContext context) {
+        Font fr = Minecraft.getInstance().font;
+        context.drawString("§eLily Weight §b300", 0,0,-1, false);
+        return new Dimension(100, fr.lineHeight);
     }
     @Override
     public Dimension getDimension() {
-        return new Dimension(100, Minecraft.getMinecraft().fontRendererObj.FONT_HEIGHT);
+        return new Dimension(100, Minecraft.getInstance().font.lineHeight);
     }
 
     @Override
-    public List<String> onHover(PlayerProfile playerProfile) {
+    public List<Component> onHover(PlayerProfile playerProfile) {
         PlayerProfile.LilyWeight lilyWeight= playerProfile.getLilyWeight();
         if (lilyWeight == null) return null;
         return Arrays.asList(
-                        "§bDungeon Weights§7: §e"+ String.format("%.3f",lilyWeight.getCatacombs_base()+lilyWeight.getCatacombs_master()+lilyWeight.getCatacombs_exp()),
-                        "   §bCatacomb Completion§7: §e"+String.format("%.3f",lilyWeight.getCatacombs_base()),
-                        "   §bMaster Completion§7: §e"+String.format("%.3f", lilyWeight.getCatacombs_master()),
-                        "   §bExperience§7: §e"+String.format("%.3f", lilyWeight.getCatacombs_exp()),
-                        "§bSkill Weights§7: §e"+ String.format("%.3f", lilyWeight.getSkill_base() + lilyWeight.getSkill_overflow()),
-                        "   §bSkill Weight§7: §e"+String.format("%.3f", lilyWeight.getSkill_base()),
-                        "   §bOverflow Weight§7: §e"+String.format("%.3f", lilyWeight.getSkill_overflow()),
-                        "§bSlayer Weight§7: §e"+String.format("%.3f", lilyWeight.getSlayer()),
-                        "§bTotal§7: §e"+String.format("%.3f", lilyWeight.getTotal())
+                        Component.literal("§bDungeon Weights§7: §e"+ String.format("%.3f",lilyWeight.getCatacombs_base()+lilyWeight.getCatacombs_master()+lilyWeight.getCatacombs_exp())),
+                        Component.literal("   §bCatacomb Completion§7: §e"+String.format("%.3f",lilyWeight.getCatacombs_base())),
+                        Component.literal("   §bMaster Completion§7: §e"+String.format("%.3f", lilyWeight.getCatacombs_master())),
+                        Component.literal("   §bExperience§7: §e"+String.format("%.3f", lilyWeight.getCatacombs_exp())),
+                        Component.literal("§bSkill Weights§7: §e"+ String.format("%.3f", lilyWeight.getSkill_base() + lilyWeight.getSkill_overflow())),
+                        Component.literal("   §bSkill Weight§7: §e"+String.format("%.3f", lilyWeight.getSkill_base())),
+                        Component.literal("   §bOverflow Weight§7: §e"+String.format("%.3f", lilyWeight.getSkill_overflow())),
+                        Component.literal("§bSlayer Weight§7: §e"+String.format("%.3f", lilyWeight.getSlayer())),
+                        Component.literal("§bTotal§7: §e"+String.format("%.3f", lilyWeight.getTotal()))
                 );
     }
 }

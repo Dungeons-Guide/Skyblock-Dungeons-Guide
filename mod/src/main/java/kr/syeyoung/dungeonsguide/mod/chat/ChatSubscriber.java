@@ -18,9 +18,11 @@
 
 package kr.syeyoung.dungeonsguide.mod.chat;
 
+import net.minecraft.network.chat.Component;
+
 import java.util.Map;
 
 @FunctionalInterface
 public interface ChatSubscriber {
-    ChatProcessResult process(String txt, Map<String, Object> context);
+    ChatProcessResult process(Component message, Map<String, Object> context);
 }

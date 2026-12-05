@@ -18,29 +18,31 @@
 
 package kr.syeyoung.dungeonsguide.mod.gui;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.GpuFormat;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.shader.Framebuffer;
-import net.minecraft.profiler.Profiler;
-import net.minecraftforge.client.event.EntityViewRenderEvent;
-import net.minecraftforge.client.event.RenderGameOverlayEvent;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
+import kr.syeyoung.dungeonsguide.mod.events.impl.FogColorsEvent;
+import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
+
 
 public class PassthroughManager {
 
     public static PassthroughManager INSTANCE = new PassthroughManager();
+    private GpuTexture texture;
     @Getter
-    private Framebuffer framebuffer;
+    private GpuTextureView textureView;
 
     @Getter
     private int fogColor = 0;
 
     @SubscribeEvent
-    public void onFogColour(EntityViewRenderEvent.FogColors event) {
+    public void onFogColour(FogColorsEvent event) {
         fogColor = 0xff000000
                     | ((int) (event.red * 255) & 0xFF) << 16
                     | ((int) (event.green * 255) & 0xFF) << 8
@@ -48,45 +50,22 @@ public class PassthroughManager {
     }
 
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void onGameRenderOverlay(RenderGameOverlayEvent.Pre event) {
-        if (event.type != RenderGameOverlayEvent.ElementType.ALL) return;
-        Profiler profiler = Minecraft.getMinecraft().mcProfiler;
-        profiler.startSection("Dungeons Guide - RenderGameOverlayEvent :: Passthrough");
+    public void captureWorld() {
+        ProfilerFiller profiler = Profiler.get();
+        profiler.push("Dungeons Guide - Passthrough");
 
-        int width = Minecraft.getMinecraft().displayWidth;
-        int height = Minecraft.getMinecraft().displayHeight;
+        RenderTarget mainRenderTarget = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        int width = mainRenderTarget.width;
+        int height = mainRenderTarget.height;
 
-        GlStateManager.matrixMode(GL11.GL_PROJECTION);
-        GlStateManager.loadIdentity();
-        GlStateManager.ortho(0.0D, width, height, 0.0D, 1, 10);
-        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
-        GlStateManager.loadIdentity();
-        GlStateManager.translate(0.0F, 0.0F, 0);
-
-        if (framebuffer == null) {
-            framebuffer = new Framebuffer(width, height, false);
-            framebuffer.setFramebufferFilter(GL11.GL_NEAREST);
+        if (texture == null || texture.getWidth(0) != width || texture.getHeight(0) != height) {
+            if (textureView != null) textureView.close();
+            if (texture != null) texture.close();
+            texture = RenderSystem.getDevice().createTexture(() -> "Dungeons Guide passthrough", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, GpuFormat.RGBA8_UNORM, width, height, 1, 1);
+            textureView = RenderSystem.getDevice().createTextureView(texture);
         }
-        if (framebuffer.framebufferWidth != width || framebuffer.framebufferHeight != height) {
-            framebuffer.createBindFramebuffer(width, height);
-            Minecraft.getMinecraft().getFramebuffer().bindFramebuffer(false);
-        }
+        RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(mainRenderTarget.getColorTexture(), texture, 0, 0, 0, 0, 0, width, height);
 
-
-        GL11.glPushMatrix();
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, Minecraft.getMinecraft().getFramebuffer().framebufferObject);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer.framebufferObject);
-        GL30.glBlitFramebuffer(0, 0, width, height,
-                0, 0, framebuffer.framebufferWidth, framebuffer.framebufferHeight,
-                GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST
-        );
-
-        GlStateManager.enableDepth();
-        GL11.glPopMatrix();
-
-        Minecraft.getMinecraft().getFramebuffer().bindFramebuffer(false);
-
-        profiler.endSection();
+        profiler.pop();
     }
 }

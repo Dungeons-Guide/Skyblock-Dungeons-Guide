@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.actions;
 
+import net.minecraft.client.Minecraft;
 import com.google.common.base.Predicate;
 import com.google.common.base.Predicates;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
@@ -27,9 +28,9 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.preset.RoomPresetPathPlanner;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.BlockPos;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
 
 import java.util.List;
 
@@ -37,7 +38,7 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = false)
 public class ActionDropItem extends AbstractAction {
     private OffsetPoint target;
-    private Predicate<EntityItem> predicate = Predicates.alwaysTrue();
+    private Predicate<ItemEntity> predicate = Predicates.alwaysTrue();
 
     public ActionDropItem(OffsetPoint target) {
         this.target = target;
@@ -46,8 +47,8 @@ public class ActionDropItem extends AbstractAction {
     @Override
     public boolean isComplete(DungeonRoom dungeonRoom) {
         BlockPos secretLocation = target.getBlockPos(dungeonRoom);
-        List<EntityItem> item = dungeonRoom.getContext().getWorld().getEntitiesWithinAABB(EntityItem.class,
-                AxisAlignedBB.fromBounds(
+        List<ItemEntity> item = Minecraft.getInstance().level.getEntitiesOfClass(ItemEntity.class,
+                new AABB(
                         secretLocation.getX(),
                         secretLocation.getY(),
                         secretLocation.getZ(),

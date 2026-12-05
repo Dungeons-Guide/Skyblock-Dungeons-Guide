@@ -18,20 +18,23 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import net.minecraft.client.Minecraft;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
-import net.minecraft.block.Block;
-import net.minecraft.entity.item.EntityItemFrame;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.ItemMap;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.BlockPos;
-import net.minecraft.world.World;
-import net.minecraft.world.storage.MapData;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
+import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 
 import java.util.List;
 
@@ -48,25 +51,25 @@ public class RoomProcessorTicTacToeSolver extends GeneralRoomProcessor {
     // -1 com, 1 pla, 0 emp
     private byte[][] buildBoardState() {
         byte[][] board = new byte[3][3];
-        World w= getDungeonRoom().getContext().getWorld();
+        DGWorld w= getDungeonRoom().getContext().getWorld();
         for (int x = 0; x < 3; x++) {
             for (int y = 0; y < 3; y++) {
                 OffsetPoint op = this.board.getOffsetPointList().get(x * 3 + y);
                 BlockPos bpos = op.getBlockPos(getDungeonRoom());
-                Block b = w.getChunkFromBlockCoords(bpos).getBlock(bpos);
-                if (b == Blocks.stone_button) {
+                BlockState b = w.getBlockState(bpos);
+                if (b.is(Blocks.STONE_BUTTON)) {
                     board[y][x] = 0;
-                } else if (b == Blocks.air){
-                    AxisAlignedBB abab = AxisAlignedBB.fromBounds(bpos.getX() , bpos.getY(), bpos.getZ(), bpos.getX() +1, bpos.getY() +1, bpos.getZ() +1);
-                    List<EntityItemFrame> frames = getDungeonRoom().getContext().getWorld().getEntitiesWithinAABB(EntityItemFrame.class, abab);
+                } else if (b.isAir()){
+                    AABB abab = new AABB(bpos.getX() , bpos.getY(), bpos.getZ(), bpos.getX() +1, bpos.getY() +1, bpos.getZ() +1);
+                    List<ItemFrame> frames = Minecraft.getInstance().level.getEntitiesOfClass(ItemFrame.class, abab);
                     if (frames.isEmpty()) board[y][x] = 0;
                     else {
-                        ItemStack displayedItem = frames.get(0).getDisplayedItem();
-                        if (displayedItem == null || displayedItem.getItem() == null || !displayedItem.getItem().isMap()) {
+                        ItemStack displayedItem = frames.get(0).getItem();
+                        if (displayedItem.isEmpty() || displayedItem.getItem() == null || !(displayedItem.getItem() instanceof MapItem)) {
                             board[y][x] = 0;
                             continue;
                         }
-                        MapData mapData = ((ItemMap)displayedItem.getItem()).getMapData(displayedItem, w);
+                        MapItemSavedData mapData = MapItem.getSavedData(displayedItem, Minecraft.getInstance().level);
                         byte center = mapData.colors[64 * 128+64];
                         if (center == 114)
                             board[y][x] = -1;
@@ -181,8 +184,8 @@ public class RoomProcessorTicTacToeSolver extends GeneralRoomProcessor {
     }
 
     @Override
-    public void drawWorld(float partialTicks) {
-        super.drawWorld(partialTicks);
+    public void drawWorld(RenderWorldEvent event) {
+        super.drawWorld(event);
         if (!FeatureRegistry.SOLVER_TICTACTOE.isEnabled()) return;
         if (chosePos != -1) {
             BlockPos block = board.getOffsetPointList().get(chosePos).getBlockPos(getDungeonRoom());
@@ -198,9 +201,9 @@ public class RoomProcessorTicTacToeSolver extends GeneralRoomProcessor {
                 }
                 whoseturn = ones < negativeones;
             }
-            RenderUtils.highlightBoxAColor(AxisAlignedBB.fromBounds(block.getX(), block.getY(), block.getZ(), block.getX()+1, block.getY() + 1, block.getZ() + 1),
+            RenderUtils.highlightBoxAColor(event.container, new AABB(block.getX(), block.getY(), block.getZ(), block.getX()+1, block.getY() + 1, block.getZ() + 1),
                     whoseturn ? FeatureRegistry.SOLVER_TICTACTOE.getTargetColor()
-                            : FeatureRegistry.SOLVER_TICTACTOE.getTargetColor2(), partialTicks, true);
+                            : FeatureRegistry.SOLVER_TICTACTOE.getTargetColor2(), event.partialTicks, true);
         }
     }
 

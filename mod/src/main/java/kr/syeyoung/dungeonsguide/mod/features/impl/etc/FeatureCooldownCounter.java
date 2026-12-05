@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.etc;
 
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenOpenEvent;
 
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.events.impl.DungeonLeftEvent;
@@ -27,9 +28,8 @@ import kr.syeyoung.dungeonsguide.mod.features.richtext.DefaultingDelegatingTextS
 import kr.syeyoung.dungeonsguide.mod.features.richtext.NullTextStyle;
 import kr.syeyoung.dungeonsguide.mod.features.richtext.TextHUDFeature;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.richtext.TextSpan;
-import net.minecraft.client.gui.inventory.GuiChest;
-import net.minecraft.inventory.ContainerChest;
-import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.world.inventory.ChestMenu;
 
 public class FeatureCooldownCounter extends TextHUDFeature {
     public FeatureCooldownCounter() {
@@ -71,12 +71,12 @@ public class FeatureCooldownCounter extends TextHUDFeature {
     }
 
     @DGEventHandler
-    public void onGuiOpen(GuiOpenEvent rendered) {
-        if (!(rendered.gui instanceof GuiChest)) return;
-        ContainerChest chest = (ContainerChest) ((GuiChest) rendered.gui).inventorySlots;
-        if (chest.getLowerChestInventory().getName().contains("On cooldown!")) {
+    public void onGuiOpen(ScreenOpenEvent rendered) {
+        if (!(rendered.gui instanceof ContainerScreen)) return;
+        ContainerScreen chest = (ContainerScreen) rendered.gui;
+        if (chest.getTitle().getString().contains("On cooldown!")) {
             leftDungeonTime = System.currentTimeMillis();
-        } else if (chest.getLowerChestInventory().getName().contains("Error")) {
+        } else if (chest.getTitle().getString().contains("Error")) {
             leftDungeonTime = System.currentTimeMillis();
         }
     }

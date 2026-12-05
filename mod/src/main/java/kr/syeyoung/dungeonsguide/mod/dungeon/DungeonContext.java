@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon;
 
+import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.dataprovider.DungeonSpecificDataProvider;
@@ -39,27 +40,29 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.MapUpdateEvent;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.utils.MapUtils;
 import kr.syeyoung.dungeonsguide.mod.utils.TabListUtil;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.IChatComponent;
-import net.minecraft.world.World;
-import net.minecraftforge.client.event.ClientChatReceivedEvent;
-import net.minecraftforge.common.MinecraftForge;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.level.saveddata.maps.MapId;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Component;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 
-import javax.vecmath.Vector2d;
+import org.joml.Vector2d;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
+import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
 
 public class DungeonContext {
     @Getter @Setter
     private String dungeonName;
     @Getter
-    private final World world;
+    private final DGWorld world;
     @Getter
     private final MapPlayerProcessor mapPlayerMarkerProcessor;
     @Getter @Setter
@@ -120,10 +123,10 @@ public class DungeonContext {
     private final Vector2d doorOffset;
     private final BlockPos door;
 
-    public DungeonContext(String dungeonName, World world) {
+    public DungeonContext(String dungeonName, DGWorld world) {
         this(dungeonName, world, FeatureRegistry.SECRET_PRECALC_LIST.getSelectedPreset());
     }
-    public DungeonContext(String dungeonName, World world, PathfindPreset preset) {
+    public DungeonContext(String dungeonName, DGWorld world, PathfindPreset preset) {
         this.dungeonName = dungeonName;
         this.preset = preset;
         this.world = world;
@@ -154,16 +157,16 @@ public class DungeonContext {
     private final Rectangle roomBoundary = new Rectangle(-10, -10, 138, 138);
 
     public void tick() {
-        if (scaffoldParser != null && bossRoomEnterSeconds == -1 && !roomBoundary.contains(scaffoldParser.getDungeonMapLayout().worldPointToMapPoint(Minecraft.getMinecraft().thePlayer.getPositionVector()))) {
+        if (scaffoldParser != null && bossRoomEnterSeconds == -1 && !roomBoundary.contains(scaffoldParser.getDungeonMapLayout().worldPointToMapPoint(Minecraft.getInstance().player.position()))) {
             bossRoomEnterSeconds = FeatureRegistry.DUNGEON_SBTIME.getTimeElapsed() / 1000;
-            bossroomSpawnPos = Minecraft.getMinecraft().thePlayer.getPosition();
-            MinecraftForge.EVENT_BUS.post(new BossroomEnterEvent());
+            bossroomSpawnPos = Minecraft.getInstance().player.blockPosition();
+            DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new BossroomEnterEvent());
             recorder.createEvent(new DungeonNodataEvent("BOSSROOM_ENTER"));
             DungeonSpecificDataProvider doorFinder = DungeonSpecificDataProviderRegistry.getDoorFinder(getDungeonName());
             if (doorFinder != null) {
                 bossfightProcessor = doorFinder.createBossfightProcessor(world, getDungeonName());
             } else {
-                ChatTransmitter.sendDebugChat(new ChatComponentText("Error:: Null Data Providier"));
+                ChatTransmitter.sendDebugChat(Component.literal("Error:: Null Data Providier"));
             }
         }
 
@@ -173,7 +176,7 @@ public class DungeonContext {
                     dungeonRoom.tryRematch();
                 }
             }
-            executor.setRoomIn(scaffoldParser.getRoomMap().get(getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(Minecraft.getMinecraft().thePlayer.getPositionVector())));
+            executor.setRoomIn(scaffoldParser.getRoomMap().get(getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(Minecraft.getInstance().player.position())));
         }
 
 
@@ -200,7 +203,10 @@ public class DungeonContext {
     }
     private int mapId = -1;
     public void onMapUpdate(MapUpdateEvent mapUpdateEvent) {
-        if (mapId == -1 && mapUpdateEvent.getMapData().colors[0] == 0) { // dungeon map top left is ALWAYS 0.
+        MapId heldMap = Minecraft.getInstance().player == null ? null : Minecraft.getInstance().player.getInventory().getItem(8).get(DataComponents.MAP_ID);
+        if (heldMap != null) {
+            mapId = heldMap.id();
+        } else if (mapId == -1 && mapUpdateEvent.getMapData().colors[0] == 0) { // dungeon map top left is ALWAYS 0.
             mapId = mapUpdateEvent.getMapId();
         }
         if (mapId != mapUpdateEvent.getMapId()) return;
@@ -229,32 +235,36 @@ public class DungeonContext {
     @Getter
     private boolean defeated = false;
 
-    public void onChat(ClientChatReceivedEvent event) {
-        IChatComponent component = event.message;
-        String formatted = component.getFormattedText();
-        if (formatted.contains("$DG-Comm")) {
+    private static final ComponentMatcher PUZZLE_FAIL_START = ComponentMatcher.compile("^§[cl]PUZZLE FAIL! ");
+    private static final ComponentMatcher PUZZLE_FAIL_END = ComponentMatcher.compile("§4Y§ci§6k§ee§as§2!$");
+    private static final ComponentMatcher EXTRA_STATS = ComponentMatcher.compile("§6> §[el]EXTRA STATS §6<");
+    private static final ComponentMatcher DEFEATED = ComponentMatcher.compile("§c☠ §eDefeated ");
+
+    public void onChat(ChatReceivedEvent event) {
+        Component component = event.message;
+        String visible = TextUtils.getVisibleText(component);
+        if (visible.contains("$DG-Comm")) {
             event.setCanceled(true);
-            String data = component.getFormattedText().substring(component.getFormattedText().indexOf("$DG-Comm"));
-            String actual = TextUtils.stripColor(data);
+            String actual = visible.substring(visible.indexOf("$DG-Comm"));
             String coords = actual.split(" ")[1];
             String secrets = actual.split(" ")[2];
             int x = Integer.parseInt(coords.split("/")[0]);
             int z = Integer.parseInt(coords.split("/")[1]);
             int secrets2 = Integer.parseInt(secrets);
             Point roomPt = scaffoldParser.getDungeonMapLayout().worldPointToRoomPoint(new BlockPos(x, 70, z));
-            ChatTransmitter.sendDebugChat(new ChatComponentText("Message from Other dungeons guide :: " + roomPt.x + " / " + roomPt.y + " total secrets " + secrets2));
+            ChatTransmitter.sendDebugChat(Component.literal("Message from Other dungeons guide :: " + roomPt.x + " / " + roomPt.y + " total secrets " + secrets2));
             DungeonRoom dr = scaffoldParser.getRoomMap().get(roomPt);
             if (dr != null) {
                 dr.setTotalSecrets(secrets2);
             }
-        } else if (formatted.contains("$DG-Mimic")) {
+        } else if (visible.contains("$DG-Mimic")) {
             setGotMimic(true);
-        } else if (formatted.startsWith("§r§c§lPUZZLE FAIL! ") && formatted.endsWith(" §r§4Y§r§ci§r§6k§r§ee§r§as§r§2!§r")) {
-            recorder.createEvent(new DungeonPuzzleFailureEvent(TextUtils.stripColor(formatted.split(" ")[2]), formatted));
-        } else if (formatted.contains("§6> §e§lEXTRA STATS §6<")) {
+        } else if (PUZZLE_FAIL_START.matches(component) && PUZZLE_FAIL_END.matches(component)) {
+            recorder.createEvent(new DungeonPuzzleFailureEvent(visible.split(" ")[2], component));
+        } else if (EXTRA_STATS.matches(component)) {
             recorder.createEvent(new DungeonNodataEvent("DUNGEON_END"));
             ended = true;
-        } else if (formatted.contains("§r§c☠ §r§eDefeated ")) {
+        } else if (DEFEATED.matches(component)) {
             defeated = true;
         }
     }

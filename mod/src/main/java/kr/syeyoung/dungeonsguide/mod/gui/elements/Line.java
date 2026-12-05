@@ -28,8 +28,6 @@ import kr.syeyoung.dungeonsguide.mod.gui.renderer.Renderer;
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedExportOnlyWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Export;
-import net.minecraft.client.renderer.GlStateManager;
-import org.lwjgl.opengl.GL11;
 
 import java.util.Collections;
 import java.util.List;
@@ -37,12 +35,6 @@ import java.util.List;
 public class Line extends AnnotatedExportOnlyWidget implements Layouter, Renderer{
     @Export(attributeName = "thickness")
     public final BindableAttribute<Float> thickness =new BindableAttribute<>(Float.class, 1.0f);
-
-    @Export(attributeName = "factor")
-    public final BindableAttribute<Integer> factor =new BindableAttribute<>(Integer.class, 1); // normal line
-
-    @Export(attributeName = "pattern")
-    public final BindableAttribute<Short> pattern =new BindableAttribute<>(Short.class, null); // normal line
 
     @Export(attributeName = "color")
     public final BindableAttribute<Integer> color = new BindableAttribute<>(Integer.class, 0xFF000000);
@@ -106,34 +98,11 @@ public class Line extends AnnotatedExportOnlyWidget implements Layouter, Rendere
     public void doRender(float partialTicks, RenderingContext context, DomElement buildContext) {
         double w = buildContext.getSize().getWidth(), h = buildContext.getSize().getHeight();
 
-        GlStateManager.color(r,g,b,a);
-        GlStateManager.disableTexture2D();
-        GL11.glLineWidth((float) (thickness.getValue() *
-                    Double.max(
-                            buildContext.getAbsBounds().getHeight() / buildContext.getSize().getHeight(),
-                            buildContext.getAbsBounds().getWidth()/buildContext.getSize().getWidth()
-                    ))
-        );
+        int color = this.color.getValue();
+        boolean horizontal = direction.getValue() == Orientation.HORIZONTAL;
+        double thickness = this.thickness.getValue();
 
-        Short pattern = this.pattern.getValue();
-        if (pattern != null) {
-            GL11.glLineStipple(factor.getValue(), pattern);
-            GL11.glEnable(GL11.GL_LINE_STIPPLE);
-        }
-
-        GL11.glBegin(GL11.GL_LINES);
-        if (direction.getValue() == Orientation.HORIZONTAL) {
-            GL11.glVertex2d(0,h/2.0f);
-            GL11.glVertex2d(w, h/2.0f);
-        } else {
-            GL11.glVertex2d(w/2.0f,0);
-            GL11.glVertex2d(w/2.0f, h);
-        }
-        GL11.glEnd();
-        GlStateManager.enableTexture2D();
-
-        if (pattern != null) {
-            GL11.glDisable(GL11.GL_LINE_STIPPLE);
-        }
+        if (horizontal) context.drawLine(0, h / 2.0, w, h / 2.0, thickness, color);
+        else context.drawLine(w / 2.0, 0, w / 2.0, h, thickness, color);
     }
 }

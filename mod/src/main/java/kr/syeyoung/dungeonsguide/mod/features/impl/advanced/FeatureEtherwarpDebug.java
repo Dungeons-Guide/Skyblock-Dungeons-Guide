@@ -18,18 +18,18 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.advanced;
 
+import net.minecraft.world.item.SpawnEggItem;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.pathfinder.ShadowCast;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.init.Items;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.BlockPos;
-import net.minecraftforge.client.event.RenderWorldLastEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
 
 import java.awt.*;
 import java.util.List;
@@ -43,8 +43,8 @@ public class FeatureEtherwarpDebug extends SimpleFeature implements ShadowCast.C
     private List<BlockPos> toHighlight;
     @DGEventHandler(triggerOutOfSkyblock = true)
     public void onInteract(PlayerInteractEvent event) {
-        if (event.entityPlayer.getHeldItem() == null ||
-                event.entityPlayer.getHeldItem().getItem() != Items.spawn_egg) {
+        if (event.entityPlayer.getMainHandItem().isEmpty() ||
+                !(event.entityPlayer.getMainHandItem().getItem() instanceof SpawnEggItem)) {
             return;
         }
         if (event.action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK && event.action != PlayerInteractEvent.Action.RIGHT_CLICK_AIR) {
@@ -62,23 +62,21 @@ public class FeatureEtherwarpDebug extends SimpleFeature implements ShadowCast.C
     }
 
     @DGEventHandler(triggerOutOfSkyblock = true)
-    public void renderworldLast(RenderWorldLastEvent event) {
+    public void renderworldLast(RenderWorldEvent event) {
         if (toHighlight == null) return;
-        GlStateManager.disableAlpha();
         Color c =  new Color(0x3300FF00, true);
         for (BlockPos spot : toHighlight) {
-             RenderUtils.highlightBox(
+             RenderUtils.highlightBox(event.container, 
 //                     spot
-                     AxisAlignedBB.fromBounds(spot.getX() / 2.0 - 0.25, spot.getY() / 2.0 - 0.25, spot.getZ() / 2.0 - 0.25,
+                     new AABB(spot.getX() / 2.0 - 0.25, spot.getY() / 2.0 - 0.25, spot.getZ() / 2.0 - 0.25,
                              spot.getX() / 2.0 + 0.25, spot.getY() / 2.0 + 0.25, spot.getZ() / 2.0 + 0.25)
                      , c, event.partialTicks, true);
         }
-        GlStateManager.enableAlpha();
     }
 
     @Override
     public boolean checkIfBlocked(int x, int y, int z) {
-        return !Minecraft.getMinecraft().theWorld.isAirBlock(new BlockPos(x,y,z));
+        return !Minecraft.getInstance().level.isEmptyBlock(new BlockPos(x,y,z));
 //
 //        int maxX = (int) Math.floor(x/2.0);
 //        int maxY = (int) Math.floor(y/2.0);
@@ -89,7 +87,7 @@ public class FeatureEtherwarpDebug extends SimpleFeature implements ShadowCast.C
 //        for (int xp = minX; xp <= maxX; xp++)
 //            for (int yp = minY; yp <= maxY; yp++)
 //                for (int zp = minZ; zp <= maxZ; zp++)
-//                    if (Minecraft.getMinecraft().theWorld.isAirBlock(new BlockPos(xp,yp,zp)))
+//                    if (Minecraft.getInstance().level.isAirBlock(new BlockPos(xp,yp,zp)))
 //                        return false;
 //        return true;
     }

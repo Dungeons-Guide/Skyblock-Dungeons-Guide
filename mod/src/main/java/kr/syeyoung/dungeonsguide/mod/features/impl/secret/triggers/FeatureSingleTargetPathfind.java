@@ -39,20 +39,20 @@ import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import kr.syeyoung.dungeonsguide.mod.features.impl.secret.routedisplay.RoomRouteHandler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.util.BlockPos;
-import org.lwjgl.input.Keyboard;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 
 import java.awt.*;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class FeatureSingleTargetPathfind extends SimpleFeature {
     public FeatureSingleTargetPathfind() {
         super("Pathfinding & Secrets.Display One", "Auto pathfind to new secret", "Auto browse best secret upon entering the room. if enabled. (click configure to see more options)", "secret.autouponenter", false);
-        addParameter("key", new FeatureParameter<Integer>("key", "Key", "Press to navigate to next best secret", Keyboard.KEY_NONE, TCKeybind.INSTANCE));
+        addParameter("key", new FeatureParameter<InputConstants.Key>("key", "Key", "Press to navigate to next best secret", InputConstants.UNKNOWN, TCKeybind.INSTANCE));
         addParameter("nextAuto", new FeatureParameter<Boolean>("nextAuto", "Auto Pathfind to next secret", "Auto browse best next secret after current one completes.\nthe first pathfinding of first secret needs to be triggered first in order for this option to work", false, TCBoolean.INSTANCE));
     }
 
@@ -60,17 +60,17 @@ public class FeatureSingleTargetPathfind extends SimpleFeature {
 
     @DGEventHandler(ignoreDisabled = true)
     public void onKeybindPress(KeyBindPressedEvent keyBindPressedEvent) {
-        if (keyBindPressedEvent.getKey() == this.<Integer>getParameter("key").getValue()) {
+        if (keyBindPressedEvent.getKey().equals(this.<InputConstants.Key>getParameter("key").getValue())) {
 
             DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
             if (!SkyblockStatus.isOnDungeon() || context == null) return;
-            EntityPlayerSP thePlayer = Minecraft.getMinecraft().thePlayer;
+            LocalPlayer thePlayer = Minecraft.getInstance().player;
             if (thePlayer == null) return;
             if (context.getScaffoldParser() == null) return;
-            Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.getPositionVector());
+            Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.position());
             DungeonRoom currentRoom = context.getScaffoldParser().getRoomMap().get(roomPt);
             if (currentRoom == null) return;
-            if (!currentRoom.getRoomBounds().isFullyWithin(Minecraft.getMinecraft().thePlayer.getPositionVector())) return;
+            if (!currentRoom.getRoomBounds().isFullyWithin(Minecraft.getInstance().player.position())) return;
             RoomRouteHandler handler = FeatureRegistry.SECRET_ROUTE_REGISTRY.getRoomHandler(currentRoom);
             if (handler == null) return;
 
@@ -93,13 +93,13 @@ public class FeatureSingleTargetPathfind extends SimpleFeature {
     public void onTick(DGTickEvent tickEvent) {
         DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
         if (!SkyblockStatus.isOnDungeon() || context == null) return;
-        EntityPlayerSP thePlayer = Minecraft.getMinecraft().thePlayer;
+        LocalPlayer thePlayer = Minecraft.getInstance().player;
         if (thePlayer == null) return;
         if (context.getScaffoldParser() == null) return;
-        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.getPositionVector());
+        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.position());
         DungeonRoom currentRoom = context.getScaffoldParser().getRoomMap().get(roomPt);
         if (currentRoom == null) return;
-        if (!currentRoom.getRoomBounds().isFullyWithin(Minecraft.getMinecraft().thePlayer.getPositionVector())) return;
+        if (!currentRoom.getRoomBounds().isFullyWithin(Minecraft.getInstance().player.position())) return;
         RoomRouteHandler handler = FeatureRegistry.SECRET_ROUTE_REGISTRY.getRoomHandler(currentRoom);
         if (handler == null) return;
         if (!triggered.contains(currentRoom)) return;
@@ -119,7 +119,7 @@ public class FeatureSingleTargetPathfind extends SimpleFeature {
             return;
         }
 
-        BlockPos pos = Minecraft.getMinecraft().thePlayer.getPosition();
+        BlockPos pos = Minecraft.getInstance().player.blockPosition();
 
         double lowestCost = 99999999999999.0;
         Map.Entry<String, DungeonMechanicState> lowestWeightMechanic = null;
@@ -135,7 +135,7 @@ public class FeatureSingleTargetPathfind extends SimpleFeature {
                 if (mech.getValue().getRepresentingPoint() == null) continue;
                 BlockPos blockpos = mech.getValue().getRepresentingPoint().getBlockPos(dungeonRoom);
 
-                cost += blockpos.distanceSq(pos);
+                cost += blockpos.distSqr(pos);
                 cost += ((ISecret) mech.getValue()).getPreRequisite().size() * 100;
 
                 if (cost < lowestCost) {

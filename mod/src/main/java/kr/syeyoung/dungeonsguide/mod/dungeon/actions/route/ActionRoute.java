@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.actions.route;
 
+import kr.syeyoung.dungeonsguide.mod.events.impl.LivingDeathEvent;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.actions.*;
@@ -32,9 +33,8 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEntityEvent;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.preset.RoomPresetPathPlanner;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Vec3;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.phys.Vec3;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -92,7 +92,7 @@ public class ActionRoute {
         current = 0;
         actions = new ArrayList<>();
         actions.add(new ActionRoot());
-        Vec3 start = Minecraft.getMinecraft().thePlayer.getPositionVector();
+        Vec3 start = Minecraft.getInstance().player.position();
         pathCalculator.submit(() -> {
             ChatTransmitter.sendDebugChat("ActionDAG has "+dag.getCount()+" Possible action set");
 

@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.utils;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabList;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabListEntry;
 import org.jetbrains.annotations.Nullable;
@@ -54,11 +55,9 @@ public class TabListUtil {
      */
     @Nullable
     public static String getPlayerNameWithChecks(TabListEntry tabListEntry) {
-        String name = tabListEntry.getEffectiveName();
+        String name = TextUtils.getVisibleText(tabListEntry.getEffectiveName());
 
-        if (name.trim().equals("§r") || name.startsWith("§r ")) return null;
-
-        name = TextUtils.stripColor(name);
+        if (name.trim().isEmpty() || name.startsWith(" ")) return null;
 
         if(name.contains("(DEAD)")) {
             return null;
@@ -70,11 +69,9 @@ public class TabListUtil {
     }
     @Nullable
     public static String getPlayerNameWithChecksIncludingDead(TabListEntry tabListEntry) {
-        String name = tabListEntry.getEffectiveName();
+        String name = TextUtils.getVisibleText(tabListEntry.getEffectiveName());
 
-        if (name.trim().equals("§r") || name.startsWith("§r ")) return null;
-
-        name = TextUtils.stripColor(name);
+        if (name.trim().isEmpty() || name.startsWith(" ")) return null;
 
         return getString(name, tabListRegex);
     }

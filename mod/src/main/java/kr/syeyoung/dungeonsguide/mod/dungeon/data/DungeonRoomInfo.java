@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
@@ -28,20 +30,22 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.dunegonmechanic.Dung
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.dunegonmechanic.DungeonMechanicState;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.serialization.DungeonRoomInfoBlocksDeserializer;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.serialization.DungeonRoomInfoBlocksSerializer;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.serialization.DungeonRoomInfoWorldDeserializer;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.serialization.DungeonRoomInfoWorldSerializer;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.block.Block;
-import net.minecraft.block.properties.PropertyDirection;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.EnumFacing;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.Direction;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 @Getter
@@ -61,6 +65,9 @@ public class DungeonRoomInfo {
 
     private short shape;
     private byte color;
+
+    private int formatVersion = 1;
+    private List<String> palette;
 
     @JsonDeserialize(using = DungeonRoomInfoBlocksDeserializer.class)
     @JsonSerialize(using = DungeonRoomInfoBlocksSerializer.class)
@@ -120,53 +127,112 @@ public class DungeonRoomInfo {
     private Map<String, DungeonMechanicData> mechanics = new HashMap<>();
     private int totalSecrets = -1;
 
-    @Getter
-    @JsonDeserialize(using = DungeonRoomInfoWorldDeserializer.class)
-    @JsonSerialize(using = DungeonRoomInfoWorldSerializer.class)
-    private char[] world;
     private int width, length;
+
+    private byte[] schematic;
+    @JsonIgnore
+    private transient SpongeSchematic spongeSchematic;
+    @JsonIgnore
+    private transient boolean schematicEdited;
+
+    public void setSchematic(byte[] schematic) {
+        this.schematic = schematic;
+        try {
+            this.spongeSchematic = schematic == null ? null : SpongeSchematic.read(schematic);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        this.schematicEdited = false;
+    }
+
+    public byte[] getSchematic() {
+        if (schematicEdited && spongeSchematic != null) {
+            try {
+                schematic = spongeSchematic.write();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            schematicEdited = false;
+        }
+        return schematic;
+    }
 
     public void setSize(int width, int length, int height) {
         this.width = width;
         this.length = length;
-        this.world = new char[width * length * 256];
-    }
-    public void setBlock(OffsetPoint offsetPoint, IBlockState iBlockState) {
-        int index = offsetPoint.getX() + ((offsetPoint.getY()+70) * length + offsetPoint.getZ()) * width;
-        world[index] = (char) Block.BLOCK_STATE_IDS.get(iBlockState);
+        this.spongeSchematic = new SpongeSchematic(width, 256, length, new int[] {0, -70, 0});
+        this.schematicEdited = true;
     }
 
-    public IBlockState getBlock(OffsetPoint offsetPoint, int rot) {
+    @JsonIgnore
+    private transient BlockState[] paletteStates;
+
+    private BlockState[] getPaletteStates() {
+        if (formatVersion != 2) throw new IllegalStateException("Room data " + uuid + " is in an unsupported format");
+        if (paletteStates == null || paletteStates.length != palette.size()) {
+            BlockState[] states = new BlockState[palette.size()];
+            for (int i = 0; i < states.length; i++) {
+                try {
+                    states[i] = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, palette.get(i), false).blockState();
+                } catch (Exception e) {
+                    throw new IllegalArgumentException("Bad block state " + palette.get(i), e);
+                }
+            }
+            paletteStates = states;
+        }
+        return paletteStates;
+    }
+
+    public int getPaletteIndex(BlockState blockState) {
+        if (palette == null) palette = new ArrayList<>();
+        String serialized = BlockStateParser.serialize(blockState);
+        int index = palette.indexOf(serialized);
+        if (index == -1) {
+            palette.add(serialized);
+            index = palette.size() - 1;
+        }
+        return index;
+    }
+
+    public BlockState getPaletteState(int index) {
+        return index == -1 ? null : getPaletteStates()[index];
+    }
+
+    public void setBlock(OffsetPoint offsetPoint, BlockState iBlockState) {
+        int[] offset = spongeSchematic.getOffset();
+        spongeSchematic.setBlock(offsetPoint.getX() - offset[0], offsetPoint.getY() - offset[1], offsetPoint.getZ() - offset[2], iBlockState);
+        schematicEdited = true;
+    }
+
+    public BlockState getBlock(OffsetPoint offsetPoint, int rot) {
         return getBlock(offsetPoint.getX(), offsetPoint.getY(), offsetPoint.getZ(), rot);
     }
 
-    private static final PropertyDirection[] directionMap = new PropertyDirection[4096];
-    static {
-        for (Block block : Block.blockRegistry) {
-
-            Optional<PropertyDirection> propertyDirection = block.getDefaultState().getPropertyNames().stream()
-                    .filter(a -> a instanceof PropertyDirection)
-                    .map(PropertyDirection.class::cast).findFirst();
-            directionMap[Block.getIdFromBlock(block)] = propertyDirection.orElse(null);
+    private static EnumProperty<Direction> directionProperty(BlockState blockState) {
+        for (Property<?> property : blockState.getProperties()) {
+            if (property instanceof EnumProperty<?> enumProperty && enumProperty.getValueClass() == Direction.class)
+                return (EnumProperty<Direction>) enumProperty;
         }
+        return null;
     }
 
-    public IBlockState getBlock(int x, int y, int z, int rot) {
-        if (y < -70 || y >= 186) return Blocks.bedrock.getDefaultState();
-        if (x <= 0 || x >= width) return Blocks.bedrock.getDefaultState();
-        if (z <= 0 || z >= length) return Blocks.bedrock.getDefaultState();
+    public BlockState getBlock(int x, int y, int z, int rot) {
+        if (y < -70 || y >= 186) return Blocks.BEDROCK.defaultBlockState();
+        if (x <= 0 || x >= width) return Blocks.BEDROCK.defaultBlockState();
+        if (z <= 0 || z >= length) return Blocks.BEDROCK.defaultBlockState();
 
-        int index = x + ((y + 70) * length + z) * width;
-        IBlockState blockState = Block.BLOCK_STATE_IDS.getByValue(world[index]);
+        if (spongeSchematic == null) throw new IllegalStateException("Room data " + uuid + " has no schematic");
+        int[] offset = spongeSchematic.getOffset();
+        BlockState blockState = spongeSchematic.getBlock(x - offset[0], y - offset[1], z - offset[2]);
         if (rot != 0) {
-            PropertyDirection directions = directionMap[world[index] >> 4];
+            EnumProperty<Direction> directions = directionProperty(blockState);
 
             if (directions != null) {
-                EnumFacing enumFacing = blockState.getValue(directions);
-                if (!(enumFacing == EnumFacing.UP || enumFacing == EnumFacing.DOWN)) {
+                Direction enumFacing = blockState.getValue(directions);
+                if (!(enumFacing == Direction.UP || enumFacing == Direction.DOWN)) {
                     for (int i = 0; i < 4 - rot; i++)
-                        enumFacing = enumFacing.rotateY();
-                    blockState = blockState.withProperty(directions, enumFacing);
+                        enumFacing = enumFacing.getClockWise();
+                    blockState = blockState.setValue(directions, enumFacing);
                 }
             }
         }
@@ -174,9 +240,9 @@ public class DungeonRoomInfo {
 
 
 
-        return blockState == null ? Blocks.air.getDefaultState() : blockState;
+        return blockState == null ? Blocks.AIR.defaultBlockState() : blockState;
     }
     public boolean hasSchematic() {
-        return world != null;
+        return spongeSchematic != null;
     }
 }

@@ -1,271 +1,76 @@
+/*
+ *     Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
+ *     Copyright (C) 2026  cyoung06 (syeyoung)
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Affero General Public License as published
+ *     by the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Affero General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Affero General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package kr.syeyoung.dungeonsguide.mod.fakeserver;
 
-import com.google.common.collect.Lists;
-import com.google.common.util.concurrent.Futures;
-import kr.syeyoung.dungeonsguide.mod.dungeon.data.DungeonRoomInfo;
-import net.minecraft.client.ClientBrandRetriever;
 import net.minecraft.client.Minecraft;
-import net.minecraft.command.ServerCommandManager;
-import net.minecraft.crash.CrashReport;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.integrated.IntegratedServerCommandManager;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.CryptManager;
-import net.minecraft.util.Util;
-import net.minecraft.world.*;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.world.WorldEvent;
-import net.minecraftforge.fml.common.FMLCommonHandler;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.Services;
+import net.minecraft.server.WorldStem;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.progress.LevelLoadListener;
+import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import org.apache.commons.io.FileUtils;
 
-import java.io.File;
 import java.io.IOException;
-import java.util.concurrent.Callable;
-import java.util.concurrent.FutureTask;
+import java.nio.file.Path;
+import java.util.Optional;
 
-public class DungeonIntegratedServer extends MinecraftServer {
-    private static final Logger logger = LogManager.getLogger();
-    /**
-     * The Minecraft instance.
-     */
-    private final Minecraft mc;
-
-    private DungeonRoomInfo dungeonRoomInfo;
-
-    public DungeonIntegratedServer(Minecraft mcIn, DungeonRoomInfo dungeonRoomInfo) {
-        super(new File(mcIn.mcDataDir, "saves"), mcIn.getProxy(), new File(mcIn.mcDataDir, USER_CACHE_FILE.getName()));
-        this.setServerOwner(mcIn.getSession().getUsername());
-        this.setWorldName(dungeonRoomInfo.getName());
-        this.setDemo(mcIn.isDemo());
-        this.canCreateBonusChest(false);
-        this.setBuildLimit(256);
-        this.setConfigManager(new DungeonServerConfigManager(this));
-        this.mc = mcIn;
-        this.dungeonRoomInfo = dungeonRoomInfo;
+public class DungeonIntegratedServer extends IntegratedServer {
+    public DungeonIntegratedServer(Thread serverThread, Minecraft minecraft, LevelStorageSource.LevelStorageAccess levelStorageAccess, PackRepository packRepository, WorldStem worldStem, Optional<GameRules> gameRules, Services services, LevelLoadListener levelLoadListener) {
+        super(serverThread, minecraft, levelStorageAccess, packRepository, worldStem, gameRules, services, levelLoadListener);
     }
 
     @Override
-    public boolean isSinglePlayer() {
+    protected boolean initServer() {
+        if (!super.initServer()) return false;
+        getGameRules().set(GameRules.SPAWN_MOBS, false, this);
+        getGameRules().set(GameRules.ADVANCE_TIME, false, this);
+        getGameRules().set(GameRules.RANDOM_TICK_SPEED, 0, this);
+        ServerLevel overworld = overworld();
+        overworld.setRespawnData(LevelData.RespawnData.of(overworld.dimension(), new BlockPos(0, 120, 0), 0.0F, 0.0F));
         return true;
     }
 
-    @Override
-    protected ServerCommandManager createNewCommandManager() {
-        return new IntegratedServerCommandManager();
+    public void onPlayerJoin(ServerPlayer player) {
+        player.teleportTo(0, 70, 0);
+        player.getInventory().setItem(0, new ItemStack(Items.STICK));
+        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION));
     }
 
     @Override
-    protected void loadAllWorlds(String saveName, String worldNameIn, long seed, WorldType type, String worldNameIn2) {
-        throw new UnsupportedOperationException("Yikes");
-    }
-
-    protected void loadWorlds() {
-        WorldServer overWorld =(WorldServer) new DungeonWorldServer(this, new DungeonRoomSaveHandler(dungeonRoomInfo), DungeonRoomSaveHandler.WORLD_INFO, 0, this.theProfiler).init();
-        overWorld.initialize(DungeonRoomSaveHandler.WORLD_SETTINGS);
-        overWorld.setSpawnPoint(new BlockPos(0, 120, 0));
-        overWorld.addWorldAccess(new WorldManager(this, overWorld));
-        if (!this.isSinglePlayer()) {
-            overWorld.getWorldInfo().setGameType(this.getGameType());
+    public void stopServer() {
+        Path worldDirectory = getWorldPath(LevelResource.ROOT);
+        super.stopServer();
+        try {
+            FileUtils.deleteDirectory(worldDirectory.toFile());
+        } catch (IOException e) {
+            e.printStackTrace();
         }
-        MinecraftForge.EVENT_BUS.post(new WorldEvent(overWorld));
-
-        this.getConfigurationManager().setPlayerManager(new WorldServer[]{overWorld});
-
-        this.initialWorldChunkLoad();
-    }
-
-    @Override
-    protected boolean startServer() throws IOException {
-        logger.info("Starting integrated minecraft server version 1.8.9");
-        this.setOnlineMode(true);
-        this.setCanSpawnAnimals(false);
-        this.setCanSpawnNPCs(false);
-        this.setAllowPvp(false);
-        this.setAllowFlight(true);
-        logger.info("Generating keypair");
-        this.setKeyPair(CryptManager.generateKeyPair());
-        if (!FMLCommonHandler.instance().handleServerAboutToStart(this)) {
-            return false;
-        }
-
-        this.loadWorlds();
-
-        this.setMOTD(this.getServerOwner() + " - " + this.worldServers[0].getWorldInfo().getWorldName());
-        return FMLCommonHandler.instance().handleServerStarting(this);
-    }
-
-    @Override
-    public String getFolderName() {
-        return null;
-    }
-
-    @Override
-    public void setFolderName(String name) {
-        throw new UnsupportedOperationException("Yikes");
-    }
-
-    /*
-     * WARNING - Removed try catching itself - possible behaviour change.
-     */
-    @Override
-    public void tick() {
-        boolean isGamePaused = Minecraft.getMinecraft().getNetHandler() != null && Minecraft.getMinecraft().isGamePaused();
-        if (isGamePaused) {
-            synchronized (this.futureTaskQueue) {
-                while (!this.futureTaskQueue.isEmpty()) {
-                    Util.runTask((FutureTask)this.futureTaskQueue.poll(), logger);
-                }
-            }
-        } else {
-            super.tick();
-            if (this.mc.gameSettings.renderDistanceChunks != this.getConfigurationManager().getViewDistance()) {
-                logger.info("Changing view distance to {}, from {}", this.mc.gameSettings.renderDistanceChunks, this.getConfigurationManager().getViewDistance());
-                this.getConfigurationManager().setViewDistance(this.mc.gameSettings.renderDistanceChunks);
-            }
-        }
-    }
-
-    @Override
-    protected void saveAllWorlds(boolean dontLog) {
-        // don't do anything.
-        return;
-    }
-
-    @Override
-    public boolean canStructuresSpawn() {
-        return false;
-    }
-
-    @Override
-    public WorldSettings.GameType getGameType() {
-        return WorldSettings.GameType.CREATIVE;
-    }
-
-    @Override
-    public EnumDifficulty getDifficulty() {
-        return EnumDifficulty.PEACEFUL;
-    }
-
-    @Override
-    public boolean isHardcore() {
-        return false;
-    }
-
-    @Override
-    public boolean shouldBroadcastRconToOps() {
-        return true;
-    }
-
-    @Override
-    public boolean shouldBroadcastConsoleToOps() {
-        return true;
-    }
-
-    @Override
-    public File getDataDirectory() {
-        return this.mc.mcDataDir; // hmmm
-    }
-
-    @Override
-    public boolean isDedicatedServer() {
-        return false;
-    }
-
-    @Override
-    public boolean shouldUseNativeTransport() {
-        return false;
-    }
-
-    @Override
-    protected void finalTick(CrashReport report) {
-        this.mc.crashed(report);
-    }
-
-    @Override
-    public CrashReport addServerInfoToCrashReport(CrashReport report) {
-        report = super.addServerInfoToCrashReport(report);
-        report.getCategory().addCrashSectionCallable("Type", new Callable<String>(){
-
-            @Override
-            public String call() throws Exception {
-                return "Dungeon Integrated Server (map_client.txt)";
-            }
-        });
-        report.getCategory().addCrashSectionCallable("Is Modded", new Callable<String>(){
-
-            @Override
-            public String call() throws Exception {
-                String s = ClientBrandRetriever.getClientModName();
-                if (!s.equals("vanilla")) {
-                    return "Definitely; Client brand changed to '" + s + "'";
-                }
-                s = DungeonIntegratedServer.this.getServerModName();
-                return !s.equals("vanilla") ? "Definitely; Server brand changed to '" + s + "'" : (Minecraft.class.getSigners() == null ? "Very likely; Jar signature invalidated" : "Probably not. Jar signature remains and both client + server brands are untouched.");
-            }
-        });
-        return report;
-    }
-
-    @Override
-    public void setDifficultyForAllWorlds(EnumDifficulty difficulty) {
-        throw new UnsupportedOperationException("Yikes");
-    }
-
-
-    @Override
-    public boolean isSnooperEnabled() {
-        return false;
-    }
-
-    @Override
-    public String shareToLAN(WorldSettings.GameType type, boolean allowCheats) {
-        throw new UnsupportedOperationException("Yikes");
-    }
-
-
-    @Override
-    protected void systemExitNow() {
-        DungeonServerLaunchUtils.theIntegratedServer = null;
-    }
-
-    @Override
-    public void initiateShutdown() {
-        Futures.getUnchecked(this.addScheduledTask(new Runnable(){
-            @Override
-            public void run() {
-                for (EntityPlayerMP entityplayermp : Lists.newArrayList(DungeonIntegratedServer.this.getConfigurationManager().getPlayerList())) {
-                    DungeonIntegratedServer.this.getConfigurationManager().playerLoggedOut(entityplayermp);
-                }
-            }
-        }));
-        super.initiateShutdown();
-    }
-
-    public void setStaticInstance() {
-        this.setInstance();
-    }
-
-    /**
-     * Returns true if this integrated server is open to LAN
-     */
-    public boolean getPublic() {
-        return false;
-    }
-
-    @Override
-    public void setGameType(WorldSettings.GameType gameMode) {
-        throw new UnsupportedOperationException("Yikes");
-    }
-
-    @Override
-    public boolean isCommandBlockEnabled() {
-        return false;
-    }
-
-    @Override
-    public int getOpPermissionLevel() {
-        return 4;
     }
 }

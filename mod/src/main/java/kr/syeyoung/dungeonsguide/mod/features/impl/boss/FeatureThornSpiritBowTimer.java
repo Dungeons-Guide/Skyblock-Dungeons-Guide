@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.boss;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.bossfight.BossfightProcessorThorn;
@@ -30,9 +31,11 @@ import kr.syeyoung.dungeonsguide.mod.features.richtext.DefaultingDelegatingTextS
 import kr.syeyoung.dungeonsguide.mod.features.richtext.NullTextStyle;
 import kr.syeyoung.dungeonsguide.mod.features.richtext.TextHUDFeature;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.richtext.TextSpan;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
-import net.minecraft.util.IChatComponent;
-import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 
 public class FeatureThornSpiritBowTimer extends TextHUDFeature {
     public FeatureThornSpiritBowTimer() {
@@ -67,26 +70,32 @@ public class FeatureThornSpiritBowTimer extends TextHUDFeature {
     }
     private long time = 0;
 
+    private static final ComponentMatcher BOW_DROPPED = ComponentMatcher.compile("^§[al]The §[5l]Spirit Bow §[al]has dropped!$");
+    private static final ComponentMatcher THORN_LINE = ComponentMatcher.compile("^§c[BOSS] Thorn§f: ");
+    private static final ComponentMatcher CROWD_LINE = ComponentMatcher.compile("^§b[CROWD]");
+    private static final ComponentMatcher BOW_USED = ComponentMatcher.compile("^§cThe §5Spirit Bow§c disintegrates as you fire off the shot!$");
+
     @DGEventHandler()
-    public void onChat(ClientChatReceivedEvent clientChatReceivedEvent) {
+    public void onChat(ChatReceivedEvent clientChatReceivedEvent) {
         if (!(SkyblockStatus.isOnDungeon() && DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext() != null && DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext().getBossfightProcessor() instanceof BossfightProcessorThorn)) return;
-        String text = clientChatReceivedEvent.message.getFormattedText();
-        if (text.equals("§r§a§lThe §r§5§lSpirit Bow §r§a§lhas dropped!§r")) {
+        Component message = clientChatReceivedEvent.message;
+        String text = TextUtils.getVisibleText(message);
+        if (BOW_DROPPED.matches(message)) {
             time = System.currentTimeMillis() + 16000;
-        } else if (text.startsWith("§r§c[BOSS] Thorn§r§f: ")) {
+        } else if (THORN_LINE.matches(message)) {
             if (text.contains("another wound")
             || text.contains("My energy, it goes away")
             || text.contains("dizzy")
             || text.contains("a delicate feeling")) {
                 time = 0;
             }
-        } else if (text.startsWith("§r§b[CROWD]")) {
-            if (text.contains("That wasn't fair!!!") || text.contains("how to damage") || text.contains("Cheaters!") || text.contains("BOOOO")) {
+        } else if (CROWD_LINE.matches(message)) {
+            if (text.contains("That wasn't fair!!") || text.contains("how to damage") || text.contains("Cheaters!") || text.contains("BOOOO")) {
                 time = 0;
             } else if (text.contains("missing easy shots like that") || text.contains("missed the shot!") || text.contains("Keep dodging") || text.contains("no thumbs") || text.contains("can't aim")) {
                 time = 0;
             }
-        } else if (text.equals("§r§cThe §r§5Spirit Bow§r§c disintegrates as you fire off the shot!§r")) {
+        } else if (BOW_USED.matches(message)) {
             time = 0;
         }
     }
@@ -94,8 +103,9 @@ public class FeatureThornSpiritBowTimer extends TextHUDFeature {
     @DGEventHandler
     public void onTitle(TitleEvent event) {
         if (!(SkyblockStatus.isOnDungeon() && DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext() != null && DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext().getBossfightProcessor() instanceof BossfightProcessorThorn)) return;
-        IChatComponent text = event.getPacketTitle().getMessage();
-        if (text != null && text.getFormattedText() != null && text.getFormattedText().contains("picked up")) {
+        Component text = event.getPacketTitle() instanceof ClientboundSetTitleTextPacket titleText ? titleText.text()
+                : event.getPacketTitle() instanceof ClientboundSetSubtitleTextPacket subtitleText ? subtitleText.text() : null;
+        if (text != null && TextUtils.getVisibleText(text).contains("picked up")) {
             time = System.currentTimeMillis() + 21000;
         }
     }

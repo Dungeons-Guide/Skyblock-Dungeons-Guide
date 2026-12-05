@@ -19,11 +19,12 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.bossfight;
 
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.boss.BossStatus;
-import net.minecraft.entity.boss.EntityWither;
-import net.minecraft.entity.item.EntityEnderCrystal;
-import net.minecraft.entity.monster.EntitySkeleton;
+import net.minecraft.world.entity.Entity;
+import kr.syeyoung.dungeonsguide.mod.parallelUniverse.bossbar.BossBar;
+import kr.syeyoung.dungeonsguide.mod.parallelUniverse.bossbar.BossBarManager;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.monster.skeleton.WitherSkeleton;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -138,66 +139,83 @@ public class BossfightProcessorMasterModeNecron extends GeneralBossfightProcesso
         super("CATACOMBS_FLOOR_SEVEN");
         addPhase(PhaseData.builder()
                 .phase("maxor-fight")
-                .signatureMsg("§r§4[BOSS] Maxor§r§c: §r§cWELL! WELL! WELL! LOOK WHO'S HERE!§r")
+                // "§r§4[BOSS] Maxor§r§c: §r§cWELL! WELL! WELL! LOOK WHO'S HERE!§r"
+                .signatureMsg("[BOSS] Maxor: WELL! WELL! WELL! LOOK WHO'S HERE!")
                 .nextPhase("storm-fight").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("storm-fight")
-                .signatureMsg("§r§4[BOSS] Storm§r§c: §r§cPathetic Maxor, just like expected.§r")
+                // "§r§4[BOSS] Storm§r§c: §r§cPathetic Maxor, just like expected.§r"
+                .signatureMsg("[BOSS] Storm: Pathetic Maxor, just like expected.")
                 .nextPhase("goldor-terminals-1").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("goldor-terminals-1")
-                .signatureMsg("§r§4[BOSS] Goldor§r§c: §r§cWho dares trespass into my domain?§r")
+                // "§r§4[BOSS] Goldor§r§c: §r§cWho dares trespass into my domain?§r"
+                .signatureMsg("[BOSS] Goldor: Who dares trespass into my domain?")
                 .nextPhase("goldor-terminals-2").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("goldor-terminals-2")
-                .signatureMsg("§r§aThe gate has been destroyed!§r")
+                // "§r§aThe gate has been destroyed!§r"
+                .signatureMsg("The gate has been destroyed!")
                 .nextPhase("goldor-terminals-3").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("goldor-terminals-3")
-                .signatureMsg("§r§aThe gate has been destroyed!§r")
+                // "§r§aThe gate has been destroyed!§r"
+                .signatureMsg("The gate has been destroyed!")
                 .nextPhase("goldor-terminals-4").nextPhase("lost").build()
         );
 
         addPhase(PhaseData.builder()
                 .phase("goldor-terminals-4")
-                .signatureMsg("§r§aThe gate has been destroyed!§r")
+                // "§r§aThe gate has been destroyed!§r"
+                .signatureMsg("The gate has been destroyed!")
                 .nextPhase("goldor-fight").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("goldor-fight")
-                .signatureMsg("§r§aThe Core entrance is opening!§r")
+                // "§r§aThe Core entrance is opening!§r"
+                .signatureMsg("The Core entrance is opening!")
                 .nextPhase("necron-intro").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("necron-intro")
-                .signatureMsg("§r§4[BOSS] Necron§r§c: §r§cYou went further than any human before, congratulations.§r")
-                .signatureMsg("§r§4[BOSS] Necron§r§c: §r§cFinally, I heard so much about you. The Eye likes you very much.§r")
+                // "§r§4[BOSS] Necron§r§c: §r§cYou went further than any human before, congratulations.§r"
+                .signatureMsg("[BOSS] Necron: You went further than any human before, congratulations.")
+                // "§r§4[BOSS] Necron§r§c: §r§cFinally, I heard so much about you. The Eye likes you very much.§r"
+                .signatureMsg("[BOSS] Necron: Finally, I heard so much about you. The Eye likes you very much.")
                 .nextPhase("necron-fight").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("necron-fight")
-                .signatureMsg("§r§4[BOSS] Necron§r§c: §r§cThat's a very impressive trick. I guess I'll have to handle this myself.§r")
+                // "§r§4[BOSS] Necron§r§c: §r§cThat's a very impressive trick. I guess I'll have to handle this myself.§r"
+                .signatureMsg("[BOSS] Necron: That's a very impressive trick. I guess I'll have to handle this myself.")
                 .nextPhase("witherking-fight").nextPhase("lost").build()
         );
         addPhase(PhaseData.builder()
                 .phase("witherking-fight")
-                .signatureMsg("§r§4[BOSS] Necron§r§c: §r§cThe Catacombs... are no more.§r")
+                // "§r§4[BOSS] Necron§r§c: §r§cThe Catacombs... are no more.§r"
+                .signatureMsg("[BOSS] Necron: The Catacombs... are no more.")
                 .nextPhase("won").nextPhase("lost").build());
         addPhase(PhaseData.builder()
                 .phase("won")
-                .signatureMsg("§r§4[BOSS] Necron§r§c: §r§cIncredible. You did what I couldn't do myself.§r").build()
+                // "§r§4[BOSS] Necron§r§c: §r§cIncredible. You did what I couldn't do myself.§r"
+                .signatureMsg("[BOSS] Necron: Incredible. You did what I couldn't do myself.").build()
         );
         addPhase(PhaseData.builder()
                 .phase("lost")
-                .signatureMsg("§r§4[BOSS] Necron§r§c: §r§cFINALLY! This took way too long.§r")
-                .signatureMsg("§r§4[BOSS] Goldor§r§c: §r§cFINALLY! This took way too long.§r")
-                .signatureMsg("§r§4[BOSS] Storm§r§c: §r§cFINALLY! This took way too long.§r")
-                .signatureMsg("§r§4[BOSS] Maxor§r§c: §r§cFINALLY! This took way too long.§r")
-                .signatureMsg("§r§4[BOSS] Wither King§r§c: Thank you for coming all the way here.§r")
+                // "§r§4[BOSS] Necron§r§c: §r§cFINALLY! This took way too long.§r"
+                .signatureMsg("[BOSS] Necron: FINALLY! This took way too long.")
+                // "§r§4[BOSS] Goldor§r§c: §r§cFINALLY! This took way too long.§r"
+                .signatureMsg("[BOSS] Goldor: FINALLY! This took way too long.")
+                // "§r§4[BOSS] Storm§r§c: §r§cFINALLY! This took way too long.§r"
+                .signatureMsg("[BOSS] Storm: FINALLY! This took way too long.")
+                // "§r§4[BOSS] Maxor§r§c: §r§cFINALLY! This took way too long.§r"
+                .signatureMsg("[BOSS] Maxor: FINALLY! This took way too long.")
+                // "§r§4[BOSS] Wither King§r§c: Thank you for coming all the way here.§r"
+                .signatureMsg("[BOSS] Wither King: Thank you for coming all the way here.")
                 .build()
         );
     }
@@ -223,7 +241,9 @@ public class BossfightProcessorMasterModeNecron extends GeneralBossfightProcesso
             maxHealth = 1_400_000_000;
         }
         if (name.equals("")) return Collections.emptyList();
-        healths.add(new HealthData(name, (int) (BossStatus.healthScale * maxHealth),maxHealth , this.getCurrentPhase().startsWith("fight-")));
+        BossBar bossBar = BossBarManager.INSTANCE.getBossBarByName(name);
+        float healthScale = bossBar == null ? 0 : bossBar.getProgress();
+        healths.add(new HealthData(name, (int) (healthScale * maxHealth),maxHealth , this.getCurrentPhase().startsWith("fight-")));
         return healths;
     }
 
@@ -234,13 +254,11 @@ public class BossfightProcessorMasterModeNecron extends GeneralBossfightProcesso
 
     @Override
     public MarkerData convertToMarker(Entity entity) {
-        if (entity instanceof EntityEnderCrystal) {
+        if (entity instanceof EndCrystal) {
             return MarkerData.fromEntity(entity, MarkerData.MobType.CRYSTALS, 53);
-        } else if (entity instanceof EntitySkeleton) {
-            if (((EntitySkeleton) entity).getSkeletonType() == 1) {
-                return MarkerData.fromEntity(entity, MarkerData.MobType.ENEMIES, 56);
-            }
-        } else if (entity instanceof EntityWither) {
+        } else if (entity instanceof WitherSkeleton) {
+            return MarkerData.fromEntity(entity, MarkerData.MobType.ENEMIES, 56);
+        } else if (entity instanceof WitherBoss) {
             int idx = -1;
             if (Arrays.asList("maxor-fight").contains(getCurrentPhase())) {
                 idx = 58;

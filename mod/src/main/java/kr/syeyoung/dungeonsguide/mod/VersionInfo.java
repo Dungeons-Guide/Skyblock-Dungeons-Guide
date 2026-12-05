@@ -28,8 +28,6 @@ import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.Scaler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
-import net.minecraftforge.fml.common.FMLCommonHandler;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -80,7 +78,7 @@ public class VersionInfo {
                 if (latestUpdate.getId() == loader.getUpdateId()) return;
 
                 Scaler scaler = new Scaler();
-                scaler.scale.setValue((double) new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor());
+                scaler.scale.setValue((double) Minecraft.getInstance().getWindow().getGuiScale());
                 scaler.child.setValue(new WidgetUpdateLog(
                         latestUpdate.getName(), latestUpdate.getUpdateLog(), true
                 ));
@@ -116,14 +114,14 @@ public class VersionInfo {
                                     "Join our discord at <a href=\"https://discord.gg/vuGsXhY5Bv\">https://discord.gg/vuGsXhY5Bv</a><br/>" +
                                     "Github at <a href=\"https://github.com/Dungeons-Guide/Skyblock-Dungeons-Guide\">https://github.com/Dungeons-Guide/Skyblock-Dungeons-Guide</a>")
                             , "Dungeons Guide Mandatory Update!", JOptionPane.WARNING_MESSAGE);
-                    FMLCommonHandler.instance().exitJava(9999, false);
+                    System.exit(9999);
                 }
 
                 if (latestUpdate.getName().equals(VersionInfo.VERSION)) return;
                 logger.info("Update Required!!");
 
                 Scaler scaler = new Scaler();
-                scaler.scale.setValue((double) new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor());
+                scaler.scale.setValue((double) Minecraft.getInstance().getWindow().getGuiScale());
                 scaler.child.setValue(new WidgetUpdateLog(
                         latestUpdate.getName(), latestUpdate.getUpdateLog(), autoupdate
                 ));

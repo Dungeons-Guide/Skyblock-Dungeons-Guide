@@ -18,12 +18,12 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.widget;
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.IDataRenderer;
 import kr.syeyoung.dungeonsguide.mod.gui.DomElement;
 import kr.syeyoung.dungeonsguide.mod.gui.Widget;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.MinecraftTooltip;
-import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.MouseTooltip;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.PopupMgr;
 import kr.syeyoung.dungeonsguide.mod.gui.layouter.Layouter;
 import kr.syeyoung.dungeonsguide.mod.gui.primitive.ConstraintBox;
@@ -63,49 +63,51 @@ public class WidgetDataRendererWrapper extends Widget implements Layouter, Rende
 
     @Override
     public void doRender(float partialTicks, RenderingContext context, DomElement buildContext) {
-        dataRenderer.renderData(profile);
+        dataRenderer.renderData(context, profile);
     }
 
 
-    private MinecraftTooltip actualTooltip = new MinecraftTooltip();
-    private MouseTooltip tooltip = null;
+    private final MinecraftTooltip tooltip = new MinecraftTooltip();
+    private boolean tooltipOpen;
     @Override
     public boolean mouseMoved(int absMouseX, int absMouseY, double relMouseX0, double relMouseY0, boolean childHandled) {
-        List<String> toHover = null;
+        List<Component> toHover = null;
         if (getDomElement().getAbsBounds().contains(absMouseX, absMouseY))
             toHover = dataRenderer.onHover(profile);
 
         if (toHover != null)
-            actualTooltip.setTooltip(toHover);
+            tooltip.setTooltip(toHover);
 
-        if (toHover == null && this.tooltip != null) {
+        if (toHover == null && tooltipOpen) {
             PopupMgr.getPopupMgr(getDomElement())
-                    .closePopup(this.tooltip, null);
-            this.tooltip = null;
-        } else if (toHover != null && this.tooltip == null)
+                    .closePopup(tooltip, null);
+            tooltipOpen = false;
+        } else if (toHover != null && !tooltipOpen) {
+            tooltipOpen = true;
             PopupMgr.getPopupMgr(getDomElement())
-                    .openPopup(this.tooltip = new MouseTooltip(actualTooltip), (a) -> {
-                        this.tooltip = null;
+                    .openPopup(tooltip, (a) -> {
+                        tooltipOpen = false;
                     });
+        }
         return false;
     }
 
     @Override
     public void mouseExited(int absMouseX, int absMouseY, double relMouseX, double relMouseY) {
-        if (this.tooltip != null) {
+        if (tooltipOpen) {
             PopupMgr.getPopupMgr(getDomElement())
-                    .closePopup(this.tooltip, null);
-            this.tooltip = null;
+                    .closePopup(tooltip, null);
+            tooltipOpen = false;
         }
     }
 
 
     @Override
     public void onUnmount() {
-        if (this.tooltip != null) {
+        if (tooltipOpen) {
             PopupMgr.getPopupMgr(getDomElement())
-                    .closePopup(this.tooltip, null);
-            this.tooltip = null;
+                    .closePopup(tooltip, null);
+            tooltipOpen = false;
         }
         super.onUnmount();
     }

@@ -18,66 +18,108 @@
 
 package kr.syeyoung.dungeonsguide.mod.chat;
 
+import com.google.gson.JsonElement;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
+import net.minecraft.network.chat.ComponentSerialization;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ClientTickEvent;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiNewChat;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.Tuple;
-import net.minecraftforge.client.event.ClientChatReceivedEvent;
-import net.minecraftforge.fml.common.eventhandler.Event;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraft.network.chat.MutableComponent;
+import org.apache.commons.lang3.tuple.Pair;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
+import kr.syeyoung.dungeonsguide.mod.events.ListenerPriority;
+import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.apache.logging.log4j.simple.SimpleLogger;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.appender.RollingRandomAccessFileAppender;
+import org.apache.logging.log4j.core.appender.rolling.CompositeTriggeringPolicy;
+import org.apache.logging.log4j.core.appender.rolling.DefaultRolloverStrategy;
+import org.apache.logging.log4j.core.appender.rolling.OnStartupTriggeringPolicy;
+import org.apache.logging.log4j.core.appender.rolling.TimeBasedTriggeringPolicy;
+import org.apache.logging.log4j.core.config.AppenderRef;
+import org.apache.logging.log4j.core.config.Configuration;
+import org.apache.logging.log4j.core.config.LoggerConfig;
+import org.apache.logging.log4j.core.layout.PatternLayout;
 
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import net.minecraft.network.chat.Component;
 
 public class ChatProcessor {
     public static final ChatProcessor INSTANCE = new ChatProcessor();
 
     private static final Logger logger = LogManager.getLogger("DG-ChatProcessor");
+    private static final Logger chatLogger = LogManager.getLogger("DG-Chat");
     private ChatProcessor() {
-        Logger l = LogManager.getLogger(GuiNewChat.class);
-        if (l instanceof SimpleLogger) {
-            ((SimpleLogger) l).setLevel(Level.OFF);
-        } else if (l instanceof org.apache.logging.log4j.core.Logger) {
-            ((org.apache.logging.log4j.core.Logger) l).setLevel(Level.OFF);
-        }
+        setupChatLog();
+    }
+
+    // logs/dungeonsguide-chat.log, rolled like vanilla's latest.log; not additive, so chat stays out of latest.log
+    private static void setupChatLog() {
+        if (!(LogManager.getContext(false) instanceof LoggerContext context)) return;
+        Configuration config = context.getConfiguration();
+        RollingRandomAccessFileAppender appender = RollingRandomAccessFileAppender.newBuilder()
+                .setName("DG-Chat")
+                .withFileName("logs/dungeonsguide-chat.log")
+                .withFilePattern("logs/dungeonsguide-chat-%d{yyyy-MM-dd}-%i.log.gz")
+                .withPolicy(CompositeTriggeringPolicy.createPolicy(OnStartupTriggeringPolicy.createPolicy(1), TimeBasedTriggeringPolicy.newBuilder().build()))
+                .withStrategy(DefaultRolloverStrategy.newBuilder().withConfig(config).build())
+                .setLayout(PatternLayout.newBuilder().withPattern("[%d{HH:mm:ss}] %msg%n").withConfiguration(config).build())
+                .setConfiguration(config)
+                .build();
+        appender.start();
+        config.addAppender(appender);
+        LoggerConfig loggerConfig = LoggerConfig.newBuilder()
+                .withLoggerName("DG-Chat")
+                .withLevel(Level.INFO)
+                .withAdditivity(false)
+                .withRefs(new AppenderRef[]{AppenderRef.createAppenderRef("DG-Chat", null, null)})
+                .withConfig(config)
+                .build();
+        loggerConfig.addAppender(appender, null, null);
+        config.addLogger("DG-Chat", loggerConfig);
+        context.updateLoggers();
     }
 
     private Queue<ChatSubscriber> chatSubscriberQueue = new ConcurrentLinkedQueue<>();
-    private Queue<Tuple<String, Runnable>> chatQueue = new ConcurrentLinkedQueue<>();
+    private Queue<Pair<String, Runnable>> chatQueue = new ConcurrentLinkedQueue<>();
 
+
+    public static void sendChatMessage(String message) {
+        if (message.startsWith("/"))
+            Minecraft.getInstance().getConnection().sendCommand(message.substring(1));
+        else
+            Minecraft.getInstance().getConnection().sendChat(message);
+    }
 
     public void subscribe(ChatSubscriber chatSubscribed) {
         chatSubscriberQueue.add(chatSubscribed);
     }
     public void addToChatQueue(String chat, Runnable onSend, boolean noDupe) {
-        if (noDupe && chatQueue.stream().anyMatch(a -> a.getFirst().trim().equalsIgnoreCase(chat.trim()))) return;
-        chatQueue.add(new Tuple<>(chat, onSend));
+        if (noDupe && chatQueue.stream().anyMatch(a -> a.getLeft().trim().equalsIgnoreCase(chat.trim()))) return;
+        chatQueue.add(Pair.of(chat, onSend));
     }
 
 
     private long minimumNext = 0;
 
     @SubscribeEvent
-    public void onTick(TickEvent.ClientTickEvent clientTickEvent) {
+    public void onTick(ClientTickEvent clientTickEvent) {
         try {
-            if (clientTickEvent.phase == TickEvent.Phase.START && Minecraft.getMinecraft().thePlayer != null && minimumNext < System.currentTimeMillis()) {
+            if (clientTickEvent.phase == ClientTickEvent.Phase.START && Minecraft.getInstance().player != null && minimumNext < System.currentTimeMillis()) {
                 if (!chatQueue.isEmpty()) {
-                    Tuple<String, Runnable> tuple = chatQueue.poll();
-                    Minecraft.getMinecraft().thePlayer.sendChatMessage(tuple.getFirst());
-                    if (tuple.getSecond() != null)
-                        tuple.getSecond().run();
+                    Pair<String, Runnable> tuple = chatQueue.poll();
+                    sendChatMessage(tuple.getLeft());
+                    if (tuple.getRight() != null)
+                        tuple.getRight().run();
                     minimumNext = System.currentTimeMillis() + 700;
-                    ChatTransmitter.sendDebugChat(new ChatComponentText("Sending " + tuple.getFirst() + " Secretly"));
+                    ChatTransmitter.sendDebugChat(Component.literal("Sending " + tuple.getLeft() + " Secretly"));
                 }
 
             }
@@ -88,11 +130,12 @@ public class ChatProcessor {
     }
 
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public void onMessage(ClientChatReceivedEvent chatReceivedEvent) {
+    @SubscribeEvent(priority = ListenerPriority.FIRST, receiveCanceled = true)
+    public void onMessage(ChatReceivedEvent chatReceivedEvent) {
         if (chatReceivedEvent.type == 2) return;
-        String txt = chatReceivedEvent.message.getFormattedText();
-        logger.info("[CHAT] {}", txt);
+        DynamicOps<JsonElement> ops = Minecraft.getInstance().level == null ? JsonOps.INSTANCE
+                : Minecraft.getInstance().level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+        chatLogger.info("{} {}", chatReceivedEvent.type == 0 ? "chat" : "system", ComponentSerialization.CODEC.encodeStart(ops, chatReceivedEvent.message).getOrThrow());
 
         int processed = 0;
         int listened = 0;
@@ -103,11 +146,11 @@ public class ChatProcessor {
             context.put("removed", processed);
             context.put("onceListenered", listened);
             try {
-                ChatProcessResult chatProcessResult = chatSubscribed.process(txt, context);
+                ChatProcessResult chatProcessResult = chatSubscribed.process(chatReceivedEvent.message, context);
                 if (chatProcessResult.isRemoveChat()) processed++;
                 if (chatProcessResult.isRemoveListener()) listened++;
 
-                if (chatProcessResult.isRemoveChat()) chatReceivedEvent.setResult(Event.Result.DENY);
+                if (chatProcessResult.isRemoveChat()) chatReceivedEvent.setRemoveRequested(true);
                 if (chatProcessResult.isRemoveListener()) it.remove();
             } catch (Exception e) {
                 FeatureCollectDiagnostics.queueSendLogAsync(e);
@@ -117,9 +160,9 @@ public class ChatProcessor {
     }
 
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void cancelMessage(ClientChatReceivedEvent chatReceivedEvent) {
-        if (chatReceivedEvent.getResult() == Event.Result.DENY)
+    @SubscribeEvent(priority = ListenerPriority.LAST)
+    public void cancelMessage(ChatReceivedEvent chatReceivedEvent) {
+        if (chatReceivedEvent.isRemoveRequested())
             chatReceivedEvent.setCanceled(true);
     }
 }

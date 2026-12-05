@@ -18,35 +18,38 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 
+import lombok.Getter;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 
-import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.EntityArmorStand;
-import net.minecraft.entity.monster.EntityBlaze;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.Vec3;
-import net.minecraft.world.World;
-import org.lwjgl.opengl.GL11;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 public class RoomProcessorBlazeSolver extends GeneralRoomProcessor {
+    private static final ComponentMatcher BLAZE = ComponentMatcher.compile("§cBlaze");
 
     private boolean highToLow = false;
 
-    private List<EntityArmorStand> entityList = new ArrayList<EntityArmorStand>();
-    private List<EntityBlaze> blazeList = new ArrayList<>();
-    private EntityArmorStand next;
-    private EntityBlaze currentBlaze, nextBlaze;
+    private List<ArmorStand> entityList = new ArrayList<ArmorStand>();
+    @Getter
+    private List<Blaze> blazeList = new ArrayList<>();
+    private ArmorStand next;
+    @Getter
+    private Blaze currentBlaze, nextBlaze;
     public RoomProcessorBlazeSolver(DungeonRoom dungeonRoom) {
         super(dungeonRoom);
         Object highToLow = dungeonRoom.getDungeonRoomInfo().getProperties().get("order");
@@ -59,24 +62,23 @@ public class RoomProcessorBlazeSolver extends GeneralRoomProcessor {
         super.tick();
 
         DungeonRoom dungeonRoom = getDungeonRoom();
-        World w = dungeonRoom.getContext().getWorld();
+        Level w = Minecraft.getInstance().level;
         final BlockPos low = dungeonRoom.getRoomBounds().getMin();
         final BlockPos high = dungeonRoom.getRoomBounds().getMax();
-        entityList = new ArrayList<EntityArmorStand>(w.getEntities(EntityArmorStand.class, input -> {
-            BlockPos pos = input.getPosition();
+        AABB roomBox = new AABB(low.getX(), w.getMinY(), low.getZ(), high.getX() + 1, w.getMaxY() + 1, high.getZ() + 1);
+        entityList = new ArrayList<ArmorStand>(w.getEntitiesOfClass(ArmorStand.class, roomBox, input -> {
+            BlockPos pos = input.blockPosition();
             return low.getX() < pos.getX() && pos.getX() < high.getX()
-                    && low.getZ() < pos.getZ() && pos.getZ() < high.getZ() && input.getName().toLowerCase().contains("blaze");
+                    && low.getZ() < pos.getZ() && pos.getZ() < high.getZ() && BLAZE.matches(input.getName());
         }));
-        blazeList = new ArrayList<EntityBlaze>(w.getEntities(EntityBlaze.class, input -> {
-            BlockPos pos = input.getPosition();
+        blazeList = new ArrayList<Blaze>(w.getEntitiesOfClass(Blaze.class, roomBox, input -> {
+            BlockPos pos = input.blockPosition();
             return low.getX() < pos.getX() && pos.getX() < high.getX()
                     && low.getZ() < pos.getZ() && pos.getZ() < high.getZ();
         }));
 
-        Comparator<EntityArmorStand> comparator = Comparator.comparingInt(a -> {
-            String name = a.getName();
-            String colorGone = TextUtils.stripColor(name);
-            String health2 = TextUtils.keepIntegerCharactersOnly(colorGone.split("/")[1]);
+        Comparator<ArmorStand> comparator = Comparator.comparingInt(a -> {
+            String health2 = TextUtils.keepIntegerCharactersOnly(TextUtils.getVisibleText(a.getName()).split("/")[1]);
             try {
                 return Integer.parseInt(health2);
             } catch (Exception e) {return -1;}
@@ -89,14 +91,14 @@ public class RoomProcessorBlazeSolver extends GeneralRoomProcessor {
 
         if (entityList.size() > 0) {
             next = entityList.get(0);
-            currentBlaze = blazeList.stream().min(Comparator.comparingDouble(e -> e.getDistanceSqToEntity(next))).orElse(null);
+            currentBlaze = blazeList.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(next))).orElse(null);
         } else {
             next = null;
             currentBlaze = null;
         }
         if (entityList.size() > 1) {
-            EntityArmorStand theNextOne = entityList.get(1);
-            nextBlaze = blazeList.stream().min(Comparator.comparingDouble(e -> e.getDistanceSqToEntity(theNextOne))).orElse(null);
+            ArmorStand theNextOne = entityList.get(1);
+            nextBlaze = blazeList.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(theNextOne))).orElse(null);
         } else {
             nextBlaze = null;
         }
@@ -104,92 +106,12 @@ public class RoomProcessorBlazeSolver extends GeneralRoomProcessor {
 
 
     @Override
-    public void drawWorld(float partialTicks) {
-        super.drawWorld(partialTicks);
+    public void drawWorld(RenderWorldEvent event) {
+        super.drawWorld(event);
         if (!FeatureRegistry.SOLVER_BLAZE.isEnabled()) return;
         if (next == null) return;
-        Vec3 pos = next.getPositionEyes(partialTicks);
-        RenderUtils.drawTextAtWorld("NEXT", (float)pos.xCoord, (float)pos.yCoord, (float)pos.zCoord, 0xFFFF0000, 0.5f, true, false, partialTicks);
-
-        Entity viewing_from = Minecraft.getMinecraft().getRenderViewEntity();
-
-        double x_fix = viewing_from.lastTickPosX + ((viewing_from.posX - viewing_from.lastTickPosX) * partialTicks);
-        double y_fix = viewing_from.lastTickPosY + ((viewing_from.posY - viewing_from.lastTickPosY) * partialTicks);
-        double z_fix = viewing_from.lastTickPosZ + ((viewing_from.posZ - viewing_from.lastTickPosZ) * partialTicks);
-
-
-        for (EntityBlaze entity : blazeList) {
-            GlStateManager.pushMatrix();
-            float f = entity.prevRotationYaw + (entity.rotationYaw - entity.prevRotationYaw) * partialTicks;
-            double x = entity.prevPosX + (entity.posX - entity.prevPosX) * partialTicks;
-            double y = entity.prevPosY + (entity.posY - entity.prevPosY) * partialTicks;
-            double z = entity.prevPosZ + (entity.posZ - entity.prevPosZ) * partialTicks;
-
-
-            GL11.glEnable(GL11.GL_STENCIL_TEST);
-            GL11.glClearStencil(0);
-            GlStateManager.disableDepth();
-            GL11.glClear(GL11.GL_STENCIL_BUFFER_BIT);
-
-            GL11.glStencilMask(0xFF);
-            GL11.glStencilFunc(GL11.GL_ALWAYS, 1, 0xFF);
-            GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_REPLACE, GL11.GL_REPLACE);
-
-            GlStateManager.pushMatrix();
-
-            GlStateManager.translate(-x_fix, -y_fix, -z_fix);
-
-            GlStateManager.colorMask(false, false, false, false);
-            Minecraft.getMinecraft().getRenderManager().doRenderEntity(entity, x,y,z,f,partialTicks, true);
-            GlStateManager.colorMask(true, true, true, true);
-
-            GlStateManager.popMatrix();
-
-
-            GL11.glStencilFunc(GL11.GL_EQUAL, 1, 0xFF);
-            GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-
-//            Gui.drawRect(-9999,-9999, 9999, 9999, 0xFFFFFFFF);
-
-            boolean border = true;
-
-            RenderUtils.highlightBox(entity, AxisAlignedBB.fromBounds(-0.8,0, -0.8, 0.8, 2, 0.8), FeatureRegistry.SOLVER_BLAZE.getBlazeColor(), partialTicks, false);
-            if (entity == nextBlaze) {
-                RenderUtils.highlightBox(entity, AxisAlignedBB.fromBounds(-0.8,0, -0.8, 0.8, 2, 0.8), FeatureRegistry.SOLVER_BLAZE.getNextUpBlazeColor(), partialTicks, false);
-            } else if (entity == currentBlaze)
-                RenderUtils.highlightBox(entity, AxisAlignedBB.fromBounds(-0.8,0, -0.8, 0.8, 2, 0.8), FeatureRegistry.SOLVER_BLAZE.getNextBlazeColor(), partialTicks, false);
-
-            GlStateManager.color(1,1,1,1);
-
-
-            if (FeatureRegistry.SOLVER_BLAZE.<AColor>getParameter("blazeborder").getValue().getAlpha() > 0x10) {
-                GL11.glStencilFunc(GL11.GL_NOTEQUAL, 3, 0x01);
-                GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_REPLACE, GL11.GL_REPLACE);
-                GlStateManager.pushMatrix();
-
-                GlStateManager.translate(-x_fix, -y_fix, -z_fix);
-                GlStateManager.translate(x, y + 0.7, z);
-                GlStateManager.scale(1.1f, 1.1f, 1.1f);
-
-                GlStateManager.colorMask(false, false, false, false);
-                Minecraft.getMinecraft().getRenderManager().doRenderEntity(entity, 0, -0.7, 0, f, partialTicks, true);
-                GlStateManager.colorMask(true, true, true, true);
-
-                GlStateManager.popMatrix();
-
-
-
-                GL11.glStencilFunc(GL11.GL_EQUAL, 3, 0xFF);
-                GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-
-                RenderUtils.highlightBox(entity, AxisAlignedBB.fromBounds(-1, 0, -1, 1, 2, 1), FeatureRegistry.SOLVER_BLAZE.<AColor>getParameter("blazeborder").getValue(), partialTicks, false);
-
-
-            }
-            GL11.glDisable(GL11.GL_STENCIL_TEST);
-            GlStateManager.enableDepth();
-            GlStateManager.popMatrix();
-        }
+        Vec3 pos = next.getEyePosition(event.partialTicks);
+        RenderUtils.drawTextAtWorld(event.container, "NEXT", (float)pos.x, (float)pos.y, (float)pos.z, 0xFFFF0000, 0.5f, true, false, event.partialTicks);
     }
 
 

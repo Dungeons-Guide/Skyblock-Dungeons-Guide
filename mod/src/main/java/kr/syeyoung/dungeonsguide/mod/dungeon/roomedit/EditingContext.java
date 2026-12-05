@@ -21,11 +21,11 @@ package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit;
 
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.GuiDungeonRoomEdit;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
+import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
+import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
 import lombok.Getter;
+import lombok.Setter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiScreen;
-
-import java.util.Stack;
 
 public class EditingContext {
 
@@ -41,44 +41,32 @@ public class EditingContext {
 
     public static void endEditingSession() {
         editingContext = null;
-        Minecraft.getMinecraft().displayGuiScreen(null);
+        Minecraft.getInstance().gui.setScreen(null);
     }
-
 
     private EditingContext(DungeonRoom dungeonRoom) {
         this.room = dungeonRoom;
+        this.guiDungeonRoomEdit = new GuiDungeonRoomEdit(dungeonRoom);
     }
 
     @Getter
     private final DungeonRoom room;
 
     @Getter
-    private final Stack<GuiScreen> guiStack = new Stack<GuiScreen>();
+    private final GuiDungeonRoomEdit guiDungeonRoomEdit;
+
+    @Getter @Setter
+    private EditingWorldInteraction worldInteraction;
 
     public boolean isEditingSecrets() {
         return guiDungeonRoomEdit.isEditingSelected();
     }
+
     public void endEditing() {
         guiDungeonRoomEdit.endEditing();
     }
 
-    private GuiDungeonRoomEdit guiDungeonRoomEdit;
-    @Getter
-    private GuiScreen current;
-
-    public void openGui(GuiScreen gui) {
-        if (gui instanceof GuiDungeonRoomEdit) guiDungeonRoomEdit = (GuiDungeonRoomEdit) gui;
-        guiStack.push(current);
-        this.current = gui;
-        Minecraft.getMinecraft().displayGuiScreen(gui);
-    }
-
-    public void goBack() {
-        current = guiStack.pop();
-        Minecraft.getMinecraft().displayGuiScreen(current);
-    }
-
-    public void reopen() {
-        Minecraft.getMinecraft().displayGuiScreen(current);
+    public void open() {
+        Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(new GlobalHUDScale(guiDungeonRoomEdit)));
     }
 }

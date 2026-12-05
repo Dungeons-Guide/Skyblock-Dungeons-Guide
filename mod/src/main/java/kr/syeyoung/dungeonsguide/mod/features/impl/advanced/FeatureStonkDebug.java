@@ -28,10 +28,12 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.dunegonmechanic.Dung
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
-import net.minecraft.init.Items;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraftforge.client.event.RenderWorldLastEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import kr.syeyoung.dungeonsguide.mod.dungeon.world.MinecraftWorld;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
 
 import java.awt.*;
 import java.util.Arrays;
@@ -48,8 +50,8 @@ public class FeatureStonkDebug extends SimpleFeature {
     public List<PossibleClickingSpot> spots;
     @DGEventHandler(triggerOutOfSkyblock = true)
     public void onInteract(PlayerInteractEvent event) {
-        if (event.entityPlayer.getHeldItem() == null ||
-                event.entityPlayer.getHeldItem().getItem() != Items.golden_shovel) {
+        if (event.entityPlayer.getMainHandItem().isEmpty() ||
+                !event.entityPlayer.getMainHandItem().is(Items.GOLDEN_SHOVEL)) {
             return;
         }
         if (event.action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK && event.action != PlayerInteractEvent.Action.RIGHT_CLICK_AIR) {
@@ -58,7 +60,7 @@ public class FeatureStonkDebug extends SimpleFeature {
         if (event.action == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) {
             event.setCanceled(true);
             // reset
-            this.spots =RaytraceHelper.raycast(event.world, event.pos);
+            this.spots =RaytraceHelper.raycast(new MinecraftWorld(Minecraft.getInstance().level), event.pos);
             System.out.println(spots);
         } else {
 //            this.spots = null;
@@ -78,7 +80,7 @@ public class FeatureStonkDebug extends SimpleFeature {
     }
 
     @DGEventHandler(triggerOutOfSkyblock = true)
-    public void renderworldLast(RenderWorldLastEvent event) {
+    public void renderworldLast(RenderWorldEvent event) {
         if (spots == null) return;
         int cnt = spots.size();
         int i = 0;
@@ -91,8 +93,8 @@ public class FeatureStonkDebug extends SimpleFeature {
 
 
             for (OffsetVec3 offsetVec3 : spot.getOffsetPointSet()) {
-                RenderUtils.highlightBox(
-                        new AxisAlignedBB(
+                RenderUtils.highlightBox(event.container, 
+                        new AABB(
                                 offsetVec3.xCoord - 0.025f, offsetVec3.yCoord - 0.025f + 70, offsetVec3.zCoord - 0.025f,
                                 offsetVec3.xCoord + 0.025f, offsetVec3.yCoord + 0.025f + 70, offsetVec3.zCoord + 0.025f
                         ),
@@ -111,7 +113,7 @@ public class FeatureStonkDebug extends SimpleFeature {
             cy /= spot.getOffsetPointSet().size();
             cz /= spot.getOffsetPointSet().size();
             cy += 0.2f;
-            RenderUtils.drawTextAtWorld(
+            RenderUtils.drawTextAtWorld(event.container, 
                     Arrays.stream(spot.getTools())
                             .map(a -> a == null ? "null" : a.getBreakingPower()+":"+a.getHarvestLv()).collect(Collectors.joining(";"))
                     +":::"+spot.getClusterId()+"/"+spot.isStonkingReq(), (float) cx, (float) cy, (float) cz, actual.getRGB(), 0.01f, false, true, event.partialTicks);

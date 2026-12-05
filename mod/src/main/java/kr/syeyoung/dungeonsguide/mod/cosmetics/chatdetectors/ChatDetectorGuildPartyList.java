@@ -18,34 +18,40 @@
 
 package kr.syeyoung.dungeonsguide.mod.cosmetics.chatdetectors;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.surgical.ReplacementContext;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
-import net.minecraft.util.IChatComponent;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 public class ChatDetectorGuildPartyList implements IChatDetector {
+    private static final ComponentMatcher OFFLINE_SPACED = ComponentMatcher.compile("§c ● ");
+    private static final ComponentMatcher ONLINE_SPACED = ComponentMatcher.compile("§a ● ");
+    private static final ComponentMatcher OFFLINE = ComponentMatcher.compile("§c●");
+    private static final ComponentMatcher ONLINE = ComponentMatcher.compile("§a●");
+
     @Override
-    public List<ReplacementContext> getReplacementContext(IChatComponent chatComponent) {
-        String formatted = chatComponent.getFormattedText();
-        if (!(formatted.contains("§c ● ") || formatted.contains("§a ● ") ||
-                formatted.contains("§c●") || formatted.contains("§a●"))) {
+    public List<ReplacementContext> getReplacementContext(Component chatComponent) {
+        if (!(OFFLINE_SPACED.matches(chatComponent) || ONLINE_SPACED.matches(chatComponent) ||
+                OFFLINE.matches(chatComponent) || ONLINE.matches(chatComponent))) {
             return null;
         }
-//
-        String strip = TextUtils.stripColor(formatted);
-//        String last = strip.split(": ");
+        String strip = TextUtils.getVisibleText(chatComponent);
 
         List<String> players = new ArrayList<>();
-        for (String s : strip.split(" ")) {
+        String[] words = strip.split(" ");
+        for (int i = 0; i < words.length; i++) {
+            String s = words[i];
+            if (s.isEmpty() || s.startsWith("[") || s.endsWith(":")) continue;
+            if (s.endsWith("●") && s.length() > 1) {
+                players.add(s.substring(0, s.length() - 1));
+                continue;
+            }
             if (s.contains("●")) continue;
-            if (s.startsWith("[")) continue;
-            if (s.endsWith(":")) continue;
-
-            if (!(formatted.contains(s+"§r") || formatted.contains(s+" §r") )) continue;
-            players.add(s);
+            if (i + 1 < words.length && words[i + 1].startsWith("●")) players.add(s);
         }
 
         return players.stream().map(a -> new ReplacementContext(

@@ -18,6 +18,10 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.boss.terminal;
 
+import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenRenderEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenOpenEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenMouseEvent;
 
 
 import kr.syeyoung.dungeonsguide.mod.config.types.TCBoolean;
@@ -27,14 +31,11 @@ import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.inventory.GuiChest;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.inventory.ContainerChest;
-import net.minecraft.inventory.Slot;
-import net.minecraftforge.client.event.GuiOpenEvent;
-import net.minecraftforge.client.event.GuiScreenEvent;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import org.lwjgl.input.Mouse;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.client.input.MouseButtonEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ItemTooltipEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,15 +62,15 @@ public class FeatureTerminalSolvers extends SimpleFeature {
     private final List<Slot> clicked = new ArrayList<Slot>();
 
     @DGEventHandler
-    public void onGuiOpen(GuiOpenEvent event) {
+    public void onGuiOpen(ScreenOpenEvent event) {
         if (!isEnabled()) return;
         solution = null;
         solutionProvider = null;
         clicked.clear();
-        if (event.gui instanceof GuiChest) {
-            ContainerChest cc = (ContainerChest) ((GuiChest) event.gui).inventorySlots;
-            if (provider.isApplicable(cc)) {
-                solution = provider.provideSolution(cc, clicked);
+        if (event.gui instanceof ContainerScreen) {
+            ContainerScreen screen = (ContainerScreen) event.gui;
+            if (provider.isApplicable(screen)) {
+                solution = provider.provideSolution(screen, clicked);
                 this.solutionProvider = provider;
             }
         }
@@ -79,21 +80,21 @@ public class FeatureTerminalSolvers extends SimpleFeature {
     public void onTick(DGTickEvent tickEvent) {
         if (!isEnabled()) return;
         if (solutionProvider == null) return;
-        if (!(Minecraft.getMinecraft().currentScreen instanceof GuiChest)) {
+        if (!(Minecraft.getInstance().gui.screen() instanceof ContainerScreen)) {
             solution = null;
             solutionProvider = null;
             clicked.clear();
             return;
         }
-        ContainerChest cc = (ContainerChest) ((GuiChest) Minecraft.getMinecraft().currentScreen).inventorySlots;
+        ContainerScreen screen = (ContainerScreen) Minecraft.getInstance().gui.screen();
 
-        solution = solutionProvider.provideSolution(cc, clicked);
+        solution = solutionProvider.provideSolution(screen, clicked);
     }
 
     @DGEventHandler
-    public void onGuiPostRender(GuiScreenEvent.DrawScreenEvent.Post rendered) {
+    public void onGuiPostRender(ScreenRenderEvent.Post rendered) {
         if (solutionProvider == null) return;
-        if (!(Minecraft.getMinecraft().currentScreen instanceof GuiChest)) {
+        if (!(Minecraft.getInstance().gui.screen() instanceof ContainerScreen)) {
             solution = null;
             solutionProvider = null;
             clicked.clear();
@@ -103,52 +104,60 @@ public class FeatureTerminalSolvers extends SimpleFeature {
         if (solution != null) {
             int i = 222;
             int j = i - 108;
-            int ySize = j + (((ContainerChest)(((GuiChest) Minecraft.getMinecraft().currentScreen).inventorySlots)).getLowerChestInventory().getSizeInventory() / 9) * 18;
+            int ySize = j + (((ChestMenu)(((ContainerScreen) Minecraft.getInstance().gui.screen()).getMenu())).getContainer().getContainerSize() / 9) * 18;
             int left = (rendered.gui.width - 176) / 2;
             int top = (rendered.gui.height - ySize ) / 2;
-            GlStateManager.pushMatrix();
-            GlStateManager.disableDepth();
-            GlStateManager.disableLighting();
-            GlStateManager.colorMask(true, true, true, false);
-            GlStateManager.translate(left, top, 0);
+            RenderingContext context = rendered.context;
+            context.pose().pushMatrix();
+            context.pose().translate(left, top);
             if (solution.getCurrSlots() != null) {
                 for (Slot currSlot : solution.getCurrSlots()) {
-                    int x = currSlot.xDisplayPosition;
-                    int y = currSlot.yDisplayPosition;
-                    Gui.drawRect(x, y, x + 16, y + 16, 0x7700FFFF);
+                    int x = currSlot.x;
+                    int y = currSlot.y;
+                    context.drawRect(x, y, x + 16, y + 16, 0x7700FFFF);
                 }
             }
             if (solution.getNextSlots() != null) {
                 for (Slot nextSlot : solution.getNextSlots()) {
-                    int x = nextSlot.xDisplayPosition;
-                    int y = nextSlot.yDisplayPosition;
-                    Gui.drawRect(x, y, x + 16, y + 16, 0x77FFFF00);
+                    int x = nextSlot.x;
+                    int y = nextSlot.y;
+                    context.drawRect(x, y, x + 16, y + 16, 0x77FFFF00);
                 }
             }
-            GlStateManager.colorMask(true, true, true, true);
-            GlStateManager.popMatrix();
+            context.pose().popMatrix();
         }
-        GlStateManager.enableBlend();
-        GlStateManager.enableLighting();
     }
 
     @DGEventHandler
-    public void onMouseInput(GuiScreenEvent.MouseInputEvent.Pre mouseInputEvent) {
+    public void onMouseClick(ScreenMouseEvent.Click mouseInputEvent) {
+        onMouseButton(mouseInputEvent, mouseInputEvent.buttonEvent);
+    }
+
+    @DGEventHandler
+    public void onMouseRelease(ScreenMouseEvent.Release mouseInputEvent) {
+        onMouseButton(mouseInputEvent, mouseInputEvent.buttonEvent);
+    }
+
+    @DGEventHandler
+    public void onMouseDrag(ScreenMouseEvent.Drag mouseInputEvent) {
+        onMouseButton(mouseInputEvent, mouseInputEvent.buttonEvent);
+    }
+
+    private void onMouseButton(ScreenMouseEvent mouseInputEvent, MouseButtonEvent buttonEvent) {
         if (!isEnabled()) return;
-        if (Mouse.getEventButton() == -1) return;
         if (solutionProvider == null) return;
         if (solution == null) return;
         if (solution.getCurrSlots() == null) {
             return;
         }
-        GuiChest chest = (GuiChest) Minecraft.getMinecraft().currentScreen;
+        ContainerScreen chest = (ContainerScreen) Minecraft.getInstance().gui.screen();
 
-        Slot s = chest.getSlotUnderMouse();
+        Slot s = chest.hoveredSlot;
         if (solution.getCurrSlots().contains(s)) {
             clicked.add(s);
             // swap with middle click
 //            mouseInputEvent.setCanceled(true);
-//            Minecraft.getMinecraft().playerController.windowClick(chest.inventorySlots.windowId, s.slotNumber, 0, 4, Minecraft.getMinecraft().thePlayer);
+//            Minecraft.getInstance().gameMode.windowClick(chest.inventorySlots.windowId, s.slotNumber, 0, 4, Minecraft.getInstance().player);
         } else {
             if (block)
                 mouseInputEvent.setCanceled(true);

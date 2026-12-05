@@ -22,30 +22,28 @@ package kr.syeyoung.dungeonsguide.mod.cosmetics;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.chatdetectors.*;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.surgical.ReplacementContext;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.surgical.SurgicalReplacer;
-import kr.syeyoung.dungeonsguide.mod.events.impl.DGPlayerJoinEvent;
-import kr.syeyoung.dungeonsguide.mod.events.impl.DGPlayerQuitEvent;
-import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerListItemPacketEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.TabListEntryEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.TabListNameFormatEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.StompConnectedEvent;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
+import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabList;
+import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabListEntry;
 import kr.syeyoung.dungeonsguide.mod.player.PlayerManager;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import kr.syeyoung.dungeonsguide.mod.stomp.StompHeader;
 import kr.syeyoung.dungeonsguide.mod.stomp.StompManager;
 import kr.syeyoung.dungeonsguide.mod.stomp.StompPayload;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.network.NetHandlerPlayClient;
-import net.minecraft.client.network.NetworkPlayerInfo;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.network.play.server.S38PacketPlayerListItem;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.IChatComponent;
-import net.minecraftforge.client.event.ClientChatReceivedEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerNameFormatEvent;
+import kr.syeyoung.dungeonsguide.mod.events.ListenerPriority;
+import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -68,8 +66,6 @@ public class CosmeticsManager {
     @Getter
     private Set<String> perms = new CopyOnWriteArraySet<>();
 
-    @Getter
-    private Map<String, UUID> nameIdCache = new HashMap<>();
 
     public void requestActiveCosmetics() {
         StompManager.getInstance().send(new StompPayload()
@@ -167,8 +163,6 @@ public class CosmeticsManager {
                 activeCosmetics.add(activeCosmetic);
                 activeCosmetics.remove(previousThing);
             }
-
-            refresh(activeCosmetic.getPlayerUID());
         });
 
 
@@ -196,13 +190,6 @@ public class CosmeticsManager {
                 cosmeticData.setUsername(jsonObject.getString("username"));
 
                 activeCosmeticMap.put(cosmeticData.getActivityUID(), cosmeticData);
-                try {
-                    if (Minecraft.getMinecraft().theWorld != null) {
-                        EntityPlayer entityPlayer = Minecraft.getMinecraft().theWorld.getPlayerEntityByUUID(cosmeticData.getPlayerUID());
-                        if (entityPlayer != null) entityPlayer.refreshDisplayName();
-                    }
-                } catch (Exception exception) {
-                    FeatureCollectDiagnostics.queueSendLogAsync(exception);exception.printStackTrace();}
             }
             rebuildCaches();
         });
@@ -243,8 +230,8 @@ public class CosmeticsManager {
     }
 
     private final ThreadLocal<Stack<List<ReplacementContext>>> contextThreadLocal = new ThreadLocal<>();
-    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public void onChatDetect(ClientChatReceivedEvent clientChatReceivedEvent) {
+    @SubscribeEvent(priority = ListenerPriority.FIRST, receiveCanceled = true)
+    public void onChatDetect(ChatReceivedEvent clientChatReceivedEvent) {
         try {
             if (clientChatReceivedEvent.type == 2) return;
             List<ReplacementContext> total = new ArrayList<>();
@@ -264,8 +251,8 @@ public class CosmeticsManager {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
-    public void onChat(ClientChatReceivedEvent clientChatReceivedEvent) {
+    @SubscribeEvent(priority = ListenerPriority.LAST, receiveCanceled = true)
+    public void onChat(ChatReceivedEvent clientChatReceivedEvent) {
         try {
             Stack<List<ReplacementContext>> threadCtx = contextThreadLocal.get();
             if (threadCtx == null) return;
@@ -277,7 +264,7 @@ public class CosmeticsManager {
 
             List<ReplacementContext> replacementContexts = threadCtx.pop();
 
-            LinkedList<IChatComponent> chatComponents = SurgicalReplacer.linearifyMoveColorCharToStyle(clientChatReceivedEvent.message);
+            LinkedList<Component> chatComponents = SurgicalReplacer.linearifyMoveColorCharToStyle(clientChatReceivedEvent.message);
             for (ReplacementContext replacementContext : replacementContexts) {
                 if (replacementContext.getUsername().isEmpty()) continue;
                 List<ActiveCosmetic> activeCosmetics = getActiveCosmeticByPlayerNameLowerCase()
@@ -310,8 +297,8 @@ public class CosmeticsManager {
 
 
                 StringBuilder sb = new StringBuilder();
-                for (IChatComponent chatComponent : chatComponents) {
-                    String str = chatComponent.getUnformattedText();
+                for (Component chatComponent : chatComponents) {
+                    String str = chatComponent.getString();
                     sb.append(str);
                 }
 
@@ -328,10 +315,10 @@ public class CosmeticsManager {
                         .min(Comparator.comparingInt(a -> Math.abs(a - replacementContext.getNearIdx()))).orElse(-1);
 
                 if (idx == -1) {
-                    List<IChatComponent> components = SurgicalReplacer.inject(chatComponents,
+                    List<Component> components = SurgicalReplacer.inject(chatComponents,
                             SurgicalReplacer.linearifyMoveColorCharToStyle(
-                                    new ChatComponentText(prefix+" ")
-                                            .setChatStyle(SurgicalReplacer.getChatStyleAt(chatComponents, 0))
+                                    Component.literal(prefix+" ")
+                                            .setStyle(SurgicalReplacer.getChatStyleAt(chatComponents, 0))
                             ),
                             0, 0);
                     clientChatReceivedEvent.message = SurgicalReplacer.combine(components);
@@ -360,16 +347,16 @@ public class CosmeticsManager {
                 if (color != null)
                     chatComponents = SurgicalReplacer.inject(chatComponents,
                             SurgicalReplacer.linearifyMoveColorCharToStyle(
-                                    new ChatComponentText(color+replacementContext.getUsername())
-                                            .setChatStyle(SurgicalReplacer.getChatStyleAt(chatComponents, idx))
+                                    Component.literal(color+replacementContext.getUsername())
+                                            .setStyle(SurgicalReplacer.getChatStyleAt(chatComponents, idx))
                             ),
                             idx, replacementContext.getUsername().length());
 
                 if (prefix != null)
                     chatComponents = SurgicalReplacer.inject(chatComponents,
                             SurgicalReplacer.linearifyMoveColorCharToStyle(
-                                    new ChatComponentText(prefix+" ")
-                                            .setChatStyle(SurgicalReplacer.getChatStyleAt(chatComponents, 0))
+                                    Component.literal(prefix+" ")
+                                            .setStyle(SurgicalReplacer.getChatStyleAt(chatComponents, 0))
                             ),
                             startingSearch, 0);
             }
@@ -383,87 +370,92 @@ public class CosmeticsManager {
 
 
     @SubscribeEvent
-    public void onTabList(PlayerListItemPacketEvent packetPlayerListItem) {
-        S38PacketPlayerListItem asd = packetPlayerListItem.getPacketPlayerListItem();
-        if (asd.getAction() == S38PacketPlayerListItem.Action.ADD_PLAYER) {
-            if (Minecraft.getMinecraft().getNetHandler() == null) return;
-
-            Map<UUID, NetworkPlayerInfo> playerInfoMap = ReflectionHelper.getPrivateValue(NetHandlerPlayClient.class, Minecraft.getMinecraft().getNetHandler(), "playerInfoMap", "field_147310_i","i");
-            List<UUID> pingTarget = new ArrayList<>();
-            for (S38PacketPlayerListItem.AddPlayerData entry : asd.getEntries()) {
-                playerInfoMap.remove(entry.getProfile().getId());
-                playerInfoMap.put(entry.getProfile().getId(), new CustomNetworkPlayerInfo(entry));
-
-                if (entry.getProfile().getId().version() == 4 && entry.getProfile().getName() != null) {
-                    PlayerManager.INSTANCE.subscribeTo(entry.getProfile().getId());
-                    pingTarget.add(entry.getProfile().getId());
-
-                    nameIdCache.put(entry.getProfile().getName(), entry.getProfile().getId());
-                }
-            }
-            PlayerManager.INSTANCE.ping(pingTarget);
-        } else if (asd.getAction() == S38PacketPlayerListItem.Action.REMOVE_PLAYER) {
-            for (S38PacketPlayerListItem.AddPlayerData entry : asd.getEntries()) {
-                if (entry.getProfile().getId().version() == 4) {
-                    PlayerManager.INSTANCE.unsubscribe(entry.getProfile().getId());
-                    nameIdCache.remove(entry.getProfile().getName(), entry.getProfile().getId());
-                }
-            }
+    public void onTabListAdd(TabListEntryEvent.Add event) {
+        List<UUID> pingTarget = new ArrayList<>();
+        for (PlayerInfo playerInfo : event.getPlayerInfos()) {
+            GameProfile profile = playerInfo.getProfile();
+            if (profile.id().version() != 4 || profile.name() == null) continue;
+            PlayerManager.INSTANCE.subscribeTo(profile.id());
+            pingTarget.add(profile.id());
         }
+        if (pingTarget.isEmpty()) return;
+        PlayerManager.INSTANCE.ping(pingTarget);
     }
 
-    private void refresh(UUID uuid) {
-        try {
-            if (Minecraft.getMinecraft().theWorld != null) {
-                EntityPlayer entityPlayer = Minecraft.getMinecraft().theWorld.getPlayerEntityByUUID(uuid);
-                if (entityPlayer != null) entityPlayer.refreshDisplayName();
-            }
-        } catch (Exception exception) {
-            FeatureCollectDiagnostics.queueSendLogAsync(exception);
-            exception.printStackTrace();
+    @SubscribeEvent
+    public void onTabListRemove(TabListEntryEvent.Remove event) {
+        GameProfile profile = event.getPlayerInfo().getProfile();
+        if (profile.id().version() == 4) {
+            PlayerManager.INSTANCE.unsubscribe(profile.id());
         }
     }
 
     @SubscribeEvent
-    public void onUpdate(DGPlayerJoinEvent event) {
-        refresh(event.getUuid());
-    }
-    @SubscribeEvent
-    public void onUpdate(DGPlayerQuitEvent event) {
-        refresh(event.getUuid());
+    public void onTabListNameFormat(TabListNameFormatEvent event) {
+        TabListEntry entry = TabList.INSTANCE.getEntry(event.playerInfo.getProfile().id());
+        String serverName = entry == null || entry.getDisplayName() == null ? event.playerInfo.getProfile().name() : TextUtils.getVisibleText(entry.getDisplayName());
+
+        String actualName = null;
+        UUID uuid = null;
+        List<ActiveCosmetic> activeCosmetics;
+        for (String s : serverName.split(" ")) {
+            uuid = TabList.INSTANCE.getPlayer(s);
+            if (uuid == null) continue;
+            actualName = s;
+            break;
+        }
+
+        if (actualName == null) return;
+
+        boolean dg = FeatureRegistry.DG_INDICATOR.isEnabled() && PlayerManager.INSTANCE.getOnlineStatus().getOrDefault(uuid, false);
+
+
+        if (dg) event.displayName = Component.literal("\ued00").append(event.displayName);
+
+        activeCosmetics = getActiveCosmeticByPlayerNameLowerCase().get(actualName.toLowerCase());
+        if (activeCosmetics == null) return;
+
+        CosmeticData color=null;
+        for (ActiveCosmetic activeCosmetic : activeCosmetics) {
+            CosmeticData cosmeticData = getCosmeticDataMap().get(activeCosmetic.getCosmeticData());
+            if (cosmeticData == null) continue;
+            if (cosmeticData.getCosmeticType().equals("ncolor")) color = cosmeticData;
+        }
+        if (color == null) return;
+
+        LinkedList<Component> components = SurgicalReplacer.linearifyMoveColorCharToStyle(event.displayName);
+        StringBuilder sb = new StringBuilder();
+        for (Component component : components) sb.append(component.getString());
+        int idx = sb.indexOf(actualName);
+        if (idx == -1) return;
+
+        components = SurgicalReplacer.inject(components,
+                SurgicalReplacer.linearifyMoveColorCharToStyle(
+                        Component.literal(color.getData() + actualName)
+                                .setStyle(SurgicalReplacer.getChatStyleAt(components, idx))
+                ),
+                idx, actualName.length());
+        event.displayName = SurgicalReplacer.combine(components);
     }
 
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void nameFormat(PlayerEvent.NameFormat nameFormat) {
-        List<ActiveCosmetic> activeCosmetics = activeCosmeticByPlayer.get(nameFormat.entityPlayer.getGameProfile().getId());
+    @SubscribeEvent(priority = ListenerPriority.LAST)
+    public void nameFormat(PlayerNameFormatEvent nameFormat) {
+        List<ActiveCosmetic> activeCosmetics = activeCosmeticByPlayer.get(nameFormat.entityPlayer.getGameProfile().id());
         boolean dg =
                 FeatureRegistry.DG_INDICATOR.isEnabled() &&
-                PlayerManager.INSTANCE.getOnlineStatus().getOrDefault(nameFormat.entityPlayer.getGameProfile().getId(), false);
-
-        MarkedChatComponent markedChatComponent = null;
-        for (IChatComponent entityPlayerPrefix : nameFormat.entityPlayer.getPrefixes()) {
-            if (entityPlayerPrefix instanceof MarkedChatComponent) {
-                markedChatComponent = (MarkedChatComponent) entityPlayerPrefix;
-                break;
-            }
-        }
-
-        if (markedChatComponent == null) {
-            nameFormat.entityPlayer.addPrefix(markedChatComponent = new MarkedChatComponent("", ""));
-        }
-
+                PlayerManager.INSTANCE.getOnlineStatus().getOrDefault(nameFormat.entityPlayer.getGameProfile().id(), false);
 
         String formatted = "";
         if (dg) {
             formatted += "\ued01";
         }
 
-        markedChatComponent.setFormatted(formatted);
-        markedChatComponent.setUnformatted(formatted);
 
-
-        if (activeCosmetics == null) return;
+        if (activeCosmetics == null) {
+            nameFormat.prefixes.add(Component.literal(formatted));
+            return;
+        }
         String color=null, rawPrefix=null, rawPrefixColor=null;
             for (ActiveCosmetic activeCosmetic : activeCosmetics) {
                 CosmeticData cosmeticData = getCosmeticDataMap().get(activeCosmetic.getCosmeticData());
@@ -487,10 +479,9 @@ public class CosmeticsManager {
         }
 
         if (color != null)
-            nameFormat.displayname = color+nameFormat.username;
+            nameFormat.displayname = Component.literal(color+nameFormat.username);
 
         formatted += prefix+ " ";
-        markedChatComponent.setFormatted(formatted);
-        markedChatComponent.setUnformatted(formatted);
+        nameFormat.prefixes.add(Component.literal(formatted));
     }
 }

@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.dunegonmechanic.DungeonMechanicState;
@@ -29,7 +30,7 @@ import kr.syeyoung.dungeonsguide.mod.pathfinding.abilitysetting.AlgorithmSetting
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import lombok.Getter;
-import net.minecraft.util.BlockPos;
+import net.minecraft.core.BlockPos;
 
 import java.awt.*;
 import java.util.Set;
@@ -44,15 +45,15 @@ public class DungeonRoomDoorState implements DungeonMechanicState {
         this.doorfinder = doorfinder;
         this.room = dungeonRoom;
         if (doorfinder.isZDir()) {
-            if (dungeonRoom.getRoomBounds().canAccessAbsolute(doorfinder.getPosition().add(0, 0, 2)))
-                offsetPoint = new OffsetPoint(dungeonRoom, doorfinder.getPosition().add(0, 0, 2));
-            else if (dungeonRoom.getRoomBounds().canAccessAbsolute(doorfinder.getPosition().add(0, 0, -2)))
-                offsetPoint = new OffsetPoint(dungeonRoom, doorfinder.getPosition().add(0, 0, -2));
+            if (dungeonRoom.getRoomBounds().canAccessAbsolute(doorfinder.getPosition().offset(0, 0, 2)))
+                offsetPoint = new OffsetPoint(dungeonRoom, doorfinder.getPosition().offset(0, 0, 2));
+            else if (dungeonRoom.getRoomBounds().canAccessAbsolute(doorfinder.getPosition().offset(0, 0, -2)))
+                offsetPoint = new OffsetPoint(dungeonRoom, doorfinder.getPosition().offset(0, 0, -2));
         } else {
-            if (dungeonRoom.getRoomBounds().canAccessAbsolute(doorfinder.getPosition().add(2, 0, 0)))
-                offsetPoint = new OffsetPoint(dungeonRoom, doorfinder.getPosition().add(2, 0, 0));
-            else if (dungeonRoom.getRoomBounds().canAccessAbsolute(doorfinder.getPosition().add(-2, 0, 0)))
-                offsetPoint = new OffsetPoint(dungeonRoom, doorfinder.getPosition().add(-2, 0, 0));
+            if (dungeonRoom.getRoomBounds().canAccessAbsolute(doorfinder.getPosition().offset(2, 0, 0)))
+                offsetPoint = new OffsetPoint(dungeonRoom, doorfinder.getPosition().offset(2, 0, 0));
+            else if (dungeonRoom.getRoomBounds().canAccessAbsolute(doorfinder.getPosition().offset(-2, 0, 0)))
+                offsetPoint = new OffsetPoint(dungeonRoom, doorfinder.getPosition().offset(-2, 0, 0));
         }
         if (offsetPoint == null) {
             offsetPoint = new OffsetPoint(dungeonRoom, doorfinder.getPosition());
@@ -67,11 +68,11 @@ public class DungeonRoomDoorState implements DungeonMechanicState {
     }
 
     @Override
-    public void highlight(Color color, String name, float partialTicks) {
+    public void highlight(DGRenderStateContainer container, Color color, String name, float partialTicks) {
         BlockPos pos = offsetPoint.getBlockPos(room);
-        RenderUtils.highlightBlock(pos, color, partialTicks);
-        RenderUtils.drawTextAtWorld(name, pos.getX() + 0.5f, pos.getY() + 0.75f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
-        RenderUtils.drawTextAtWorld(getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0.25f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.highlightBlock(container, pos, color, partialTicks);
+        RenderUtils.drawTextAtWorld(container, name, pos.getX() + 0.5f, pos.getY() + 0.75f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.drawTextAtWorld(container, getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0.25f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
     }
 
     @Override

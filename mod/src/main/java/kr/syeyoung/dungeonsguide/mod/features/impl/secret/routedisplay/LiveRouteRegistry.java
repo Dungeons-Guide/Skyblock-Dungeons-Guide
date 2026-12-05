@@ -1,5 +1,6 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.secret.routedisplay;
 
+import kr.syeyoung.dungeonsguide.mod.events.impl.LivingDeathEvent;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.dungeon.DungeonContext;
@@ -13,13 +14,10 @@ import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import kr.syeyoung.dungeonsguide.mod.features.impl.secret.linestyle.arrowpath.NeoRouteDisplayEngine;
 import lombok.Data;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.client.event.RenderWorldLastEvent;
-import net.minecraftforge.client.event.TextureStitchEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.Identifier;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
 
 import java.awt.*;
 import java.util.HashMap;
@@ -56,7 +54,7 @@ public class LiveRouteRegistry extends SimpleFeature {
 
         Optional<DungeonRoom> dungeonRoomOpt = Optional.ofNullable(context)
                 .map(DungeonContext::getScaffoldParser)
-                .map(a->a.getDungeonMapLayout().worldPointToRoomPoint(Minecraft.getMinecraft().thePlayer.getPositionVector()))
+                .map(a->a.getDungeonMapLayout().worldPointToRoomPoint(Minecraft.getInstance().player.position()))
                 .map(a -> DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext().getScaffoldParser().getRoomMap().get(a))
                 .filter(a -> a.getRoomProcessor() != null);
         if (!dungeonRoomOpt.isPresent()) {
@@ -71,7 +69,7 @@ public class LiveRouteRegistry extends SimpleFeature {
         DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
         if (SkyblockStatus.isOnDungeon() && context != null) {
 
-            EntityPlayerSP thePlayer = Minecraft.getMinecraft().thePlayer;
+            LocalPlayer thePlayer = Minecraft.getInstance().player;
             if (thePlayer == null) {
                 return null;
             }
@@ -80,7 +78,7 @@ public class LiveRouteRegistry extends SimpleFeature {
                 context.getBossfightProcessor().tick();
             }
             if (context.getScaffoldParser() != null) {
-                Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.getPositionVector());
+                Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.position());
 
                 return context.getScaffoldParser().getRoomMap().get(roomPt);
             }
@@ -97,7 +95,7 @@ public class LiveRouteRegistry extends SimpleFeature {
     }
 
     @DGEventHandler
-    public void onWorldRenderLast(RenderWorldLastEvent event) {
+    public void onWorldRenderLast(RenderWorldEvent event) {
         RoomRouteHandler roomRouteHandler = getRoomHandler(getRoomIn());
         if (roomRouteHandler == null) return;
         roomRouteHandler.onWorldRenderLast(event);
@@ -121,13 +119,6 @@ public class LiveRouteRegistry extends SimpleFeature {
         RoomRouteHandler roomRouteHandler = getRoomHandler(getRoomIn());
         if (roomRouteHandler == null) return;
         roomRouteHandler.onEntityDeath(event);
-    }
-
-    public TextureAtlasSprite sprite;
-
-    @DGEventHandler(triggerOutOfSkyblock = true, ignoreDisabled = true)
-    public void onTextureStitch(TextureStitchEvent.Pre event) {
-         sprite = event.map.registerSprite(new ResourceLocation("dungeonsguide", "arrow"));
     }
 
     @Override

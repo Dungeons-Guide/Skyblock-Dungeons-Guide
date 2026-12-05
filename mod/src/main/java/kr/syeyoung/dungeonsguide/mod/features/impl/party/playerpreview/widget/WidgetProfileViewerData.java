@@ -34,7 +34,7 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.data.WidgetList;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -59,7 +59,7 @@ public class WidgetProfileViewerData extends AnnotatedWidget {
     private List<WidgetDataRendererWrapper> dataRendererWrapperList = new ArrayList<>();
 
     public WidgetProfileViewerData(GameProfile gameProfile, PlayerSkyblockData playerSkyblockData) {
-        super(new ResourceLocation("dungeonsguide:gui/features/profileViewer/data.gui"));
+        super(Identifier.parse("dungeonsguide:gui/features/profile_viewer/data.gui"));
 
         this.playerSkyblockData = playerSkyblockData;
         this.gameProfile = gameProfile;
@@ -88,12 +88,12 @@ public class WidgetProfileViewerData extends AnnotatedWidget {
 
     @On(functionName = "invite")
     public void invite() {
-        ChatProcessor.INSTANCE.addToChatQueue("/p invite " + gameProfile.getName(), () -> {
+        ChatProcessor.INSTANCE.addToChatQueue("/p invite " + gameProfile.name(), () -> {
         }, true);
     }
     @On(functionName = "kick")
     public void kick() {
-        ChatProcessor.INSTANCE.addToChatQueue("/p kick " + gameProfile.getName(), () -> {
+        ChatProcessor.INSTANCE.addToChatQueue("/p kick " + gameProfile.name(), () -> {
         }, true);
     }
 

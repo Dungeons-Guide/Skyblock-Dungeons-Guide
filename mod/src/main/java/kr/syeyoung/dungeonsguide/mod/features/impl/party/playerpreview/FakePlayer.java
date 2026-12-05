@@ -18,27 +18,29 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview;
 
-import com.google.common.base.Objects;
+import java.util.Arrays;
+import java.util.List;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import com.mojang.authlib.GameProfile;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.SkinFetcher;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.Getter;
-import lombok.Setter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityOtherPlayerMP;
+import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.scoreboard.ScorePlayerTeam;
-import net.minecraft.scoreboard.Team;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
+import net.minecraft.core.ClientAsset;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Team;
 
-public class FakePlayer extends EntityOtherPlayerMP {
-    @Setter
+public class FakePlayer extends RemotePlayer {
     @Getter
     private PlayerProfile skyblockProfile;
 
@@ -47,24 +49,22 @@ public class FakePlayer extends EntityOtherPlayerMP {
 
         armor = skyblockProfile.getCurrentArmor();
         if (skyblockProfile.getCurrentArmor() != null)
-            this.inventory.armorInventory = skyblockProfile.getCurrentArmor().getArmorSlots();
+            setArmor(skyblockProfile.getCurrentArmor().getArmorSlots());
         else
-            this.inventory.armorInventory = new ItemStack[4];
+            setArmor(new ItemStack[4]);
 
         int highestDungeonScore = Integer.MIN_VALUE;
-        this.inventory.mainInventory[0] = null;
+        setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         if (skyblockProfile.getInventory() != null) {
             ItemStack highestItem = null;
             for (ItemStack itemStack : skyblockProfile.getInventory()) {
                 if (itemStack == null) continue;
-                NBTTagCompound display = itemStack.getTagCompound().getCompoundTag("display");
-                if (display == null) continue;
-                NBTTagList nbtTagList = display.getTagList("Lore", 8);
-                if (nbtTagList == null) continue;
-                for (int i = 0; i < nbtTagList.tagCount(); i++) {
-                    String str = nbtTagList.getStringTagAt(i);
-                    if (TextUtils.stripColor(str).startsWith("Gear")) {
-                        int dungeonScore = Integer.parseInt(TextUtils.keepIntegerCharactersOnly(TextUtils.stripColor(str).split(" ")[2]));
+                List<Component> lore = itemStack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines();
+                if (lore.stream().anyMatch(line -> NOT_HELD_TYPES.stream().anyMatch(TextUtils.getVisibleText(line)::endsWith))) continue;
+                for (Component line : lore) {
+                    String str = TextUtils.getVisibleText(line);
+                    if (str.startsWith("Gear")) {
+                        int dungeonScore = Integer.parseInt(TextUtils.keepIntegerCharactersOnly(str.split(" ")[2]));
                         if (dungeonScore > highestDungeonScore) {
                             highestItem = itemStack;
                             highestDungeonScore = dungeonScore;
@@ -73,81 +73,42 @@ public class FakePlayer extends EntityOtherPlayerMP {
                 }
             }
 
-            this.inventory.mainInventory[0] = highestItem;
-            this.inventory.currentItem = 0;
+            setItemSlot(EquipmentSlot.MAINHAND, highestItem == null ? ItemStack.EMPTY : highestItem);
         }
     }
+
+    private static final List<String> NOT_HELD_TYPES = Arrays.asList(" HELMET", " CHESTPLATE", " LEGGINGS", " BOOTS", " NECKLACE", " CLOAK", " BELT", " GLOVES", " ACCESSORY");
 
     private final SkinFetcher.SkinSet skinSet;
     private PlayerProfile.Armor armor;
-
-    private FakePlayer(World w) {
-        super(w, null);
-        throw new UnsupportedOperationException("what");
-    }
+    private final PlayerTeam team = new PlayerTeam(new Scoreboard(), "");
 
     public FakePlayer(GameProfile playerProfile, SkinFetcher.SkinSet skinSet, PlayerProfile skyblockProfile) {
-        super(Minecraft.getMinecraft().theWorld, playerProfile);
-        this.skyblockProfile = skyblockProfile;
+        super(Minecraft.getInstance().level, playerProfile);
         this.skinSet = skinSet;
-        armor = skyblockProfile.getCurrentArmor();
-        this.inventory.armorInventory = skyblockProfile.getCurrentArmor().getArmorSlots();
+        team.setNameTagVisibility(Team.Visibility.NEVER);
+        setSkyblockProfile(skyblockProfile);
+    }
 
-        int highestDungeonScore = Integer.MIN_VALUE;
-        if (skyblockProfile.getInventory() != null) {
-            ItemStack highestItem = null;
-            for (ItemStack itemStack : skyblockProfile.getInventory()) {
-                if (itemStack == null) continue;
-                NBTTagCompound display = itemStack.getTagCompound().getCompoundTag("display");
-                if (display == null) continue;
-                NBTTagList nbtTagList = display.getTagList("Lore", 8);
-                if (nbtTagList == null) continue;
-                for (int i = 0; i < nbtTagList.tagCount(); i++) {
-                    String str = nbtTagList.getStringTagAt(i);
-                    if (TextUtils.stripColor(str).startsWith("Gear")) {
-                        int dungeonScore = Integer.parseInt(TextUtils.keepIntegerCharactersOnly(TextUtils.stripColor(str).split(" ")[2]));
-                        if (dungeonScore > highestDungeonScore) {
-                            highestItem = itemStack;
-                            highestDungeonScore = dungeonScore;
-                        }
-                    }
-                }
-            }
-
-            this.inventory.mainInventory[0] = highestItem;
-            this.inventory.currentItem = 0;
+    private void setArmor(ItemStack[] armorSlots) {
+        EquipmentSlot[] slots = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
+        for (int i = 0; i < slots.length; i++) {
+            setItemSlot(slots[i], armorSlots[i] == null ? ItemStack.EMPTY : armorSlots[i]);
         }
     }
 
-    public String getSkinType() {
-        return this.skinSet == null ? DefaultPlayerSkin.getSkinType(getGameProfile().getId()) : this.skinSet.getSkinType();
-    }
-
-    public ResourceLocation getLocationSkin() {
-        return Objects.firstNonNull(skinSet.getSkinLoc(), DefaultPlayerSkin.getDefaultSkin(getGameProfile().getId()));
-    }
-
-    public ResourceLocation getLocationCape() {
-        return skinSet.getCapeLoc();
+    @Override
+    public PlayerSkin getSkin() {
+        if (skinSet == null || skinSet.getSkinLoc() == null) return DefaultPlayerSkin.get(getGameProfile());
+        return PlayerSkin.insecure(
+                new ClientAsset.DownloadedTexture(skinSet.getSkinLoc(), ""),
+                skinSet.getCapeLoc() == null ? null : new ClientAsset.DownloadedTexture(skinSet.getCapeLoc(), ""),
+                null,
+                "slim".equals(skinSet.getSkinType()) ? PlayerModelType.SLIM : PlayerModelType.WIDE);
     }
 
     @Override
-    public ItemStack[] getInventory() {
-        return this.inventory.armorInventory;
-    }
-
-    @Override
-    public boolean isInvisibleToPlayer(EntityPlayer player) {
-        return true;
-    }
-
-    @Override
-    public Team getTeam() {
-        return new ScorePlayerTeam(null, null) {
-            @Override
-            public EnumVisible getNameTagVisibility() {
-                return EnumVisible.NEVER;
-            }
-        };
+    public PlayerTeam getTeam() {
+        return team;
     }
 }

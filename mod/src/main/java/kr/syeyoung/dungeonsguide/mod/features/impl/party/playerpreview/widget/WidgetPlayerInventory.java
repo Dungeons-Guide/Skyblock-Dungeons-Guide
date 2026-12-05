@@ -18,11 +18,13 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.widget;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.Item;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 import kr.syeyoung.dungeonsguide.mod.gui.DomElement;
 import kr.syeyoung.dungeonsguide.mod.gui.Widget;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.MinecraftTooltip;
-import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.MouseTooltip;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.PopupMgr;
 import kr.syeyoung.dungeonsguide.mod.gui.layouter.Layouter;
 import kr.syeyoung.dungeonsguide.mod.gui.primitive.ConstraintBox;
@@ -31,10 +33,7 @@ import kr.syeyoung.dungeonsguide.mod.gui.renderer.Renderer;
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.RenderHelper;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.Collections;
 import java.util.List;
@@ -61,35 +60,32 @@ public class WidgetPlayerInventory extends Widget implements Renderer, Layouter 
 
     @Override
     public void doRender(float partialTicks, RenderingContext context, DomElement buildContext) {
-        Gui.drawRect(0, 0, 164, 74, 0xFF000000);
-        GlStateManager.disableLighting();
+        context.drawRect(0, 0, 164, 74, 0xFF000000);
 
         if (playerProfile.getInventory() != null) {
-            GlStateManager.disableRescaleNormal();
-            RenderHelper.enableGUIStandardItemLighting();
-            GlStateManager.disableLighting();
             for (int i = 0; i < playerProfile.getInventory().length; i++) {
                 int x = (i % 9) * 18 + 1;
                 int y = (i / 9) * 18 + 1;
-                Gui.drawRect(x, y, x + 18, y + 18, 0xFF000000);
-                Gui.drawRect(x + 1, y + 1, x + 17, y + 17, 0xFF666666);
-                GlStateManager.color(1, 1, 1, 1.0F);
+                context.drawRect(x, y, x + 18, y + 18, 0xFF000000);
+                context.drawRect(x + 1, y + 1, x + 17, y + 17, 0xFF666666);
 
-                Minecraft.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI(playerProfile.getInventory()[(i + 9) % 36], (i % 9) * 18 + 2, (i / 9) * 18 + 2);
+                ItemStack stack = playerProfile.getInventory()[(i + 9) % 36];
+                if (stack != null)
+                    context.drawItem(stack, (i % 9) * 18 + 2, (i / 9) * 18 + 2);
             }
         } else {
-            Gui.drawRect(1, 1, 162, 72, 0xFF666666);
-            Minecraft.getMinecraft().fontRendererObj.drawSplitString("Player has disabled Inventory API", 6, 6, 142, -1);
+            context.drawRect(1, 1, 162, 72, 0xFF666666);
+            context.drawSplitString("Player has disabled Inventory API", 6, 6, 142, -1);
         }
     }
 
 
 
-    private MinecraftTooltip actualTooltip = new MinecraftTooltip();
-    private MouseTooltip tooltip = null;
+    private final MinecraftTooltip tooltip = new MinecraftTooltip();
+    private boolean tooltipOpen;
     @Override
     public boolean mouseMoved(int absMouseX, int absMouseY, double relMouseX, double relMouseY, boolean childHandled) {
-        List<String> toHover = null;
+        List<Component> toHover = null;
         if (getDomElement().getAbsBounds().contains(absMouseX, absMouseY) && playerProfile.getInventory() != null) {
             ItemStack toHoverStack = null;
             for (int i = 0; i < playerProfile.getInventory().length; i++) {
@@ -102,49 +98,43 @@ public class WidgetPlayerInventory extends Widget implements Renderer, Layouter 
 
 
             if (toHoverStack != null) {
-                List<String> list = toHoverStack.getTooltip(Minecraft.getMinecraft().thePlayer,
-                        Minecraft.getMinecraft().gameSettings.advancedItemTooltips);
-                for (int i = 0; i < list.size(); ++i) {
-                    if (i == 0) {
-                        list.set(i, toHoverStack.getRarity().rarityColor + list.get(i));
-                    } else {
-                        list.set(i, EnumChatFormatting.GRAY + list.get(i));
-                    }
-                }
-                toHover= list;
+                toHover = toHoverStack.getTooltipLines(Item.TooltipContext.of(Minecraft.getInstance().level), Minecraft.getInstance().player,
+                Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
             }
         }
 
         if (toHover != null)
-            actualTooltip.setTooltip(toHover);
+            tooltip.setTooltip(toHover);
 
-        if (toHover == null && this.tooltip != null) {
+        if (toHover == null && tooltipOpen) {
             PopupMgr.getPopupMgr(getDomElement())
-                    .closePopup(this.tooltip, null);
-            this.tooltip = null;
-        } else if (toHover != null && this.tooltip == null)
+                    .closePopup(tooltip, null);
+            tooltipOpen = false;
+        } else if (toHover != null && !tooltipOpen) {
+            tooltipOpen = true;
             PopupMgr.getPopupMgr(getDomElement())
-                    .openPopup(this.tooltip = new MouseTooltip(actualTooltip), (a) -> {
-                        this.tooltip = null;
+                    .openPopup(tooltip, (a) -> {
+                        tooltipOpen = false;
                     });
+        }
         return true;
     }
 
     @Override
     public void mouseExited(int absMouseX, int absMouseY, double relMouseX, double relMouseY) {
-        if (this.tooltip != null) {
+        if (tooltipOpen) {
             PopupMgr.getPopupMgr(getDomElement())
-                    .closePopup(this.tooltip, null);
-            this.tooltip = null;
+                    .closePopup(tooltip, null);
+            tooltipOpen = false;
         }
     }
 
     @Override
     public void onUnmount() {
-        if (this.tooltip != null) {
+        if (tooltipOpen) {
             PopupMgr.getPopupMgr(getDomElement())
-                    .closePopup(this.tooltip, null);
-            this.tooltip = null;
+                    .closePopup(tooltip, null);
+            tooltipOpen = false;
         }
         super.onUnmount();
     }

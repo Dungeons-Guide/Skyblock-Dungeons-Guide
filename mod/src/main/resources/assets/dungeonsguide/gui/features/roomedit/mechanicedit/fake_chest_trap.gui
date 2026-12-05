@@ -1,0 +1,40 @@
+<!--
+  ~ Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
+  ~ Copyright (C) 2026  cyoung06 (syeyoung)
+  ~
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as published
+  ~ by the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<col crossAlign="STRETCH" mainAlign="START">
+    <size height="20">
+        <Text bind:text="pointLabel" color="#FFFFFFFF"/>
+    </size>
+    <slot bind:child="point"/>
+    <size height="20">
+        <Text bind:text="point2Label" color="#FFFFFFFF"/>
+    </size>
+    <slot bind:child="point2"/>
+    <size height="20">
+        <RoundButton text="Update Air" on:click="updateOnlyAir"/>
+    </size>
+    <size height="20">
+        <RoundButton text="Expand" on:click="expand"/>
+    </size>
+    <size height="20">
+        <row crossAlign="CENTER">
+            <size width="60"><Text bind:text="text1Label" color="#FFFFFFFF"/></size>
+            <flexible><TextField bind:value="text1"/></flexible>
+        </row>
+    </size>
+</col>

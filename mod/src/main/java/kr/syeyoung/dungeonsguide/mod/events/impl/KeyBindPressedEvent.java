@@ -21,11 +21,12 @@ package kr.syeyoung.dungeonsguide.mod.events.impl;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import net.minecraftforge.fml.common.eventhandler.Event;
+import kr.syeyoung.dungeonsguide.mod.events.DGEvent;
+import com.mojang.blaze3d.platform.InputConstants;
 
 @Data
 @EqualsAndHashCode(callSuper=false)
 @AllArgsConstructor
-public class KeyBindPressedEvent extends Event {
-    private int key;
+public class KeyBindPressedEvent extends DGEvent {
+    private InputConstants.Key key;
 }

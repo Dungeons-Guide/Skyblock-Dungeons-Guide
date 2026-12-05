@@ -1,39 +1,41 @@
 package kr.syeyoung.dungeonsguide.mod.dungeon.world;
 
+import net.minecraft.world.level.block.Blocks;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.RoomBounds;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockFence;
-import net.minecraft.block.BlockSkull;
-import net.minecraft.block.BlockStairs;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.MathHelper;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.AbstractSkullBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 
 import java.awt.*;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 public class CollisionStateCalculatingCoordinateMap implements ICoordinateMap<CollisionStateCalculatingCoordinateMap.CollisionState> {
-    private ICoordinateMap<IBlockState> map;
+    private ICoordinateMap<BlockState> map;
     private InstaBreakFactorCalculatingCoordinateMap instaBreakCalc;
 
     @Getter
     private int minX, minY, minZ, maxX, maxY, maxZ, lenX, lenY, lenZ;
 
-    private CoordinateMapWorld world;
+    private BlockAndTintGetter world;
 
     private Set<BlockPos> poses;
     private RoomBounds roomBounds;
-    public CollisionStateCalculatingCoordinateMap(ICoordinateMap<IBlockState> map, Set<BlockPos> poses, InstaBreakFactorCalculatingCoordinateMap instaBreakCalc, RoomBounds roomBounds) {
+    public CollisionStateCalculatingCoordinateMap(ICoordinateMap<BlockState> map, Set<BlockPos> poses, InstaBreakFactorCalculatingCoordinateMap instaBreakCalc, RoomBounds roomBounds) {
         this.map = map;
-        this.world = new CoordinateMapWorld(map);
+        this.world = new CoordinateMapWorld(map).asVanilla();
 
         this.minX = roomBounds.getMinX() * 2 + 2;
         this.minY = 0;
@@ -51,6 +53,11 @@ public class CollisionStateCalculatingCoordinateMap implements ICoordinateMap<Co
         this.roomBounds = roomBounds;
     }
 
+    private static boolean canCollideCheck(BlockState state) {
+        if (!state.getFluidState().isEmpty()) return state.getFluidState().isSource();
+        return !state.isAir();
+    }
+
     private static final float playerWidth = 0.25f;
     @Override
     public CollisionState getBlock(int x, int y, int z) {
@@ -59,31 +66,40 @@ public class CollisionStateCalculatingCoordinateMap implements ICoordinateMap<Co
 
         float wX = x / 2.0f, wY = y / 2.0f, wZ = z / 2.0f;
 
-        AxisAlignedBB bb = AxisAlignedBB
-                .fromBounds(wX - playerWidth, wY+0.06251, wZ - playerWidth,
+        AABB bb = new AABB(wX - playerWidth, wY+0.06251, wZ - playerWidth,
                         wX + playerWidth, wY +0.06251 + 1.8, wZ + playerWidth);
-        AxisAlignedBB pearlTest = AxisAlignedBB.fromBounds(
+        AABB pearlTest = new AABB(
                 wX - 0.5, wY - 0.5, wZ - 0.5, wX + 0.5, wY + 0.5, wZ+0.5
         );
 
-        int minX = MathHelper.floor_double(bb.minX);
-        int maxX = MathHelper.floor_double(bb.maxX + 1.0D);
-        int minY = MathHelper.floor_double(bb.minY);
-        int maxY = MathHelper.floor_double(bb.maxY + 1.0D);
-        int minZ = MathHelper.floor_double(bb.minZ);
-        int maxZ = MathHelper.floor_double(bb.maxZ + 1.0D);
+        int minX = Mth.floor(bb.minX);
+        int maxX = Mth.floor(bb.maxX + 1.0D);
+        int minY = Mth.floor(bb.minY);
+        int maxY = Mth.floor(bb.maxY + 1.0D);
+        int minZ = Mth.floor(bb.minZ);
+        int maxZ = Mth.floor(bb.maxZ + 1.0D);
 
-        AxisAlignedBB testBox = bb.offset(0, -0.5, 0);
+        AABB testBox = bb.move(0, -0.5, 0);
         BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
-        java.util.List<AxisAlignedBB> list = new ArrayList<>();
-        List<AxisAlignedBB> list2 = new ArrayList<>();
-        int size = 0;
+        int[] at = new int[3];
+        boolean[] found = new boolean[3];
+        Shapes.DoubleLineConsumer boxTest = (x1, y1, z1, x2, y2, z2) -> {
+            double bMinX = x1 + at[0], bMinY = y1 + at[1], bMinZ = z1 + at[2];
+            double bMaxX = x2 + at[0], bMaxY = y2 + at[1], bMaxZ = z2 + at[2];
+            if (testBox.intersects(bMinX, bMinY, bMinZ, bMaxX, bMaxY, bMaxZ)) {
+                found[2] = true;
+                if (bMaxY <= bb.minY) found[0] = true;
+            }
+            if (bb.intersects(bMinX, bMinY, bMinZ, bMaxX, bMaxY, bMaxZ)) found[1] = true;
+        };
 
 //        boolean
         boolean stairs = false;
         boolean superboom = false;
         boolean foundstairat = false;
         boolean slabTop = false;
+        boolean isOnGround = false;
+        boolean blocked = false;
         int notstonkable = 0;
         for (int k1 = minX; k1 < maxX; ++k1) {
             for (int l1 = minZ; l1 < maxZ; ++l1) {
@@ -91,70 +107,52 @@ public class CollisionStateCalculatingCoordinateMap implements ICoordinateMap<Co
                     blockPos.set(k1, i2, l1);
 
 
-                    IBlockState state = map.getBlock(k1, i2, l1);
+                    BlockState state = map.getBlock(k1, i2, l1);
                     Block block = state.getBlock();
-                    block.addCollisionBoxesToList(
-                            world, blockPos, state, testBox, list, null
-                    );
-                    block.addCollisionBoxesToList(
-                            world, blockPos, state, bb, list2, null
-                    );
+                    VoxelShape shape = state.getCollisionShape(world, blockPos);
+                    found[0] = false;
+                    found[1] = false;
+                    at[0] = k1; at[1] = i2; at[2] = l1;
+                    if (shape == Shapes.block()) boxTest.consume(0, 0, 0, 1, 1, 1);
+                    else if (!shape.isEmpty()) shape.forAllBoxes(boxTest);
 
+                    if (found[0]) isOnGround = true;
 
-                    if (list2.size() != size) {
+                    if (found[1]) {
                         // collision!!
 
                         if (poses.contains(blockPos)) {
-                            for (int i = 0; i < Math.max(0, list2.size() - size); i++)
-                                list2.remove(size);
                             superboom = true;
                             continue label;
                         }
+                        blocked = true;
 
                         int breakFactor = instaBreakCalc.getBlock(k1, i2, l1).getFactor();
                         if (breakFactor > 0) {
-                            if (i2 == maxY - 1 && (state.getBlock() != Blocks.iron_bars && !(state.getBlock() instanceof BlockFence)) && !(state.getBlock() instanceof BlockSkull)) {
+                            if (i2 == maxY - 1 && (!state.is(Blocks.IRON_BARS) && !(state.getBlock() instanceof FenceBlock)) && !(state.getBlock() instanceof AbstractSkullBlock)) {
                                 // head level no break
                                 notstonkable = 99;
                             } else {
                                 notstonkable+= breakFactor;
                             }
-                            if (state.getBlock() == Blocks.bedrock) {
+                            if (state.is(Blocks.BEDROCK)) {
                                 notstonkable = 99;
                             }
                         }
 
                     }
-                    size = list2.size();
-                    if (block instanceof BlockStairs && i2 != minY - 1) {
+                    if (block instanceof StairBlock && i2 != minY - 1) {
                         stairs = true;
                     }
-                    if (block instanceof BlockStairs && i2 == minY) {
+                    if (block instanceof StairBlock && i2 == minY) {
                         foundstairat = true;
-                        slabTop = state.getValue(BlockStairs.HALF) == BlockStairs.EnumHalf.TOP;
+                        slabTop = state.getValue(StairBlock.HALF) == Half.TOP;
                     }
                 }
             }
         }
-        boolean isOnGround = false;
-        for (AxisAlignedBB axisAlignedBB : list) {
-            if (axisAlignedBB.maxY <= bb.minY) {
-                isOnGround = true;
-                break;
-            }
-        }
-        boolean blocked = !list2.isEmpty();
-
-        int headcut = 0, bodycut = 0;
-        for (AxisAlignedBB axisAlignedBB : list2) {
-            if (axisAlignedBB.minY >= wY + 0.9f && axisAlignedBB.minY <= wY + 1.4f) headcut++;
-            if (axisAlignedBB.minY >= wY) bodycut++;
-        }
 
         // weirdest thing ever check.
-        list2.clear();
-        size = 0;
-
         if (!blocked && (x%2 == 0) != (z%2 == 0) && y %2 == 0 && isOnGround) {
             boolean stairFloor = false;
             boolean elligible = false;
@@ -162,18 +160,20 @@ public class CollisionStateCalculatingCoordinateMap implements ICoordinateMap<Co
                 for (int l1 = minZ; l1 < maxZ; ++l1) {
                     blockPos.set(k1, minY - 1, l1);
 
-                    IBlockState state = map.getBlock(k1, minY - 1, l1);
+                    BlockState state = map.getBlock(k1, minY - 1, l1);
                     Block block = state.getBlock();
 
-                    block.addCollisionBoxesToList(
-                            world, blockPos, state, testBox, list2, null
-                    );
-                    if (size != list2.size()) {
+                    VoxelShape floorShape = state.getCollisionShape(world, blockPos);
+                    found[2] = false;
+                    at[0] = k1; at[1] = minY - 1; at[2] = l1;
+                    if (floorShape == Shapes.block()) boxTest.consume(0, 0, 0, 1, 1, 1);
+                    else if (!floorShape.isEmpty()) floorShape.forAllBoxes(boxTest);
+
+                    if (found[2]) {
                         elligible = true;
-                    } else if (block instanceof BlockStairs) {
+                    } else if (block instanceof StairBlock) {
                         stairFloor = true;
                     }
-                    size = list2.size();
 
 
                     blockPos.set(k1, minY, l1);
@@ -181,7 +181,7 @@ public class CollisionStateCalculatingCoordinateMap implements ICoordinateMap<Co
                     state = map.getBlock(k1, minY, l1);
                     block = state.getBlock();
 
-                    if (block.canCollideCheck(state, true)) {
+                    if (canCollideCheck(state)) {
                         elligible = false;
                         break label;
                     }

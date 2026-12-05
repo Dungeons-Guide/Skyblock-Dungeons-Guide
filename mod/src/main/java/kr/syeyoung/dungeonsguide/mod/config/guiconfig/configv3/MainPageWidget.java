@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3;
 
+import net.minecraft.util.Util;
 import kr.syeyoung.dungeonsguide.mod.config.guiconfig.location2.HUDLocationConfig;
 import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingPage;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
@@ -34,24 +35,21 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.data.WidgetList;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.audio.PositionedSoundRecord;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-import java.awt.*;
-import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 public class MainPageWidget extends AnnotatedImportOnlyWidget {
 
     @Bind(variableName = "categories")
     public final BindableAttribute categories = new BindableAttribute<>(WidgetList.class);
     public MainPageWidget() {
-        super(new ResourceLocation("dungeonsguide:gui/config/mainpage.gui"));
+        super(Identifier.parse("dungeonsguide:gui/config/mainpage.gui"));
         categories.setValue(buildCategory());
     }
 
@@ -66,54 +64,34 @@ public class MainPageWidget extends AnnotatedImportOnlyWidget {
 
     @On(functionName = "guiconfig")
     public void guiConfig() {
-        Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
-        Minecraft.getMinecraft().displayGuiScreen(new GuiScreenAdapter(new GlobalHUDScale(new HUDLocationConfig(null)), Minecraft.getMinecraft().currentScreen));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(new GlobalHUDScale(new HUDLocationConfig(null)), Minecraft.getInstance().gui.screen()));
     }
     @On(functionName = "discord")
     public void discord() {
-        Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
-        try {
-            Desktop.getDesktop().browse(new URI("https://dungeons.guide/discord"));
-        } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
-        }
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        Util.getPlatform().openUri("https://dungeons.guide/discord");
     }
 
     @On(functionName = "github")
     public void github() {
-        Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
-        try {
-            Desktop.getDesktop().browse(new URI("https://github.com/Dungeons-Guide/Skyblock-Dungeons-Guide/"));
-        } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
-        }
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        Util.getPlatform().openUri("https://github.com/Dungeons-Guide/Skyblock-Dungeons-Guide/");
     }
     @On(functionName = "store")
     public void store() {
-        Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
-        try {
-            Desktop.getDesktop().browse(new URI("https://store.dungeons.guide/"));
-        } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
-        }
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        Util.getPlatform().openUri("https://store.dungeons.guide/");
     }
     @On(functionName = "modrinth")
     public void modrinth() {
-        Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
-        try {
-            Desktop.getDesktop().browse(new URI("https://modrinth.com/mod/dungeons-guide"));
-        } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
-        }
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        Util.getPlatform().openUri("https://modrinth.com/mod/dungeons-guide");
     }
     @On(functionName = "docs")
     public void docs() {
-        Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
-        try {
-            Desktop.getDesktop().browse(new URI("https://docs.dungeons.guide/"));
-        } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
-        }
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        Util.getPlatform().openUri("https://docs.dungeons.guide/");
     }
 
     @On(functionName = "setupwizard")
@@ -122,7 +100,7 @@ public class MainPageWidget extends AnnotatedImportOnlyWidget {
         PopupMgr.getPopupMgr(getDomElement()).openPopup(new Modal(300, 200, "Are you sure?", modalMessage, true), (a) -> {
             if (a == null) return;
             if (a == Boolean.TRUE) {
-                Minecraft.getMinecraft().displayGuiScreen(new GuiScreenAdapter(new GlobalHUDScale(new OnboardingPage("pages/front.gui")),
+                Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(new GlobalHUDScale(new OnboardingPage("pages/front.gui")),
                         GuiScreenAdapter.getAdapter(getDomElement()), true));
             }
         });

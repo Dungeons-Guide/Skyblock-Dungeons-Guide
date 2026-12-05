@@ -1,12 +1,14 @@
 package kr.syeyoung.dungeonsguide.mod.pathfinding.abilitysetting;
 
 import lombok.*;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemTool;
 import net.minecraft.nbt.*;
 
 import java.io.DataInputStream;
 import java.io.IOException;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ByteTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.NbtIo;
 
 @Getter
 @Data
@@ -15,33 +17,36 @@ import java.io.IOException;
 public class AlgorithmSetting implements Cloneable {
     @Data @AllArgsConstructor
     public static class ToolSettings {
-        private final ItemTool tool;
+        private final String tool;
         private final int efficiency;
 
-        public NBTTagCompound serialize() {
-            NBTTagCompound tag = new NBTTagCompound();
-            tag.setString("level", tool.getRegistryName());
-            tag.setInteger("efficiency", efficiency);
+        public CompoundTag serialize() {
+            CompoundTag tag = new CompoundTag();
+            tag.putString("level", tool);
+            tag.putInt("efficiency", efficiency);
             return tag;
         }
 
-        public static ToolSettings deserialize(NBTBase base) {
-            if (base instanceof NBTTagByte) return null;
-            else if (base instanceof NBTTagCompound) {
+        public static ToolSettings deserialize(Tag base) {
+            if (base instanceof ByteTag) return null;
+            else if (base instanceof CompoundTag) {
                 return new ToolSettings(
-                        (ItemTool) Item.getByNameOrId(((NBTTagCompound) base).getString("level")),
-                        ((NBTTagCompound) base).getInteger("efficiency"));
+                        ((CompoundTag) base).getStringOr("level", ""),
+                        ((CompoundTag) base).getIntOr("efficiency", 0));
             }
             throw new IllegalArgumentException("Invalid tool settings: "+base);
         }
 
         public double getSpeed(int haste) {
             int val2 = efficiency;
-            Item.ToolMaterial toolMaterial = tool.getToolMaterial();
-            double efficiency2 = toolMaterial.getEfficiencyOnProperMaterial();
+            double efficiency2 = 12.0;
             efficiency2 += val2 * val2 + 1;
             efficiency2 *= haste * 0.2 + 1;
             return efficiency2;
+        }
+
+        public int getHarvestLevel() {
+            return 4;
         }
     }
 
@@ -71,24 +76,24 @@ public class AlgorithmSetting implements Cloneable {
     private final double shovelSpeed;
     private final double axeSpeed;
 
-    public AlgorithmSetting(NBTTagCompound nbt) {
-        if (nbt.getInteger("version") != 2) throw new IllegalArgumentException("Unexpected Algo Settings version: "+nbt.getInteger("version")+" / Expected: 2");
-        this.pickaxe = ToolSettings.deserialize(nbt.getTag("pickaxe"));
-        this.shovel = ToolSettings.deserialize(nbt.getTag("shovel"));
-        this.axe = ToolSettings.deserialize(nbt.getTag("axe"));
+    public AlgorithmSetting(CompoundTag nbt) {
+        if (nbt.getIntOr("version", 0) != 2) throw new IllegalArgumentException("Unexpected Algo Settings version: "+nbt.getIntOr("version", 0)+" / Expected: 2");
+        this.pickaxe = ToolSettings.deserialize(nbt.get("pickaxe"));
+        this.shovel = ToolSettings.deserialize(nbt.get("shovel"));
+        this.axe = ToolSettings.deserialize(nbt.get("axe"));
 
-        this.hasteLevel = nbt.getInteger("haste");
-        this.stonkDown = nbt.getBoolean("stonkDown");
-        this.stonkTeleport = nbt.getBoolean("stonkTeleport");
-        this.stonkEChest = nbt.getBoolean("stonkEChest");
-        this.allowSlowStonkPath = nbt.hasKey("slowStonk") ? nbt.getBoolean("slowStonk") : true;
-        this.routeEtherwarp = nbt.getBoolean("routeEtherwarp");
-        this.maxStonk = nbt.getInteger("maxStonk");
-        this.enderpearl = nbt.getBoolean("enderpearl");
-        this.tntpearl = nbt.getBoolean("tntpearl");
-        this.etherwarpOffset = nbt.getDouble("etherwarpOffset");
-        this.etherwarpRadius = nbt.getInteger("etherwarpRadius");
-        this.etherwarpLeeway = nbt.getDouble("etherwarpLeeway");
+        this.hasteLevel = nbt.getIntOr("haste", 0);
+        this.stonkDown = nbt.getBooleanOr("stonkDown", false);
+        this.stonkTeleport = nbt.getBooleanOr("stonkTeleport", false);
+        this.stonkEChest = nbt.getBooleanOr("stonkEChest", false);
+        this.allowSlowStonkPath = nbt.getBooleanOr("slowStonk", true);
+        this.routeEtherwarp = nbt.getBooleanOr("routeEtherwarp", false);
+        this.maxStonk = nbt.getIntOr("maxStonk", 0);
+        this.enderpearl = nbt.getBooleanOr("enderpearl", false);
+        this.tntpearl = nbt.getBooleanOr("tntpearl", false);
+        this.etherwarpOffset = nbt.getDoubleOr("etherwarpOffset", 0);
+        this.etherwarpRadius = nbt.getIntOr("etherwarpRadius", 0);
+        this.etherwarpLeeway = nbt.getDoubleOr("etherwarpLeeway", 0);
 
         this.pickaxeSpeed = pickaxe == null ? -1 : pickaxe.getSpeed(hasteLevel);
         this.shovelSpeed = shovel == null ? -1 : shovel.getSpeed(hasteLevel) / 30.0;
@@ -118,32 +123,32 @@ public class AlgorithmSetting implements Cloneable {
     }
 
 
-    public NBTTagCompound serializeToNBT() {
-        NBTTagCompound nbt = new NBTTagCompound();
-        nbt.setInteger("version", 2);
+    public CompoundTag serializeToNBT() {
+        CompoundTag nbt = new CompoundTag();
+        nbt.putInt("version", 2);
 
-        nbt.setInteger("haste", hasteLevel);
+        nbt.putInt("haste", hasteLevel);
 
-        nbt.setTag("pickaxe", pickaxe == null ? new NBTTagByte((byte)0) : pickaxe.serialize());
-        nbt.setTag("shovel", shovel == null ? new NBTTagByte((byte)0) : shovel.serialize());
-        nbt.setTag("axe", axe == null ? new NBTTagByte((byte)0) : axe.serialize());
-        nbt.setBoolean("slowStonk", allowSlowStonkPath);
+        nbt.put("pickaxe", pickaxe == null ? new ByteTag((byte)0) : pickaxe.serialize());
+        nbt.put("shovel", shovel == null ? new ByteTag((byte)0) : shovel.serialize());
+        nbt.put("axe", axe == null ? new ByteTag((byte)0) : axe.serialize());
+        nbt.putBoolean("slowStonk", allowSlowStonkPath);
 
-        nbt.setBoolean("stonkDown", stonkDown);
-        nbt.setBoolean("stonkTeleport", stonkTeleport);
-        nbt.setBoolean("stonkEChest", stonkEChest);
-        nbt.setBoolean("routeEtherwarp", routeEtherwarp);
-        nbt.setInteger("maxStonk", maxStonk);
-        nbt.setBoolean("enderpearl", enderpearl);
-        nbt.setBoolean("tntpearl", tntpearl);
-        nbt.setDouble("etherwarpOffset", etherwarpOffset);
-        nbt.setInteger("etherwarpRadius", etherwarpRadius);
-        nbt.setDouble("etherwarpLeeway", etherwarpLeeway);
+        nbt.putBoolean("stonkDown", stonkDown);
+        nbt.putBoolean("stonkTeleport", stonkTeleport);
+        nbt.putBoolean("stonkEChest", stonkEChest);
+        nbt.putBoolean("routeEtherwarp", routeEtherwarp);
+        nbt.putInt("maxStonk", maxStonk);
+        nbt.putBoolean("enderpearl", enderpearl);
+        nbt.putBoolean("tntpearl", tntpearl);
+        nbt.putDouble("etherwarpOffset", etherwarpOffset);
+        nbt.putInt("etherwarpRadius", etherwarpRadius);
+        nbt.putDouble("etherwarpLeeway", etherwarpLeeway);
         return nbt;
     }
 
     public static AlgorithmSetting deserialize(DataInputStream dataInputStream) throws IOException {
-        NBTTagCompound nbtTagCompound = CompressedStreamTools.read(dataInputStream, new NBTSizeTracker(10000));
+        CompoundTag nbtTagCompound = NbtIo.read(dataInputStream, NbtAccounter.create(10000));
         return new AlgorithmSetting(nbtTagCompound);
     }
 

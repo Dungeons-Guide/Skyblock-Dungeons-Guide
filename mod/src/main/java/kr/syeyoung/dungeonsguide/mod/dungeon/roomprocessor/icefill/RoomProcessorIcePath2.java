@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.icefill;
 
+import net.minecraft.world.level.block.state.BlockState;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -29,8 +31,8 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.RoomProcessorGenerato
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
 
 import java.awt.*;
 import java.util.Arrays;
@@ -75,7 +77,8 @@ public class RoomProcessorIcePath2 extends GeneralRoomProcessor {
                 for (int y = 0; y < height; y++) {
                     for (int x = 0; x < width; x++) {
                         map2[y][x] = level.getOffsetPointList().get(y * width + x).getBlockPos(dungeonRoom);
-                        map[y][x] = level.getOffsetPointList().get(y * width + x).getBlock(dungeonRoom) == Blocks.air ? 0 : 1;
+                        BlockState block = level.getOffsetPointList().get(y * width + x).getBlock(dungeonRoom);
+                        map[y][x] = block != null && block.isAir() ? 0 : 1;
                     }
                 }
 
@@ -107,10 +110,10 @@ public class RoomProcessorIcePath2 extends GeneralRoomProcessor {
     }
 
     @Override
-    public void drawWorld(float partialTicks) {
+    public void drawWorld(RenderWorldEvent event) {
         if (!FeatureRegistry.SOLVER_ICEPATH.isEnabled()) return;
         for (List<BlockPos> solution:this.solution)
-            RenderUtils.drawLines(solution, FeatureRegistry.SOLVER_ICEPATH.getLineColor(), (float) FeatureRegistry.SOLVER_ICEPATH.getLineWidth(), partialTicks, true);
+            RenderUtils.drawLines(event.container, solution, FeatureRegistry.SOLVER_ICEPATH.getLineColor(), (float) FeatureRegistry.SOLVER_ICEPATH.getLineWidth(), event.partialTicks, true);
     }
 
     public static class Generator implements RoomProcessorGenerator<RoomProcessorIcePath2> {

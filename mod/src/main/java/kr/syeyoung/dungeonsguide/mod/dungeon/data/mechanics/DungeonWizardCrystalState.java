@@ -18,6 +18,10 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.AbstractSkullBlock;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.PrecalculatedStonk;
@@ -32,10 +36,10 @@ import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import lombok.Data;
 import net.minecraft.client.Minecraft;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.BlockPos;
 
 import java.awt.*;
 import java.util.List;
@@ -80,24 +84,27 @@ public class DungeonWizardCrystalState implements DungeonMechanicState {
     }
 
     @Override
-    public void highlight(Color color, String name, float partialTicks) {
+    public void highlight(DGRenderStateContainer container, Color color, String name, float partialTicks) {
         BlockPos pos = data.secretPoint.getBlockPos(room);
-        RenderUtils.highlightBlockStencil(pos, partialTicks, color, false);
-        RenderUtils.drawTextAtWorld(name, pos.getX() + 0.5f, pos.getY() + 0.75f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
-        RenderUtils.drawTextAtWorld(getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0.25f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.highlightBlockStencil(container, pos, partialTicks, color, false);
+        RenderUtils.drawTextAtWorld(container, name, pos.getX() + 0.5f, pos.getY() + 0.75f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.drawTextAtWorld(container, getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0.25f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
 
         if (data.secretCache != null && FeatureRegistry.DEBUG_ST.isEnabled())
-            data.secretCache.render(partialTicks, room);
+            data.secretCache.render(container, partialTicks, room);
     }
+
+    private static final ComponentMatcher WIZARD_CRYSTAL = ComponentMatcher.compile("^§9Wizard's Crystal$");
 
     @Override
     public String getCurrentState() {
-        for (ItemStack stack : Minecraft.getMinecraft().thePlayer.inventory.mainInventory) {
-            if (stack == null) continue;
-            if (stack.getItem() != Items.skull) continue;
-            if (stack.getDisplayName().equals("§9Wizard's Crystal")) return "obtained-self";
+        for (ItemStack stack : Minecraft.getInstance().player.getInventory().getNonEquipmentItems()) {
+            if (stack.isEmpty()) continue;
+            if (!stack.is(Items.PLAYER_HEAD)) continue;
+            if (WIZARD_CRYSTAL.matches(stack.getHoverName())) return "obtained-self";
         }
-        if (data.secretPoint.getBlock(room) == Blocks.skull) {
+        BlockState block = data.secretPoint.getBlock(room);
+        if (block != null && block.getBlock() instanceof AbstractSkullBlock) {
             return "unobtained";
         }
         return "obtained-other";
@@ -105,7 +112,8 @@ public class DungeonWizardCrystalState implements DungeonMechanicState {
 
     @Override
     public Set<String> getAvailableActions() {
-        if (data.secretPoint.getBlock(room) == Blocks.skull) {
+        BlockState block = data.secretPoint.getBlock(room);
+        if (block != null && block.getBlock() instanceof AbstractSkullBlock) {
             return Sets.newHashSet("obtained-self", "navigate");
         }
         return Sets.newHashSet("navigate");

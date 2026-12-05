@@ -1,20 +1,22 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon.spiritleap;
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapterChestOverride;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabListEntry;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import kr.syeyoung.dungeonsguide.mod.utils.cursor.EnumCursor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.audio.PositionedSoundRecord;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 public class WidgetLeapPlayer extends AnnotatedImportOnlyWidget {
 
     @Bind(variableName = "name")
-    public final BindableAttribute<String> playerName = new BindableAttribute<>(String.class);
+    public final BindableAttribute<Component> playerName = new BindableAttribute<>(Component.class);
     @Bind(variableName = "texture")
     public final BindableAttribute<String> texture = new BindableAttribute<>(String.class);
 
@@ -27,41 +29,40 @@ public class WidgetLeapPlayer extends AnnotatedImportOnlyWidget {
     private String clazz;
 
     public WidgetLeapPlayer(WarpTarget target, TabListEntry entry) {
-        super(new ResourceLocation("dungeonsguide:gui/features/spiritleap/leapplayer.gui"));
+        super(Identifier.parse("dungeonsguide:gui/features/spiritleap/leapplayer.gui"));
         this.backgroundColor.setValue(0xFF555555);
         this.borderColor.setValue(0xFFFFFFFF);
 
-        this.playerName.setValue(target.getItemStack().getDisplayName());
+        Component hoverName = target.getItemStack().getHoverName();
+        this.playerName.setValue(hoverName);
         this.texture.setValue(entry != null ? entry.getLocationSkin().toString() : "dungeonsguide:map/maptexture.png");
         this.warpTarget = target;
 
         if (entry == null) {
             this.clazz = "";
         } else {
-            int idx = entry.getEffectiveName().indexOf("§r§f(");
-            String clazzThing = entry.getEffectiveName().substring(idx);
-
-            this.clazz = TextUtils.stripColor(clazzThing).substring(1);
+            String name = TextUtils.getVisibleText(entry.getEffectiveName());
+            this.clazz = name.substring(name.indexOf("(") + 1);
         }
         // based on Adaptive
         if (clazz.startsWith("Archer")) {
             this.borderColor.setValue(0xFF5cae76); // green
-            this.playerName.setValue("§c[A] §r"+target.getItemStack().getDisplayName());
+            this.playerName.setValue(Component.literal("§c[A] §r").append(hoverName));
         } else if (clazz.startsWith("Berserk")) {
             this.borderColor.setValue(0xFFdb4d46); // red
-            this.playerName.setValue("§c[B] §r"+target.getItemStack().getDisplayName());
+            this.playerName.setValue(Component.literal("§c[B] §r").append(hoverName));
         } else if (clazz.startsWith("Mage")) {
             this.borderColor.setValue(0xFFba75e6); // purple
-            this.playerName.setValue("§c[M] §r"+target.getItemStack().getDisplayName());
+            this.playerName.setValue(Component.literal("§c[M] §r").append(hoverName));
         } else if (clazz.startsWith("Healer")) {
             this.borderColor.setValue(0xFFe4b64e); // yellow
-            this.playerName.setValue("§c[H] §r"+target.getItemStack().getDisplayName());
+            this.playerName.setValue(Component.literal("§c[H] §r").append(hoverName));
         } else if (clazz.startsWith("Tank")) {
             this.borderColor.setValue(0xFF8fd1c9); // blue
-            this.playerName.setValue("§c[T] §r"+target.getItemStack().getDisplayName());
+            this.playerName.setValue(Component.literal("§c[T] §r").append(hoverName));
         } else if (clazz.startsWith("DEAD")) {
             this.borderColor.setValue(0xFF333333); // black
-            this.playerName.setValue("§c[Dead] §r"+target.getItemStack().getDisplayName());
+            this.playerName.setValue(Component.literal("§c[Dead] §r").append(hoverName));
         }
     }
 
@@ -97,7 +98,7 @@ public class WidgetLeapPlayer extends AnnotatedImportOnlyWidget {
         if (clazz.startsWith("DEAD")) return;
         if (getDomElement().getAbsBounds().contains(absMouseX, absMouseY) && getDomElement().isFocused()) {
             this.backgroundColor.setValue(0xFF777777);
-            Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
             GuiScreenAdapterChestOverride.getAdapter(getDomElement()).emulateClick(this.warpTarget.getSlotId(), 0, 0);
         } else {
             this.backgroundColor.setValue(0xFF555555);

@@ -21,12 +21,12 @@ package kr.syeyoung.dungeonsguide.mod.events.impl;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import net.minecraft.network.play.server.S38PacketPlayerListItem;
-import net.minecraftforge.fml.common.eventhandler.Event;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import kr.syeyoung.dungeonsguide.mod.events.DGEvent;
 
 @Data
 @EqualsAndHashCode(callSuper=false)
 @AllArgsConstructor
-public class PlayerListItemPacketEvent extends Event {
-    private S38PacketPlayerListItem packetPlayerListItem;
+public class PlayerListItemPacketEvent extends DGEvent {
+    private ClientboundPlayerInfoUpdatePacket packetPlayerListItem;
 }

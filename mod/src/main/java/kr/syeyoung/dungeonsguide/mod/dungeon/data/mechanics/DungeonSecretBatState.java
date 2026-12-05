@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.PrecalculatedMoveNearest;
@@ -37,10 +38,10 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.passive.EntityBat;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.Vec3;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import java.awt.*;
 import java.util.*;
@@ -63,10 +64,10 @@ public class DungeonSecretBatState implements DungeonMechanicState, ISecret {
         if (didKillBat) {
             return SecretStatus.FOUND;
         }
-        Vec3 spawn = new Vec3(bpos);
+        Vec3 spawn = Vec3.atLowerCornerOf(bpos);
         for (Integer killed : DungeonActionContext.getKilleds()) {
             if (DungeonActionContext.getSpawnLocation().get(killed) == null) continue;
-            if (DungeonActionContext.getSpawnLocation().get(killed).squareDistanceTo(spawn) < 100) {
+            if (DungeonActionContext.getSpawnLocation().get(killed).distanceToSqr(spawn) < 100) {
                 didKillBat = true;
                 return SecretStatus.FOUND;
             }
@@ -85,19 +86,19 @@ public class DungeonSecretBatState implements DungeonMechanicState, ISecret {
         if (didKillBat) return;
 
         BlockPos bpos = data.secretPoint.getBlockPos(dungeonRoom);
-        Vec3 pos = new Vec3(bpos);
+        Vec3 pos = Vec3.atLowerCornerOf(bpos);
         for (Map.Entry<Integer, Vec3> integerVec3Entry : DungeonActionContext.getSpawnLocation().entrySet()) {
-            if (integerVec3Entry.getValue().squareDistanceTo(pos) < 100) {
-                Entity e = Minecraft.getMinecraft().theWorld.getEntityByID(integerVec3Entry.getKey());
+            if (integerVec3Entry.getValue().distanceToSqr(pos) < 100) {
+                Entity e = Minecraft.getInstance().level.getEntity(integerVec3Entry.getKey());
                 if (e == null) continue;
-                if (!(e instanceof EntityBat)) continue;
-                if (e.isDead) continue;
+                if (!(e instanceof Bat)) continue;
+                if (e.isRemoved()) continue;
                 return; // bat is not dead.
             }
         }
 
         // can't find the bat!!!
-        if (bpos.distanceSq(Minecraft.getMinecraft().thePlayer.getPosition()) < 49) {
+        if (bpos.distSqr(Minecraft.getInstance().player.blockPosition()) < 49) {
             nearbyTicks++;
         }
         if (nearbyTicks > 100) {
@@ -145,15 +146,15 @@ public class DungeonSecretBatState implements DungeonMechanicState, ISecret {
     }
 
     @Override
-    public void highlight(Color color, String name, float partialTicks) {
+    public void highlight(DGRenderStateContainer container, Color color, String name, float partialTicks) {
         BlockPos pos = getSecretPoint().getBlockPos(room);
-        RenderUtils.highlightBlock(pos, color, partialTicks);
-        RenderUtils.drawTextAtWorld(name, pos.getX() + 0.5f, pos.getY() + 0.375f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
-        RenderUtils.drawTextAtWorld(getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.highlightBlock(container, pos, color, partialTicks);
+        RenderUtils.drawTextAtWorld(container, name, pos.getX() + 0.5f, pos.getY() + 0.375f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.drawTextAtWorld(container, getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
 
 
         if (data.moveNearest != null && FeatureRegistry.DEBUG_AIR.isEnabled())
-            data.moveNearest.render(partialTicks, room);
+            data.moveNearest.render(container, partialTicks, room);
     }
 
     public enum SecretType {

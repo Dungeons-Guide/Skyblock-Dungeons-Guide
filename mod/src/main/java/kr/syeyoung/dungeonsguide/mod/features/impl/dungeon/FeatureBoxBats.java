@@ -18,7 +18,6 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
-import com.google.common.base.Predicate;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
@@ -29,12 +28,15 @@ import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.entity.passive.EntityBat;
-import net.minecraft.util.BlockPos;
-import net.minecraftforge.client.event.RenderWorldLastEvent;
+import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 
 public class FeatureBoxBats extends SimpleFeature  {
@@ -46,26 +48,26 @@ public class FeatureBoxBats extends SimpleFeature  {
 
 
     @DGEventHandler
-    public void drawWorld(RenderWorldLastEvent event) {
+    public void drawWorld(RenderWorldEvent event) {
         float partialTicks = event.partialTicks;
         
         if (!SkyblockStatus.isOnDungeon()) return;
 
-        final BlockPos player = Minecraft.getMinecraft().thePlayer.getPosition();
+        final BlockPos player = Minecraft.getInstance().player.blockPosition();
         int val = this.<Integer>getParameter("radius").getValue();
         final int sq = val * val;
 
-        List<EntityBat> skeletonList = Minecraft.getMinecraft().theWorld.getEntities(EntityBat.class, new Predicate<EntityBat>() {
+        List<Bat> skeletonList = Minecraft.getInstance().level.getEntitiesOfClass(Bat.class, new AABB(player).inflate(val), new Predicate<Bat>() {
             @Override
-            public boolean apply(@Nullable EntityBat input) {
+            public boolean test(@Nullable Bat input) {
                 if (input != null && input.isInvisible()) return false;
-                return input != null && input.getDistanceSq(player) < sq;
+                return input != null && input.distanceToSqr(Vec3.atLowerCornerOf(player)) < sq;
             }
         });
         AColor c = this.<AColor>getParameter("color").getValue();
-        for (EntityBat entitySkeleton : skeletonList) {
+        for (Bat entitySkeleton : skeletonList) {
             if (!entitySkeleton.isInvisible())
-                RenderUtils.highlightBox(entitySkeleton, c, partialTicks, true);
+                RenderUtils.highlightBox(event.container, entitySkeleton, c, partialTicks, true);
         }
     }
 }

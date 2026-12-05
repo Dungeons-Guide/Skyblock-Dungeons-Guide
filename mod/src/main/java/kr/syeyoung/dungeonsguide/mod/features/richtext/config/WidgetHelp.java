@@ -18,53 +18,59 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.richtext.config;
 
+import java.util.List;
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.MinecraftTooltip;
-import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.MouseTooltip;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.PopupMgr;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Arrays;
 
 public class WidgetHelp extends AnnotatedImportOnlyWidget {
     public WidgetHelp() {
-        super(new ResourceLocation("dungeonsguide:gui/config/text/help.gui"));
+        super(Identifier.parse("dungeonsguide:gui/config/text/help.gui"));
     }
 
-    private MinecraftTooltip actualTooltip = new MinecraftTooltip();
-    private MouseTooltip tooltip = null;
+    private static final List<Component> HELP = Arrays.asList(
+            Component.literal("Sorry, I tried my best designing this gui to be as intuitive as possible, but it seems like I failed doing so"),
+            Component.literal("Toggling the checkbox on the left overrides the inherited settings"),
+            Component.literal("And the checkbox on right is actual settings to override as"),
+            Component.literal("If checkbox is disabled, the shown value is the value that is currently applied to text"),
+            Component.literal("MC Default: means that the color will be calculated based on visible textColor automatically"));
+
+    private final MinecraftTooltip tooltip = new MinecraftTooltip();
+    private boolean tooltipOpen;
 
     @Override
     public void mouseEntered(int absMouseX, int absMouseY, double relMouseX, double relMouseY) {
-        if (this.tooltip == null) {
-            actualTooltip.setTooltip(Arrays.asList("Sorry, I tried my best designing this gui to be as intuitive as possible, but it seems like I failed doing so",
-                    "Toggling the checkbox on the left overrides the inherited settings",
-                    "And the checkbox on right is actual settings to override as",
-                    "If checkbox is disabled, the shown value is the value that is currently applied to text",
-                    "MC Default: means that the color will be calculated based on visible textColor automatically"));
+        if (!tooltipOpen) {
+            tooltip.setTooltip(HELP);
+
+            tooltipOpen = true;
 
             PopupMgr.getPopupMgr(getDomElement())
-                    .openPopup(this.tooltip = new MouseTooltip(actualTooltip), (a) -> {
-                        this.tooltip = null;
+                    .openPopup(tooltip, (a) -> {
+                        tooltipOpen = false;
                     });
         }
     }
 
     @Override
     public void mouseExited(int absMouseX, int absMouseY, double relMouseX, double relMouseY) {
-        if (this.tooltip != null) {
+        if (tooltipOpen) {
             PopupMgr.getPopupMgr(getDomElement())
-                    .closePopup(this.tooltip, null);
-            this.tooltip = null;
+                    .closePopup(tooltip, null);
+            tooltipOpen = false;
         }
     }
 
     @Override
     public void onUnmount() {
-        if (this.tooltip != null) {
+        if (tooltipOpen) {
             PopupMgr.getPopupMgr(getDomElement())
-                    .closePopup(this.tooltip, null);
-            this.tooltip = null;
+                    .closePopup(tooltip, null);
+            tooltipOpen = false;
         }
         super.onUnmount();
     }

@@ -18,16 +18,19 @@
 
 package kr.syeyoung.dungeonsguide.mod.gui;
 
+import com.mojang.blaze3d.platform.Window;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.inventory.GuiChest;
-import net.minecraft.network.play.client.C0DPacketCloseWindow;
-import org.lwjgl.input.Mouse;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
 
 public class GuiScreenAdapterChestOverride extends GuiScreenAdapter {
 
     @Getter
-    protected GuiChest guiChest;
+    protected ContainerScreen guiChest;
 
     private boolean repositionCursor = false;
     private int cursorX;
@@ -43,20 +46,10 @@ public class GuiScreenAdapterChestOverride extends GuiScreenAdapter {
         this.repositionCursor = true;
     }
 
-    @Override
-    public void setWorldAndResolution(Minecraft mc, int width, int height) {
-        super.setWorldAndResolution(mc, width, height);
-        if (repositionCursor) {
-            Mouse.setCursorPosition(cursorX, cursorY);
-        }
-    }
+    private ContainerScreen nextGuiChest;
 
-    public void setGuiChest(GuiChest guiChest) {
-        this.guiChest = guiChest;
-        this.view.getContext().CONTEXT.put("chest", guiChest);
-
-        guiChest.setWorldAndResolution(Minecraft.getMinecraft(), Minecraft.getMinecraft().displayWidth, Minecraft.getMinecraft().displayHeight);
-        guiChest.initGui();
+    public void setGuiChest(ContainerScreen guiChest) {
+        this.nextGuiChest = guiChest;
     }
 
     public static GuiScreenAdapterChestOverride getAdapter(DomElement domElement) {
@@ -65,14 +58,28 @@ public class GuiScreenAdapterChestOverride extends GuiScreenAdapter {
 
 
     public void emulateClick(int slotId, int mouseButtonClicked, int mode) {
-        Minecraft.getMinecraft().playerController.windowClick(guiChest.inventorySlots.windowId, slotId, mouseButtonClicked, mode, Minecraft.getMinecraft().thePlayer);
+        Minecraft.getInstance().gameMode.handleContainerInput(guiChest.getMenu().containerId, slotId, mouseButtonClicked, ContainerInput.values()[mode], Minecraft.getInstance().player);
     }
 
     private boolean flag = false;
 
     @Override
-    public void initGui() {
-        super.initGui();
+    protected void init() {
+        // vanilla calls removed() on the current screen before init(), so the chest is swapped here: removed() has to see the old chest
+        if (nextGuiChest != null) {
+            guiChest = nextGuiChest;
+            nextGuiChest = null;
+            this.view.getContext().CONTEXT.put("chest", guiChest);
+
+            guiChest.init(Minecraft.getInstance().getWindow().getWidth(), Minecraft.getInstance().getWindow().getHeight());
+        }
+        super.init();
+        if (repositionCursor) {
+            Window window = Minecraft.getInstance().getWindow();
+            GLFW.glfwSetCursorPos(window.handle(),
+                    cursorX * (double) window.getScreenWidth() / window.getWidth(),
+                    (window.getHeight() - cursorY) * (double) window.getScreenHeight() / window.getHeight());
+        }
         setCanExitWithoutClosing(false);
     }
 
@@ -80,15 +87,16 @@ public class GuiScreenAdapterChestOverride extends GuiScreenAdapter {
         this.flag =flag;
     }
     @Override
-    public void onGuiClosed() {
-        if (!flag && Minecraft.getMinecraft().thePlayer.openContainer.windowId != Minecraft.getMinecraft().thePlayer.inventoryContainer.windowId) {
-            Minecraft.getMinecraft().getNetHandler().addToSendQueue(new C0DPacketCloseWindow(this.guiChest.inventorySlots.windowId));
-            Minecraft.getMinecraft().thePlayer.inventory.setItemStack(null);
-            Minecraft.getMinecraft().thePlayer.openContainer = Minecraft.getMinecraft().thePlayer.inventoryContainer;
+    public void removed() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!flag && guiChest != null && mc.player.containerMenu == guiChest.getMenu()) {
+            mc.getConnection().send(new ServerboundContainerClosePacket(this.guiChest.getMenu().containerId));
+            mc.player.containerMenu.setCarried(ItemStack.EMPTY);
+            mc.player.containerMenu = mc.player.inventoryMenu;
         }
         if (guiChest != null)
-            guiChest.onGuiClosed();
+            guiChest.removed();
         guiChest = null;
-        super.onGuiClosed();
+        super.removed();
     }
 }

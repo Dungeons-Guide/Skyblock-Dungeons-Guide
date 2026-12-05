@@ -18,6 +18,12 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.boss.terminal;
 
+import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenRenderEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenOpenEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenMouseEvent;
 
 
 import kr.syeyoung.dungeonsguide.mod.config.types.TCBoolean;
@@ -27,19 +33,15 @@ import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.inventory.GuiChest;
-import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.init.Blocks;
-import net.minecraft.inventory.ContainerChest;
-import net.minecraft.inventory.IInventory;
-import net.minecraft.inventory.Slot;
-import net.minecraft.item.EnumDyeColor;
-import net.minecraft.item.Item;
-import net.minecraftforge.client.event.GuiOpenEvent;
-import net.minecraftforge.client.event.GuiScreenEvent;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import org.lwjgl.input.Mouse;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.client.input.MouseButtonEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ItemTooltipEvent;
 
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -60,12 +62,11 @@ public class FeatureChangeAllToSameColorSolver extends SimpleFeature {
     private int targetColor;
 
     @DGEventHandler
-    public void onGuiOpen(GuiOpenEvent event) {
+    public void onGuiOpen(ScreenOpenEvent event) {
         if (!isEnabled()) return;
         isCorrectGui = false;
-        if (event.gui instanceof GuiChest) {
-            ContainerChest cc = (ContainerChest) ((GuiChest) event.gui).inventorySlots;
-            if (cc.getLowerChestInventory().getName().equals("Change all to same color!")) {
+        if (event.gui instanceof ContainerScreen) {
+            if (((ContainerScreen) event.gui).getTitle().getString().equals("Change all to same color!")) {
                 isCorrectGui = true;
             }
         }
@@ -75,28 +76,27 @@ public class FeatureChangeAllToSameColorSolver extends SimpleFeature {
     public void onTick(DGTickEvent tickEvent) {
         if (!isEnabled()) return;
         if (!isCorrectGui) return;
-        if (!(Minecraft.getMinecraft().currentScreen instanceof GuiChest)) {
+        if (!(Minecraft.getInstance().gui.screen() instanceof ContainerScreen)) {
             isCorrectGui = false;
             return;
         }
-        ContainerChest cc = (ContainerChest) ((GuiChest) Minecraft.getMinecraft().currentScreen).inventorySlots;
+        ChestMenu cc = (ChestMenu) ((ContainerScreen) Minecraft.getInstance().gui.screen()).getMenu();
         int[] currSlot = new int[9];
         for (int y = 0; y < 3; y++) {
             for (int x = 0; x < 3; x++) {
                 Slot toChk = cc.getSlot(y * 9 + x + 12);
-                if (toChk.getHasStack() && toChk.getStack() != null &&
-                        toChk.getStack().getItem() == Item.getItemFromBlock(Blocks.stained_glass_pane)) {
-                    int meta = toChk.getStack().getItemDamage();
+                if (toChk.hasItem() && !toChk.getItem().isEmpty()) {
+                    ItemStack pane = toChk.getItem();
                     int idx = y * 3 + x;
-                    if (meta == EnumDyeColor.RED.getMetadata()) {
+                    if (pane.is(Items.STAINED_GLASS_PANE.red())) {
                         currSlot[idx] = 0;
-                    } else if (meta == EnumDyeColor.ORANGE.getMetadata()) {
+                    } else if (pane.is(Items.STAINED_GLASS_PANE.orange())) {
                         currSlot[idx] = 1;
-                    } else if (meta == EnumDyeColor.YELLOW.getMetadata()) {
+                    } else if (pane.is(Items.STAINED_GLASS_PANE.yellow())) {
                         currSlot[idx] = 2;
-                    } else if (meta == EnumDyeColor.GREEN.getMetadata()) {
+                    } else if (pane.is(Items.STAINED_GLASS_PANE.green())) {
                         currSlot[idx] = 3;
-                    } else if (meta == EnumDyeColor.BLUE.getMetadata()) {
+                    } else if (pane.is(Items.STAINED_GLASS_PANE.blue())) {
                         currSlot[idx] = 4;
                     }
                 }
@@ -143,9 +143,9 @@ public class FeatureChangeAllToSameColorSolver extends SimpleFeature {
     }
 
     @DGEventHandler
-    public void onGuiPostRender(GuiScreenEvent.DrawScreenEvent.Post rendered) {
+    public void onGuiPostRender(ScreenRenderEvent.Post rendered) {
         if (!isCorrectGui) return;
-        if (!(Minecraft.getMinecraft().currentScreen instanceof GuiChest)) {
+        if (!(Minecraft.getInstance().gui.screen() instanceof ContainerScreen)) {
             isCorrectGui = false;
             return;
         }
@@ -153,56 +153,63 @@ public class FeatureChangeAllToSameColorSolver extends SimpleFeature {
         if (solution != null) {
             int i = 222;
             int j = i - 108;
-            ContainerChest container = (ContainerChest) (((GuiChest) Minecraft.getMinecraft().currentScreen).inventorySlots);
-            IInventory inventory  = container.getLowerChestInventory();
-            int ySize = j + (inventory.getSizeInventory() / 9) * 18;
+            ChestMenu container = (ChestMenu) (((ContainerScreen) Minecraft.getInstance().gui.screen()).getMenu());
+            Container inventory  = container.getContainer();
+            int ySize = j + (inventory.getContainerSize() / 9) * 18;
             int left = (rendered.gui.width - 176) / 2;
             int top = (rendered.gui.height - ySize ) / 2;
-            GlStateManager.pushMatrix();
-            GlStateManager.disableDepth();
-            GlStateManager.disableLighting();
-            GlStateManager.colorMask(true, true, true, false);
-            GlStateManager.translate(left, top, 0);
+            RenderingContext context = rendered.context;
+            context.pose().pushMatrix();
+            context.pose().translate(left, top);
 
             for (int y = 0; y < 3; y++) {
                 for (int x = 0; x < 3; x++) {
                     int slotId = y * 9 + x + 12;
                     int clicks = solution[y * 3 + x];
                     Slot currSlot = container.getSlot(slotId);
-                    int rx = currSlot.xDisplayPosition;
-                    int ry = currSlot.yDisplayPosition;
-                    Minecraft.getMinecraft().fontRendererObj
-                            .drawString(String.valueOf(clicks), rx, ry, 0xFF00FF00);
+                    int rx = currSlot.x;
+                    int ry = currSlot.y;
+                    context.drawString(String.valueOf(clicks), rx, ry, 0xFF00FF00, false);
                 }
             }
 
-            GlStateManager.colorMask(true, true, true, true);
-            GlStateManager.popMatrix();
+            context.pose().popMatrix();
         }
-        GlStateManager.enableBlend();
-        GlStateManager.enableLighting();
     }
 
     @DGEventHandler
-    public void onMouseInput(GuiScreenEvent.MouseInputEvent.Pre mouseInputEvent) {
+    public void onMouseClick(ScreenMouseEvent.Click mouseInputEvent) {
+        onMouseButton(mouseInputEvent, mouseInputEvent.buttonEvent);
+    }
+
+    @DGEventHandler
+    public void onMouseRelease(ScreenMouseEvent.Release mouseInputEvent) {
+        onMouseButton(mouseInputEvent, mouseInputEvent.buttonEvent);
+    }
+
+    @DGEventHandler
+    public void onMouseDrag(ScreenMouseEvent.Drag mouseInputEvent) {
+        onMouseButton(mouseInputEvent, mouseInputEvent.buttonEvent);
+    }
+
+    private void onMouseButton(ScreenMouseEvent mouseInputEvent, MouseButtonEvent buttonEvent) {
         if (!isEnabled()) return;
-        if (Mouse.getEventButton() == -1) return;
         if (!isCorrectGui) return;
 
-        GuiChest chest = (GuiChest) Minecraft.getMinecraft().currentScreen;
+        ContainerScreen chest = (ContainerScreen) Minecraft.getInstance().gui.screen();
 
-//        if (Mouse.getEventButton())
+//        if ((mouseInputEvent.buttonEvent == null ? -1 : mouseInputEvent.buttonEvent.button()))
 
-        Slot s = chest.getSlotUnderMouse();
+        Slot s = chest.hoveredSlot;
         if (s == null) return;
-        int row = s.slotNumber / 9;
-        int column = s.slotNumber % 9;
+        int row = s.index / 9;
+        int column = s.index % 9;
 
         if (1 <= row && row <= 3 && 3 <= column && column <= 5) {
             int solutionSlotId = (row - 1) * 3 + column - 3;
             int clicks = solution[solutionSlotId];
 
-            if ((clicks > 0 && Mouse.getEventButton() == 0) || (clicks < 0 && Mouse.getEventButton() == 1)) {
+            if ((clicks > 0 && buttonEvent.button() == 0) || (clicks < 0 && buttonEvent.button() == 1)) {
                 // correct.
 
             } else {

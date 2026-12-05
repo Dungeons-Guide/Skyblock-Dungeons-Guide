@@ -23,8 +23,8 @@ import kr.syeyoung.dungeonsguide.mod.pathfinding.world.PathfindRequest;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.precalculation.*;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import lombok.Data;
-import net.minecraft.block.material.MapColor;
-import net.minecraft.util.BlockPos;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.core.BlockPos;
 
 import java.awt.*;
 import java.util.*;
@@ -96,7 +96,7 @@ public class AdditionalInfoCaculatedDungeonRoomInfo {
         if (j / 4 == 0) {
             color = 0x00000000;
         } else {
-            color = MapColor.mapColorArray[j / 4].getMapColor(j & 3);
+            color = MapColor.getColorFromPackedId(j);
         }
         this.roomColor = color;
         this.roomType = color+"";

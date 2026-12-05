@@ -18,15 +18,15 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder;
 
+import net.minecraft.world.level.block.Blocks;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.DungeonRoomInfo;
 import kr.syeyoung.dungeonsguide.mod.utils.ArrayUtils;
 import kr.syeyoung.dungeonsguide.mod.utils.ShortUtils;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.block.Block;
-import net.minecraft.init.Blocks;
 
 import java.util.List;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class RoomMatcher {
     private final DungeonRoom dungeonRoom;
@@ -86,9 +86,9 @@ public class RoomMatcher {
             for (int x = 0; x < res[0].length; x++) {
                 int data = res[z][x];
                 if (data == -1) continue;
-                Block b = dungeonRoom.getRelativeBlockAt(x,0,z);
+                BlockState b = dungeonRoom.getRelativeBlockAt(x,0,z);
 
-                if (b == null || Block.getIdFromBlock(b) != data) {
+                if (b == null || b.getBlock() != dungeonRoomInfo.getPaletteState(data).getBlock()) {
                     wrongs++;
 
                     if (wrongs > 10) return wrongs;
@@ -101,6 +101,7 @@ public class RoomMatcher {
     private static final int offset = 3;
     public DungeonRoomInfo createNew() {
         DungeonRoomInfo roomInfo = new DungeonRoomInfo(dungeonRoom.getRoomBounds().getShape(), dungeonRoom.getColor());
+        roomInfo.setFormatVersion(2);
 
         int maxX = dungeonRoom.getRoomBounds().getMax().getX();
         int maxZ = dungeonRoom.getRoomBounds().getMax().getZ();
@@ -118,11 +119,11 @@ public class RoomMatcher {
                     continue;
                 }
 
-                Block b = dungeonRoom.getRelativeBlockAt(x,0,z);
-                if (b == null || b == Blocks.chest || b == Blocks.trapped_chest) {
+                BlockState b = dungeonRoom.getRelativeBlockAt(x,0,z);
+                if (b == null || b.is(Blocks.CHEST) || b.is(Blocks.TRAPPED_CHEST)) {
                     data[z][x] = -1;
                 } else {
-                    data[z][x] = Block.getIdFromBlock(b);
+                    data[z][x] = roomInfo.getPaletteIndex(b);
                 }
             }
         }

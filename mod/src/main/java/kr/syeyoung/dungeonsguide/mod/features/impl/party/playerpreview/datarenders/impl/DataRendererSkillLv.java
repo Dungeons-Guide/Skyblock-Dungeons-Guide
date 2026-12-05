@@ -18,14 +18,16 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.impl;
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.dataclasses.Skill;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.datarenders.IDataRenderer;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import kr.syeyoung.dungeonsguide.mod.utils.XPUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
+import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
+import net.minecraft.client.gui.Font;
 
 import java.awt.*;
 import java.util.Arrays;
@@ -37,41 +39,41 @@ public class DataRendererSkillLv implements IDataRenderer {
         this.skill = skill;
     }
     @Override
-    public Dimension renderData(PlayerProfile playerProfile) {
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
+    public Dimension renderData(RenderingContext context, PlayerProfile playerProfile) {
+        Font fr = Minecraft.getInstance().font;
         Double xp = playerProfile.getSkillXp().get(skill);
         if (xp == null) {
-            fr.drawString(skill.getFriendlyName(), 0,0, 0xFF55ffff);
-            fr.drawString("§cSkill API Disabled", 0, fr.FONT_HEIGHT,0xFFFFFFFF);
+            context.drawString(skill.getFriendlyName(), 0,0, 0xFF55ffff, false);
+            context.drawString("§cSkill API Disabled", 0, fr.lineHeight,0xFFFFFFFF, false);
         } else {
             XPUtils.XPCalcResult xpCalcResult = XPUtils.getSkillXp(skill, xp);
-            fr.drawString(skill.getFriendlyName(), 0,0, 0xFF55ffff);
-            fr.drawString(xpCalcResult.getLevel()+"", fr.getStringWidth(skill.getFriendlyName()+" "),0,0xFFFFFFFF);
+            context.drawString(skill.getFriendlyName(), 0,0, 0xFF55ffff, false);
+            context.drawString(xpCalcResult.getLevel()+"", fr.width(skill.getFriendlyName()+" "),0,0xFFFFFFFF, false);
 
-            RenderUtils.renderBar(0, fr.FONT_HEIGHT, 100,xpCalcResult.getRemainingXp() == 0 ? 1 : (float) (xpCalcResult.getRemainingXp() / xpCalcResult.getNextLvXp()));
+            context.renderBar(0, fr.lineHeight, 100,xpCalcResult.getRemainingXp() == 0 ? 1 : (float) (xpCalcResult.getRemainingXp() / xpCalcResult.getNextLvXp()));
         }
 
-        return new Dimension(100, fr.FONT_HEIGHT*2);
+        return new Dimension(100, fr.lineHeight*2);
     }
 
     @Override
-    public Dimension renderDummy() {
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
-        fr.drawString(skill.getFriendlyName(), 0,0, 0xFF55ffff);
-        fr.drawString("99", fr.getStringWidth(skill.getFriendlyName()+" "),0,0xFFFFFFFF);
-        RenderUtils.renderBar(0, fr.FONT_HEIGHT, 100,1.0f);
-        return new Dimension(100, fr.FONT_HEIGHT*2);
+    public Dimension renderDummy(RenderingContext context) {
+        Font fr = Minecraft.getInstance().font;
+        context.drawString(skill.getFriendlyName(), 0,0, 0xFF55ffff, false);
+        context.drawString("99", fr.width(skill.getFriendlyName()+" "),0,0xFFFFFFFF, false);
+        context.renderBar(0, fr.lineHeight, 100,1.0f);
+        return new Dimension(100, fr.lineHeight*2);
     }
     @Override
     public Dimension getDimension() {
-        return new Dimension(100, Minecraft.getMinecraft().fontRendererObj.FONT_HEIGHT*2);
+        return new Dimension(100, Minecraft.getInstance().font.lineHeight*2);
     }
 
     @Override
-    public List<String> onHover(PlayerProfile playerProfile) {
+    public List<Component> onHover(PlayerProfile playerProfile) {
         Double xp = playerProfile.getSkillXp().get(skill);
         if (xp == null) return null;
         XPUtils.XPCalcResult xpCalcResult = XPUtils.getSkillXp(skill, xp);
-        return Arrays.asList("§bCurrent Lv§7: §e"+xpCalcResult.getLevel(),"§bExp§7: §e"+ TextUtils.format((long)xpCalcResult.getRemainingXp()) + "§7/§e"+TextUtils.format((long)xpCalcResult.getNextLvXp()), "§bTotal Xp§7: §e"+ TextUtils.format(xp.longValue()));
+        return Arrays.asList(Component.literal("§bCurrent Lv§7: §e"+xpCalcResult.getLevel()),Component.literal("§bExp§7: §e"+ TextUtils.format((long)xpCalcResult.getRemainingXp()) + "§7/§e"+TextUtils.format((long)xpCalcResult.getNextLvXp())), Component.literal("§bTotal Xp§7: §e"+ TextUtils.format(xp.longValue())));
     }
 }

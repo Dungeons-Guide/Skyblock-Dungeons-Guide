@@ -30,8 +30,8 @@ import kr.syeyoung.dungeonsguide.mod.features.richtext.NullTextStyle;
 import kr.syeyoung.dungeonsguide.mod.features.richtext.TextHUDFeature;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.richtext.TextSpan;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.gui.Font;
 import org.apache.commons.lang3.StringUtils;
 
 import java.awt.*;
@@ -64,11 +64,11 @@ public class FeatureRoomDebugInfo extends TextHUDFeature {
         if (!FeatureRegistry.DEBUG.isEnabled()) return new TextSpan(new NullTextStyle(), "");
         DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
         if (context == null) return new TextSpan(new NullTextStyle(), "");
-        EntityPlayerSP thePlayer = Minecraft.getMinecraft().thePlayer;
+        LocalPlayer thePlayer = Minecraft.getInstance().player;
         if (context.getScaffoldParser() == null) return new TextSpan(new NullTextStyle(), "");
-        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.getPositionVector());
+        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.position());
         DungeonRoom dungeonRoom = context.getScaffoldParser().getRoomMap().get(roomPt);
-        FontRenderer fontRenderer = Minecraft.getMinecraft().fontRendererObj;
+        Font fontRenderer = Minecraft.getInstance().font;
 
         String str = "";
 

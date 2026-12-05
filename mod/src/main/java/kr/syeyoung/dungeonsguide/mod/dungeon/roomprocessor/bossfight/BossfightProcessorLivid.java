@@ -18,20 +18,19 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.bossfight;
 
+import net.minecraft.world.level.block.Block;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import kr.syeyoung.dungeonsguide.mod.events.impl.LivingTickEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.BlockUpdateEvent;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.Getter;
-import net.minecraft.block.BlockColored;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityOtherPlayerMP;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.EntityArmorStand;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.EnumDyeColor;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.Tuple;
-import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
+import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.*;
 
@@ -41,8 +40,8 @@ public class BossfightProcessorLivid extends GeneralBossfightProcessor {
     private String prefix = "§c";
 
 
-    private EntityOtherPlayerMP realLivid;
-    private EntityArmorStand lividStand;
+    private RemotePlayer realLivid;
+    private ArmorStand lividStand;
 
     private final boolean isMasterMode;
 
@@ -62,30 +61,38 @@ public class BossfightProcessorLivid extends GeneralBossfightProcessor {
             put("Purple", "§5"); // dark purple
             put("Arcade", "§e"); // yellow
     }};
-    private static final Map<Integer, String> lividMetadata = new HashMap<Integer, String>() {{
-        put(0, "Vendetta"); // white
-        put(2, "Crossed"); // magenta
-        put(4, "Arcade"); // yellow
-        put(5, "Smile"); // light green
-        put(6, "Crossed"); // pink
-        put(7, "Doctor"); // gray
-        put(8, "Doctor"); // gray
-        put(10, "Purple"); // dark purple
-        put(11, "Scream"); // blue
-        put(13, "Frog"); // green
-        put(14, "Hockey"); // red
+    private static final Map<Block, String> lividMetadata = new HashMap<Block, String>() {{
+        put(Blocks.WOOL.white(), "Vendetta");
+        put(Blocks.WOOL.magenta(), "Crossed");
+        put(Blocks.WOOL.yellow(), "Arcade");
+        put(Blocks.WOOL.lime(), "Smile");
+        put(Blocks.WOOL.pink(), "Crossed");
+        put(Blocks.WOOL.gray(), "Doctor");
+        put(Blocks.WOOL.lightGray(), "Doctor");
+        put(Blocks.WOOL.purple(), "Purple");
+        put(Blocks.WOOL.blue(), "Scream");
+        put(Blocks.WOOL.green(), "Frog");
+        put(Blocks.WOOL.red(), "Hockey");
     }};
+    private static final Map<String, ComponentMatcher> lividNameMatchers = new HashMap<>();
+    private static final Map<String, ComponentMatcher> lividStandMatchers = new HashMap<>();
+    static {
+        for (Map.Entry<String, String> entry : lividColorPrefix.entrySet()) {
+            lividNameMatchers.put(entry.getKey(), ComponentMatcher.compile("^" + entry.getKey()));
+            lividStandMatchers.put(entry.getKey(), ComponentMatcher.compile("§5\uE073 " + entry.getValue() + "Livid"));
+        }
+    }
 
-    private int correctLivid = 14;
+    private Block correctLivid = Blocks.WOOL.red();
     @Override
-    public void onEntityUpdate(LivingEvent.LivingUpdateEvent updateEvent) {
-        correctLivid = Minecraft.getMinecraft().theWorld.getChunkFromBlockCoords(new BlockPos(5, 108, 42)).getBlockMetadata(new BlockPos(5, 108, 42));
+    public void onEntityUpdate(LivingTickEvent updateEvent) {
+        correctLivid = Minecraft.getInstance().level.getBlockState(new BlockPos(5, 108, 42)).getBlock();
         realLividName = lividMetadata.get(correctLivid);
         prefix = lividColorPrefix.get(realLividName);
-        if (updateEvent.entityLiving.getName().startsWith(realLividName) && updateEvent.entityLiving instanceof EntityOtherPlayerMP) {
-            realLivid = (EntityOtherPlayerMP) updateEvent.entityLiving;
-        } else if (updateEvent.entityLiving.getName().startsWith(prefix+"﴾ ") && updateEvent.entityLiving instanceof EntityArmorStand) {
-            lividStand = (EntityArmorStand) updateEvent.entityLiving;
+        if (lividNameMatchers.get(realLividName).matches(updateEvent.entityLiving.getName()) && updateEvent.entityLiving instanceof RemotePlayer) {
+            realLivid = (RemotePlayer) updateEvent.entityLiving;
+        } else if (lividStandMatchers.get(realLividName).matches(updateEvent.entityLiving.getName()) && updateEvent.entityLiving instanceof ArmorStand) {
+            lividStand = (ArmorStand) updateEvent.entityLiving;
         }
     }
 
@@ -96,8 +103,7 @@ public class BossfightProcessorLivid extends GeneralBossfightProcessor {
         long health = 0;
         if (lividStand != null) {
             try {
-                String name = TextUtils.stripColor(lividStand.getName());
-                String healthPart = name.split(" ")[2];
+                String healthPart = TextUtils.getVisibleText(lividStand.getName()).split(" ")[2];
                 health = TextUtils.reverseFormat(healthPart.substring(0, healthPart.length() - 1));
             } catch (Exception e) {e.printStackTrace();}
         }
@@ -116,34 +122,44 @@ public class BossfightProcessorLivid extends GeneralBossfightProcessor {
         return realLividName == null ? "Livid" : realLividName;
     }
 
+    private static final ComponentMatcher LIVID = ComponentMatcher.compile("^Livid $");
+    private static final ComponentMatcher PURPLE_LIVID = ComponentMatcher.compile("^Purple Livid$");
+    private static final ComponentMatcher VENDETTA_LIVID = ComponentMatcher.compile("^Vendetta Livid$");
+    private static final ComponentMatcher CROSSED_LIVID = ComponentMatcher.compile("^Crossed Livid$");
+    private static final ComponentMatcher FROG_LIVID = ComponentMatcher.compile("^Frog Livid$");
+    private static final ComponentMatcher HOCKEY_LIVID = ComponentMatcher.compile("^Hockey Livid$");
+    private static final ComponentMatcher SMILE_LIVID = ComponentMatcher.compile("^Smile Livid$");
+    private static final ComponentMatcher ARCADE_LIVID = ComponentMatcher.compile("^Arcade Livid$");
+    private static final ComponentMatcher DOCTOR_LIVID = ComponentMatcher.compile("^Doctor Livid$");
+    private static final ComponentMatcher SCREAM_LIVID = ComponentMatcher.compile("^Scream Livid$");
+
     @Override
     public MarkerData convertToMarker(Entity entity) {
-        if (entity instanceof EntityOtherPlayerMP) {
-            String name = entity.getName();
+        if (entity instanceof RemotePlayer) {
             int idx = 0;
-            if (name.equals("Livid ")) {
+            if (LIVID.matches(entity.getName())) {
                 return MarkerData.fromEntity(entity, MarkerData.MobType.BOSS, 46);
-            } else if ("Purple Livid".equals(name)) {
+            } else if (PURPLE_LIVID.matches(entity.getName())) {
                 idx = 36;
-            } else if ("Vendetta Livid".equals(name)) {
+            } else if (VENDETTA_LIVID.matches(entity.getName())) {
                 idx = 33;
-            } else if ("Crossed Livid".equals(name)) {
+            } else if (CROSSED_LIVID.matches(entity.getName())) {
                 idx = 38;
-            } else if ("Frog Livid".equals(name)) {
+            } else if (FROG_LIVID.matches(entity.getName())) {
                 idx = 35;
-            } else if ("Hockey Livid".equals(name)) {
+            } else if (HOCKEY_LIVID.matches(entity.getName())) {
                 idx = 37;
-            } else if ("Smile Livid".equals(name)) {
+            } else if (SMILE_LIVID.matches(entity.getName())) {
                 idx = 39;
-            } else if ("Arcade Livid".equals(name)) {
+            } else if (ARCADE_LIVID.matches(entity.getName())) {
                 idx = 32;
-            } else if ("Doctor Livid".equals(name)) {
+            } else if (DOCTOR_LIVID.matches(entity.getName())) {
                 idx = 34;
-            } else if ("Scream Livid".equals(name)) {
+            } else if (SCREAM_LIVID.matches(entity.getName())) {
                 idx = 47;
             }
             if (idx == 0) return null;
-            return MarkerData.fromEntity(entity, name.startsWith(realLividName) ? MarkerData.MobType.BOSS : MarkerData.MobType.WRONG_LIVID, idx);
+            return MarkerData.fromEntity(entity, lividNameMatchers.get(realLividName).matches(entity.getName()) ? MarkerData.MobType.BOSS : MarkerData.MobType.WRONG_LIVID, idx);
         }
         return null;
     }

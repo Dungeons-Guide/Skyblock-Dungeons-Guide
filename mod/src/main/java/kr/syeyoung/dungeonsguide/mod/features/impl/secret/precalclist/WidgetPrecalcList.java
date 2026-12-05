@@ -1,5 +1,9 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.secret.precalclist;
 
+import org.lwjgl.util.tinyfd.TinyFileDialogs;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.PointerBuffer;
+import net.minecraft.util.Util;
 import kr.syeyoung.dungeonsguide.launcher.Main;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.precalculation.*;
@@ -19,22 +23,19 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.data.WidgetList;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.preset.PathfindPreset;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.preset.PathfindPresetRegistry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.audio.PositionedSoundRecord;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.apache.commons.io.FileUtils;
 
-import java.awt.*;
 import java.io.File;
-import java.io.IOException;
 import java.io.InputStream;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 public class WidgetPrecalcList extends AnnotatedImportOnlyWidget {
     @Bind(variableName = "presetsApi")
@@ -49,7 +50,7 @@ public class WidgetPrecalcList extends AnnotatedImportOnlyWidget {
 
 
     public WidgetPrecalcList() {
-        super(new ResourceLocation("dungeonsguide:gui/features/precalclist/precalclist.gui"));
+        super(Identifier.parse("dungeonsguide:gui/features/precalclist/precalclist.gui"));
         loadPresets();
     }
 
@@ -66,7 +67,7 @@ public class WidgetPrecalcList extends AnnotatedImportOnlyWidget {
 
     @On(functionName = "create")
     public void createNew() {
-        Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 
         PathfindPreset pathfindPreset = new PathfindPreset();
         PathfindPresetRegistry.getINSTANCE().register(pathfindPreset);
@@ -75,19 +76,15 @@ public class WidgetPrecalcList extends AnnotatedImportOnlyWidget {
 
     @On(functionName = "import")
     public void importFile() {
-        Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 
         new Thread(DungeonsGuide.THREAD_GROUP, this::_importFile).start();
     }
 
     @On(functionName = "docs")
     public void docs() {
-        Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
-        try {
-            Desktop.getDesktop().browse(new URI("https://docs.dungeons.guide/docs/pathfinding/presets/"));
-        } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
-        }
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        Util.getPlatform().openUri("https://docs.dungeons.guide/docs/pathfinding/presets/");
     }
 
 
@@ -97,19 +94,15 @@ public class WidgetPrecalcList extends AnnotatedImportOnlyWidget {
 
 
         try {
-            Frame parent = new Frame();
-            FileDialog dialog = new FileDialog(parent, "Select Import Target", FileDialog.LOAD);
-            dialog.setFilenameFilter((dir, name) -> name.endsWith(".zip"));
-            dialog.setFile("*.zip");
-            dialog.setVisible(true);
+            String chosen;
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                PointerBuffer filters = stack.mallocPointer(1);
+                filters.put(stack.UTF8("*.zip")).flip();
+                chosen = TinyFileDialogs.tinyfd_openFileDialog("Select Import Target", null, filters, "Dungeons Guide Preset Export", false);
+            }
+            if (chosen == null) return;
 
-            File[] chosen = dialog.getFiles();
-            if (chosen.length == 0) return;
-
-            File target = chosen[0];
-
-            parent.dispose();
-            dialog.dispose();
+            File target = new File(chosen);
 
 
             WidgetNotificationProgress progress = new WidgetNotificationProgress(uuid, "Importing Preset :: "+target.getName());
@@ -209,7 +202,7 @@ public class WidgetPrecalcList extends AnnotatedImportOnlyWidget {
                     .titleColor(0xFF00FF00)
                     .build(), 5000));
 
-            Minecraft.getMinecraft().addScheduledTask(() -> {
+            Minecraft.getInstance().execute(() -> {
                 addPreset(preset);
             });
         } catch (Exception e) {

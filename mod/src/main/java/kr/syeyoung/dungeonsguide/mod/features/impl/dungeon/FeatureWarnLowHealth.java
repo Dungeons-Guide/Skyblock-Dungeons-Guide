@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
 
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
 import kr.syeyoung.dungeonsguide.mod.config.types.TCInteger;
@@ -32,10 +33,14 @@ import kr.syeyoung.dungeonsguide.mod.gui.elements.richtext.TextSpan;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard.Objective;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard.Score;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard.ScoreboardManager;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+
+import java.util.regex.Pattern;
 
 
 public class FeatureWarnLowHealth extends TextHUDFeature {
+    private static final Pattern TEAMMATE = Pattern.compile("\\[.] .+ [\\d,]+❤");
+
     public FeatureWarnLowHealth() {
         super("Dungeon HUD.Alerts", "Low Health Warning", "Warn if someone is on low health", "dungeon.lowhealthwarn");
         addParameter("threshold", new FeatureParameter<Integer>("threshold", "Health Threshold", "Health Threshold for this feature to be toggled. default to 500", 500, TCInteger.INSTANCE));
@@ -70,9 +75,10 @@ public class FeatureWarnLowHealth extends TextHUDFeature {
         Objective objective = ScoreboardManager.INSTANCE.getSidebarObjective();
         if (objective == null) return new TextSpan(new NullTextStyle(), "");
         for (Score sc : objective.getScores()) {
-            String line = sc.getVisibleName();
-            String stripped = TextUtils.keepScoreboardCharacters(TextUtils.stripColor(line));
-            if (line.contains("[") && line.endsWith("❤")) {
+            Component line = sc.getLine();
+            String visible = TextUtils.getVisibleText(line);
+            if (TEAMMATE.matcher(visible).matches()) {
+                String stripped = visible.replace(",", "").replace("❤", "").trim();
                 String name = stripped.split(" ")[stripped.split(" ").length - 2];
                 int health = Integer.parseInt(stripped.split(" ")[stripped.split(" ").length - 1]);
                 if (health < lowestHealth) {

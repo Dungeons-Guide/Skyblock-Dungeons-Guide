@@ -18,9 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab;
 
-import com.google.common.base.Objects;
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.teams.Team;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.teams.TeamManager;
 import lombok.Getter;
@@ -28,10 +26,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.client.resources.SkinManager;
-import net.minecraft.util.IChatComponent;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.WorldSettings.GameType;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.level.GameType;
 
 @RequiredArgsConstructor
 public class TabListEntry {
@@ -43,89 +42,71 @@ public class TabListEntry {
     @Getter @Setter
     private int ping;
     @Getter
-    private IChatComponent displayName;
+    private Component displayName;
 
-    @Getter
-    private String formatted;
+    private Component effectiveName;
+    private Team effectiveNameTeam;
+    private int effectiveNameVersion;
 
-    public void setDisplayName(IChatComponent displayName) {
+    public void setDisplayName(Component displayName) {
         this.displayName = displayName;
-        formatted = displayName == null ? null : displayName.getFormattedText();
     }
 
-    public String getEffectiveName() {
-        if (formatted != null) return formatted;
+    public Component getEffectiveName() {
+        if (displayName != null) return displayName;
 
-        Team team = TeamManager.INSTANCE.getPlayerTeam(gameProfile.getName());
-        if (team != null) {
-            return team.getPrefix() + gameProfile.getName() + team.getSuffix();
-        }
-        return gameProfile.getName();
-    }
-    public String getEffectiveWithoutName() {
-        if (formatted != null) return formatted;
+        Team team = TeamManager.INSTANCE.getPlayerTeam(gameProfile.name());
+        if (effectiveName != null && team == effectiveNameTeam && (team == null || team.getVersion() == effectiveNameVersion)) return effectiveName;
 
-        Team team = TeamManager.INSTANCE.getPlayerTeam(gameProfile.getName());
-        if (team != null) {
-            return team.getPrefix() + team.getSuffix();
+        if (team == null) {
+            effectiveName = Component.literal(gameProfile.name());
+        } else {
+            effectiveName = Component.empty()
+                    .append(team.getPrefix() == null ? Component.empty() : team.getPrefix())
+                    .append(Component.literal(gameProfile.name()))
+                    .append(team.getSuffix() == null ? Component.empty() : team.getSuffix());
         }
-        return gameProfile.getName();
+        effectiveNameTeam = team;
+        effectiveNameVersion = team == null ? 0 : team.getVersion();
+        return effectiveName;
     }
 
 
     private boolean playerTexturesLoaded = false;
-    private ResourceLocation locationSkin;
-    private ResourceLocation locationCape;
-    private String skinType;
-
+    private PlayerSkin skin;
 
     public boolean hasLocationSkin() {
-        return this.locationSkin != null;
+        return this.skin != null;
+    }
+
+    private static String skinType(PlayerSkin skin) {
+        return skin.model() == PlayerModelType.SLIM ? "slim" : "default";
     }
 
     public String getSkinType() {
-        return this.skinType == null ? DefaultPlayerSkin.getSkinType(this.gameProfile.getId()) : this.skinType;
+        return skinType(this.skin == null ? DefaultPlayerSkin.get(this.gameProfile) : this.skin);
     }
 
-    public ResourceLocation getLocationSkin() {
-        if (this.locationSkin == null) {
+    public Identifier getLocationSkin() {
+        if (this.skin == null) {
             this.loadPlayerTextures();
         }
-
-        return (ResourceLocation) Objects.firstNonNull(this.locationSkin, DefaultPlayerSkin.getDefaultSkin(this.gameProfile.getId()));
+        return (this.skin == null ? DefaultPlayerSkin.get(this.gameProfile) : this.skin).body().texturePath();
     }
 
-    public ResourceLocation getLocationCape() {
-        if (this.locationCape == null) {
+    public Identifier getLocationCape() {
+        if (this.skin == null) {
             this.loadPlayerTextures();
         }
-
-        return this.locationCape;
+        return this.skin == null || this.skin.cape() == null ? null : this.skin.cape().texturePath();
     }
+
     protected void loadPlayerTextures() {
         synchronized(this) {
             if (!this.playerTexturesLoaded) {
                 this.playerTexturesLoaded = true;
-                Minecraft.getMinecraft().getSkinManager().loadProfileTextures(this.gameProfile, new SkinManager.SkinAvailableCallback() {
-                    public void skinAvailable(MinecraftProfileTexture.Type type, ResourceLocation location, MinecraftProfileTexture profileTexture) {
-                        switch (type) {
-                            case SKIN:
-                                TabListEntry.this.locationSkin = location;
-                                TabListEntry.this.skinType = profileTexture.getMetadata("model");
-                                if (TabListEntry.this.skinType == null) {
-                                    TabListEntry.this.skinType = "default";
-                                }
-                                break;
-                            case CAPE:
-                                TabListEntry.this.locationCape = location;
-                        }
-
-                    }
-                }, true);
+                Minecraft.getInstance().getSkinManager().get(this.gameProfile).thenAccept(loaded -> loaded.ifPresent(skin -> TabListEntry.this.skin = skin));
             }
-
         }
     }
-
-
 }

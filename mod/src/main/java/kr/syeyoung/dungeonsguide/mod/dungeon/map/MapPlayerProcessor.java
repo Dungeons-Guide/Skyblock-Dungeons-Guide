@@ -25,22 +25,24 @@ import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.DungeonContext;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemMap;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.Vec4b;
-import net.minecraft.world.storage.MapData;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.level.saveddata.maps.MapDecoration;
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.awt.*;
 import java.util.Map;
+import net.minecraft.network.chat.Component;
 
 public class MapPlayerProcessor {
 
-   private static final Minecraft mc = Minecraft.getMinecraft();
+   private static final Minecraft mc = Minecraft.getInstance();
     private final DungeonContext context;
     @Getter
     private final BiMap<String, String> mapIconToPlayerMap = HashBiMap.create();
@@ -52,7 +54,7 @@ public class MapPlayerProcessor {
     }
 
     private static void error(String prefix) {
-        ChatTransmitter.addToQueue(new ChatComponentText(ChatTransmitter.prefix + prefix));
+        ChatTransmitter.addToQueue(Component.literal(ChatTransmitter.prefix + prefix));
     }
 
 
@@ -62,13 +64,13 @@ public class MapPlayerProcessor {
             waitDelay++;
             return;
         }
-        ItemStack stack = mc.thePlayer.inventory.getStackInSlot(8);
+        ItemStack stack = mc.player.getInventory().getItem(8);
 
-        if (stack == null || !(stack.getItem() instanceof ItemMap)) {
+        if (stack.isEmpty() || !(stack.getItem() instanceof MapItem)) {
             return;
         }
 
-        MapData mapData = ((ItemMap) stack.getItem()).getMapData(stack, mc.theWorld);
+        MapItemSavedData mapData = MapItem.getSavedData(stack, mc.level);
 
         if (mapData != null && mapIconToPlayerMap.size() < context.getPlayers().size()) {
             getPlayersFromMap(mapData);
@@ -77,27 +79,27 @@ public class MapPlayerProcessor {
     }
 
 
-    private void getPlayersFromMap(MapData mapdata) {
-        int lim = Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16;
+    private void getPlayersFromMap(MapItemSavedData mapdata) {
+        int lim = Minecraft.getInstance().options.renderDistance().get() * 16;
         lim = lim * lim;
 
         if (context.getScaffoldParser() == null) return;
-        for (Map.Entry<String, Vec4b> stringVec4bEntry : mapdata.mapDecorations.entrySet()) {
+        for (Map.Entry<String, MapDecoration> stringVec4bEntry : mapdata.decorations.entrySet()) {
             String mapDecString = stringVec4bEntry.getKey();
-            Vec4b vec4 = stringVec4bEntry.getValue();
-            if (vec4.func_176110_a() == 1) continue;
+            MapDecoration vec4 = stringVec4bEntry.getValue();
+            if (vec4.type().is(MapDecorationTypes.FRAME)) continue;
 
             if (!mapIconToPlayerMap.containsValue(mapDecString)) {
-                int x = vec4.func_176112_b() / 2 + 64;
-                int y = vec4.func_176113_c() / 2 + 64;
+                int x = vec4.x() / 2 + 64;
+                int y = vec4.y() / 2 + 64;
                 BlockPos worldPos = context.getScaffoldParser().getDungeonMapLayout().mapPointToWorldPoint(new Point(x, y));
-                if (Minecraft.getMinecraft().thePlayer.getDistanceSq(worldPos) > lim) continue; // too far away
+                if (worldPos.distToLowCornerSqr(Minecraft.getInstance().player.getX(), Minecraft.getInstance().player.getY(), Minecraft.getInstance().player.getZ()) > lim) continue; // too far away
                 String potentialPlayer = null;
 
                 int players = 0;
 
                 for (String player : context.getPlayers()) {
-                    if (player.equals(Minecraft.getMinecraft().thePlayer.getName())) continue;
+                    if (player.equals(Minecraft.getInstance().player.getGameProfile().name())) continue;
                     if (!mapIconToPlayerMap.containsKey(player) && isPlayerNear(player, worldPos)) {
                         potentialPlayer = player;
                         players++;
@@ -112,10 +114,10 @@ public class MapPlayerProcessor {
     }
 
     private boolean isPlayerNear(String player, BlockPos mapPos) {
-        EntityPlayer entityPlayer = mc.theWorld.getPlayerEntityByName(player);
+        Player entityPlayer = mc.level.players().stream().filter(p -> p.getGameProfile().name().equals(player)).findFirst().orElse(null);
 
         if (entityPlayer != null && !entityPlayer.isInvisible()) {
-            BlockPos pos = entityPlayer.getPosition();
+            BlockPos pos = entityPlayer.blockPosition();
             int dx = mapPos.getX() - pos.getX();
             int dz = mapPos.getZ() - pos.getZ();
             return dx * dx + dz * dz < 256; // deviation is within 16 blocks

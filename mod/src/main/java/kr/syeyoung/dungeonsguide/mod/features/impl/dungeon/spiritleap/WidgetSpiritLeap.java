@@ -15,14 +15,14 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabList;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabListEntry;
 import kr.syeyoung.dungeonsguide.mod.utils.TabListUtil;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.inventory.GuiChest;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Items;
-import net.minecraft.inventory.Slot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,7 +32,7 @@ import java.util.Map;
 public class WidgetSpiritLeap extends AnnotatedImportOnlyWidget {
     private MapConfiguration mapConfiguration = new MapConfiguration();
     public WidgetSpiritLeap() {
-        super(new ResourceLocation("dungeonsguide:gui/features/spiritleap/spiritleap.gui"));
+        super(Identifier.parse("dungeonsguide:gui/features/spiritleap/spiritleap.gui"));
         MapConfiguration defaultConfig = FeatureRegistry.DUNGEON_MAP2.getMapConfiguration();
         mapConfiguration.setMapScale(1.0);
         mapConfiguration.setBorder(defaultConfig.getBorder());
@@ -61,9 +61,9 @@ public class WidgetSpiritLeap extends AnnotatedImportOnlyWidget {
             String name = TabListUtil.getPlayerNameWithChecks(playerInfo);
             if (name == null) continue;
 
-            EntityPlayer entityplayer = Minecraft.getMinecraft().theWorld.getPlayerEntityByName(name);
+            Player entityplayer = Minecraft.getInstance().level.players().stream().filter(p -> p.getGameProfile().name().equals(name)).findFirst().orElse(null);
 
-            overlays.add(new MapOverlayPlayerClickable(playerInfo, entityplayer == Minecraft.getMinecraft().thePlayer ? mapConfiguration.getSelfSettings() : mapConfiguration.getTeammateSettings(), nameMap.get(name)));
+            overlays.add(new MapOverlayPlayerClickable(playerInfo, entityplayer == Minecraft.getInstance().player ? mapConfiguration.getSelfSettings() : mapConfiguration.getTeammateSettings(), nameMap.get(name)));
         }
 
         return overlays;
@@ -81,30 +81,30 @@ public class WidgetSpiritLeap extends AnnotatedImportOnlyWidget {
 
     public void onChestUpdate(WindowUpdateEvent windowUpdateEvent) {
         if (windowUpdateEvent == null) {
-            GuiChest guiChest = GuiScreenAdapterChestOverride.getAdapter(getDomElement()).getGuiChest();
+            ContainerScreen guiChest = GuiScreenAdapterChestOverride.getAdapter(getDomElement()).getGuiChest();
             if (guiChest == null) {
                 slotMap.clear();
             } else {
                 for (int x = 1; x<=7; x++) {
                     int y = 1;
                     int i = y * 9 + x;
-                    Slot s = guiChest.inventorySlots.getSlot(i);
+                    Slot s = guiChest.getMenu().getSlot(i);
                     WarpTarget prev = slotMap.remove(i);
-                    if (s == null || !s.getHasStack() || s.getStack().getItem() != Items.skull) { continue; }
+                    if (s == null || !s.hasItem() || !s.getItem().is(Items.PLAYER_HEAD)) { continue; }
 
-                    slotMap.put(i, new WarpTarget(s.getStack(), i));
+                    slotMap.put(i, new WarpTarget(s.getItem(), i));
                 }
 
             }
         } else {
             if (windowUpdateEvent.getPacketSetSlot() != null) {
-                int i = windowUpdateEvent.getPacketSetSlot().func_149173_d();
+                int i = windowUpdateEvent.getPacketSetSlot().getSlot();
 
-                ItemStack stack = windowUpdateEvent.getPacketSetSlot().func_149174_e();
+                ItemStack stack = windowUpdateEvent.getPacketSetSlot().getItem();
 
                 if (i / 9 < 3) {
                     WarpTarget prev = slotMap.remove(i);
-                    if (stack != null && stack.getItem() == Items.skull) {
+                    if (!stack.isEmpty() && stack.is(Items.PLAYER_HEAD)) {
 //                    if (prev == null) prev = new WidgetPartyElement(this, i);
 //                    prev.update(PartyFinderParty.fromItemStack(stack));
 //                        System.out.println(stack.getTagCompound());
@@ -116,9 +116,9 @@ public class WidgetSpiritLeap extends AnnotatedImportOnlyWidget {
                     int y = 1;
                     int i = y * 9 + x;
 
-                    ItemStack item = windowUpdateEvent.getWindowItems().getItemStacks()[i];
+                    ItemStack item = windowUpdateEvent.getWindowItems().items().get(i);
                     WarpTarget prev = slotMap.remove(i);
-                    if (item == null || item.getItem() != Items.skull) { continue; }
+                    if (item.isEmpty() || !item.is(Items.PLAYER_HEAD)) { continue; }
 
                     slotMap.put(i, new WarpTarget(item, i));
                 }
@@ -126,7 +126,7 @@ public class WidgetSpiritLeap extends AnnotatedImportOnlyWidget {
         }
         nameMap.clear();
         for (Map.Entry<Integer, WarpTarget> integerWarpTargetEntry : slotMap.entrySet()) {
-            nameMap.put(TextUtils.stripColor(integerWarpTargetEntry.getValue().getItemStack().getDisplayName()), integerWarpTargetEntry.getValue());
+            nameMap.put(TextUtils.getVisibleText(integerWarpTargetEntry.getValue().getItemStack().getHoverName()), integerWarpTargetEntry.getValue());
         }
         update();
     }
@@ -146,7 +146,7 @@ public class WidgetSpiritLeap extends AnnotatedImportOnlyWidget {
         }
 
         for (Map.Entry<Integer, WarpTarget> integerWarpTargetEntry : slotMap.entrySet()) {
-            this.api.getValue().addWidget(new WidgetLeapPlayer(integerWarpTargetEntry.getValue(), map.get(TextUtils.stripColor(integerWarpTargetEntry.getValue().getItemStack().getDisplayName()))));
+            this.api.getValue().addWidget(new WidgetLeapPlayer(integerWarpTargetEntry.getValue(), map.get(TextUtils.getVisibleText(integerWarpTargetEntry.getValue().getItemStack().getHoverName()))));
         }
     }
 }

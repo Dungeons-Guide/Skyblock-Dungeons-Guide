@@ -19,29 +19,28 @@
 package kr.syeyoung.dungeonsguide.mod;
 
 import kr.syeyoung.dungeonsguide.mod.events.impl.KeyBindPressedEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.InputEvent;
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
+import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.KeyInputEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.MouseInputEvent;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class Keybinds
 {
 
     @SubscribeEvent
-    public void onTogglePathfindStatus(InputEvent.KeyInputEvent keyInputEvent) {
-        if (Keyboard.getEventKeyState() && !Keyboard.isRepeatEvent()) {
-            int key = Keyboard.getEventKey() == 0 ? Keyboard.getEventCharacter() + 256 : Keyboard.getEventKey();
+    public void onTogglePathfindStatus(KeyInputEvent keyInputEvent) {
+        if (keyInputEvent.action == KeyInputEvent.Action.PRESS) {
+            InputConstants.Key key = InputConstants.getKey(keyInputEvent.keyEvent);
             KeyBindPressedEvent keyBindPressedEvent = new KeyBindPressedEvent(key);
-            MinecraftForge.EVENT_BUS.post(keyBindPressedEvent);
+            DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(keyBindPressedEvent);
         }
     }
     @SubscribeEvent
-    public void onMousePressed(InputEvent.MouseInputEvent mouseInputEvent) {
-        if (Mouse.getEventButtonState()) {
-            int key = Mouse.getEventButton() - 100;
+    public void onMousePressed(MouseInputEvent mouseInputEvent) {
+        if (mouseInputEvent.action == MouseInputEvent.Action.PRESS) {
+            InputConstants.Key key = InputConstants.Type.MOUSE.getOrCreate(mouseInputEvent.buttonInfo.button());
             KeyBindPressedEvent keyBindPressedEvent = new KeyBindPressedEvent(key);
-            MinecraftForge.EVENT_BUS.post(keyBindPressedEvent);
+            DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(keyBindPressedEvent);
         }
     }
 }

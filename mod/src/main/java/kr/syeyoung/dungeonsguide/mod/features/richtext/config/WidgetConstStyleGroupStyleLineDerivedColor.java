@@ -18,16 +18,17 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.richtext.config;
 
+import java.util.stream.Collectors;
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
 import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
 import kr.syeyoung.dungeonsguide.mod.gui.Widget;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.MinecraftTooltip;
-import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.MouseTooltip;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.PopupMgr;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.utils.cursor.EnumCursor;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Arrays;
 import java.util.List;
@@ -41,16 +42,16 @@ public class WidgetConstStyleGroupStyleLineDerivedColor extends AnnotatedImportO
     @Bind(variableName = "value")
     public final BindableAttribute<Widget> value = new BindableAttribute<>(Widget.class);
 
-    private List<String> hover;
+    private List<Component> hover;
     private Supplier<Boolean> eraseEvaluator;
     public WidgetConstStyleGroupStyleLineDerivedColor(String name, Supplier<Boolean> erase, boolean isPresent, AColor derivedColor, String eraseReason) {
-        super(new ResourceLocation("dungeonsguide:gui/config/text/styleline.gui"));
+        super(Identifier.parse("dungeonsguide:gui/config/text/styleline.gui"));
         this.name.setValue(name);
         this.eraseEvaluator = erase;
         refresh();
 
         if (erase.get())
-            hover = Arrays.asList(eraseReason.split("\n"));
+            hover = Arrays.stream(eraseReason.split("\n")).map(Component::literal).collect(Collectors.toList());
 
         this.value.setValue(new WidgetConstColor(isPresent, derivedColor));
     }
@@ -59,45 +60,47 @@ public class WidgetConstStyleGroupStyleLineDerivedColor extends AnnotatedImportO
         this.erase.setValue(eraseEvaluator.get() ? "show" : "hide");
     }
 
-    private MinecraftTooltip actualTooltip = new MinecraftTooltip();
-    private MouseTooltip tooltip = null;
+    private final MinecraftTooltip tooltip = new MinecraftTooltip();
+    private boolean tooltipOpen;
     @Override
     public boolean mouseMoved(int absMouseX, int absMouseY, double relMouseX, double relMouseY, boolean childHandled) {
         if (childHandled) return false;
         if (hover == null) return false;
         getDomElement().setCursor(EnumCursor.NOT_ALLOWED);
-        List<String> toHover = hover;
+        List<Component> toHover = hover;
 
         if (toHover != null)
-            actualTooltip.setTooltip(toHover);
+            tooltip.setTooltip(toHover);
 
-        if (toHover == null && this.tooltip != null) {
+        if (toHover == null && tooltipOpen) {
             PopupMgr.getPopupMgr(getDomElement())
-                    .closePopup(this.tooltip);
-            this.tooltip = null;
-        } else if (toHover != null && this.tooltip == null)
+                    .closePopup(tooltip);
+            tooltipOpen = false;
+        } else if (toHover != null && !tooltipOpen) {
+            tooltipOpen = true;
             PopupMgr.getPopupMgr(getDomElement())
-                    .openPopup(this.tooltip = new MouseTooltip(actualTooltip), (a) -> {
-                        this.tooltip = null;
+                    .openPopup(tooltip, (a) -> {
+                        tooltipOpen = false;
                     });
+        }
         return false;
     }
 
     @Override
     public void mouseExited(int absMouseX, int absMouseY, double relMouseX, double relMouseY) {
-        if (this.tooltip != null) {
+        if (tooltipOpen) {
             PopupMgr.getPopupMgr(getDomElement())
-                    .closePopup(this.tooltip, null);
-            this.tooltip = null;
+                    .closePopup(tooltip, null);
+            tooltipOpen = false;
         }
     }
 
     @Override
     public void onUnmount() {
-        if (this.tooltip != null) {
+        if (tooltipOpen) {
             PopupMgr.getPopupMgr(getDomElement())
-                    .closePopup(this.tooltip, null);
-            this.tooltip = null;
+                    .closePopup(tooltip, null);
+            tooltipOpen = false;
         }
         super.onUnmount();
     }

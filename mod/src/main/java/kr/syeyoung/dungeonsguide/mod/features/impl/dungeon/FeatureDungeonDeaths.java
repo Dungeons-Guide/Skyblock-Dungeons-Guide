@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
@@ -34,16 +35,15 @@ import kr.syeyoung.dungeonsguide.mod.features.richtext.TextHUDFeature;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.richtext.TextSpan;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabList;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabListEntry;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.ChatComponentText;
-import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraft.network.chat.MutableComponent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import net.minecraft.network.chat.Component;
 
 public class FeatureDungeonDeaths extends TextHUDFeature {
     public FeatureDungeonDeaths() {
@@ -111,12 +111,14 @@ public class FeatureDungeonDeaths extends TextHUDFeature {
         return dummyText;
     }
 
+    private static final ComponentMatcher DEATHS = ComponentMatcher.compile("^§[al]Team Deaths: §f");
+
     public int getTotalDeaths() {
         if (!SkyblockStatus.isOnDungeon()) return 0;
         for (TabListEntry tabListEntry : TabList.INSTANCE.getTabListEntries()) {
-            String name = tabListEntry.getEffectiveName();
-            if (name.contains("Deaths")) {
-                String whatever = TextUtils.keepIntegerCharactersOnly(TextUtils.keepScoreboardCharacters(TextUtils.stripColor(name)));
+            Component name = tabListEntry.getEffectiveName();
+            if (DEATHS.matches(name)) {
+                String whatever = TextUtils.keepIntegerCharactersOnly(TextUtils.getVisibleText(name));
                 if (whatever.isEmpty()) break;
                 return Integer.parseInt(whatever);
             }
@@ -130,36 +132,36 @@ public class FeatureDungeonDeaths extends TextHUDFeature {
         return d;
     }
 
-    Pattern deathPattern = Pattern.compile("§r§c ☠ (.+?)§r§7 .+and became a ghost.+");
-    Pattern meDeathPattern = Pattern.compile("§r§c ☠ §r§7You .+and became a ghost.+");
+    private static final ComponentMatcher DEATH_START = ComponentMatcher.compile("^§c ☠ ");
+    private static final ComponentMatcher BECAME_GHOST = ComponentMatcher.compile("§7and became a ghost");
 
     @DGEventHandler(ignoreDisabled = true)
     public void onDungeonEnd(DungeonLeftEvent dungeonEndedEvent) {
         this.deaths.clear();
     }
     @DGEventHandler()
-    public void onChat(ClientChatReceivedEvent clientChatReceivedEvent) {
+    public void onChat(ChatReceivedEvent clientChatReceivedEvent) {
         if (clientChatReceivedEvent.type == 2) return;
         if (!SkyblockStatus.isOnDungeon()) return;
         DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
         if (context == null) return;
 
-        String txt = clientChatReceivedEvent.message.getFormattedText();
-        Matcher m = deathPattern.matcher(txt);
-        if (m.matches()) {
-            String nickname = TextUtils.stripColor(m.group(1));
+        Component message = clientChatReceivedEvent.message;
+        if (!DEATH_START.matches(message) || !BECAME_GHOST.matches(message)) return;
+        String visible = TextUtils.getVisibleText(message);
+        String name = visible.substring(visible.indexOf('☠') + 1).trim().split(" ")[0];
+        if (!name.equals("You")) {
+            String nickname = name;
             int deaths = getDeaths().getOrDefault(nickname, 0);
             getDeaths().put(nickname, deaths + 1);
-            context.getRecorder().createEvent(new DungeonDeathEvent(nickname, txt, deaths));
-            ChatTransmitter.sendDebugChat(new ChatComponentText("Death verified :: "+nickname+" / "+(deaths + 1)));
-        }
-        Matcher m2 = meDeathPattern.matcher(txt);
-        if (m2.matches()) {
+            context.getRecorder().createEvent(new DungeonDeathEvent(nickname, message, deaths));
+            ChatTransmitter.sendDebugChat(Component.literal("Death verified :: "+nickname+" / "+(deaths + 1)));
+        } else {
             String nickname = "me";
             int deaths = getDeaths().getOrDefault(nickname, 0);
             getDeaths().put(nickname, deaths + 1);
-            context.getRecorder().createEvent(new DungeonDeathEvent(Minecraft.getMinecraft().thePlayer.getName(), txt, deaths));
-            ChatTransmitter.sendDebugChat(new ChatComponentText("Death verified :: me / "+(deaths + 1)));
+            context.getRecorder().createEvent(new DungeonDeathEvent(Minecraft.getInstance().player.getGameProfile().name(), message, deaths));
+            ChatTransmitter.sendDebugChat(Component.literal("Death verified :: me / "+(deaths + 1)));
         }
     }
 }

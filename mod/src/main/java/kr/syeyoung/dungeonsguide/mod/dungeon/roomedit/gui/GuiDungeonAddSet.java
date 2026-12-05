@@ -20,39 +20,59 @@ package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui;
 
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingWorldInteraction;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.valueedit.ValueEditOffsetPointSet;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MButton;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MPanelScaledGUI;
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MValue;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.Widget;
+import kr.syeyoung.dungeonsguide.mod.gui.elements.Navigator;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
+import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class GuiDungeonAddSet extends MGui {
+public class GuiDungeonAddSet extends AnnotatedImportOnlyWidget implements EditingWorldInteraction {
+
+    @Bind(variableName = "start")
+    public final BindableAttribute<Widget> startValue = new BindableAttribute<>(Widget.class);
+    @Bind(variableName = "end")
+    public final BindableAttribute<Widget> endValue = new BindableAttribute<>(Widget.class);
 
     private final ValueEditOffsetPointSet valueEditOffsetPointSet;
-
-    private final MButton add;
-    private final MButton back;
-
 
     @Getter
     private final OffsetPoint start;
     @Getter
     private final OffsetPoint end;
 
-    public void onWorldRender(float partialTicks) {
+    private boolean last = false;
+
+    @Override
+    public void renderWorld(RenderWorldEvent event) {
         for (OffsetPoint pos:getBlockPoses()) {
-            RenderUtils.highlightBlock(pos.getBlockPos(EditingContext.getEditingContext().getRoom()), new Color(0,255,255,50), partialTicks);
+            RenderUtils.highlightBlock(event.container, pos.getBlockPos(EditingContext.getEditingContext().getRoom()), new Color(0,255,255,50), event.partialTicks);
         }
-        RenderUtils.highlightBlock(start.getBlockPos(EditingContext.getEditingContext().getRoom()), new Color(255,0,0,100), partialTicks);
-        RenderUtils.highlightBlock(end.getBlockPos(EditingContext.getEditingContext().getRoom()), new Color(0,255,0,100), partialTicks);
+        RenderUtils.highlightBlock(event.container, start.getBlockPos(EditingContext.getEditingContext().getRoom()), new Color(255,0,0,100), event.partialTicks);
+        RenderUtils.highlightBlock(event.container, end.getBlockPos(EditingContext.getEditingContext().getRoom()), new Color(0,255,0,100), event.partialTicks);
+    }
+
+    @Override
+    public void onBlockClicked(BlockPos pos) {
+        if (last)
+            end.setPosInWorld(EditingContext.getEditingContext().getRoom(), pos);
+        else
+            start.setPosInWorld(EditingContext.getEditingContext().getRoom(), pos);
+
+        last = !last;
     }
 
     public List<OffsetPoint> getBlockPoses() {
@@ -79,67 +99,34 @@ public class GuiDungeonAddSet extends MGui {
     }
 
     public GuiDungeonAddSet(final ValueEditOffsetPointSet processorParameterEditPane) {
-        MPanelScaledGUI scaledGUI = new MPanelScaledGUI();
-        scaledGUI.setScale(new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor());
-        getMainPanel().add(scaledGUI);
-
-
+        super(Identifier.parse("dungeonsguide:gui/features/roomedit/add_set.gui"));
         this.valueEditOffsetPointSet = processorParameterEditPane;
-        scaledGUI.setBackgroundColor(new Color(17, 17, 17, 179));
-        {
-            start = new OffsetPoint(EditingContext.getEditingContext().getRoom(), Minecraft.getMinecraft().thePlayer.getPosition());
-            end = new OffsetPoint(EditingContext.getEditingContext().getRoom(), Minecraft.getMinecraft().thePlayer.getPosition());
-        }
-        {
-            MValue mValue = new MValue(start, Collections.emptyList());
-            mValue.setBounds(new Rectangle(0,0,150,20));
-            scaledGUI.add(mValue);
-            MValue mValue2 = new MValue(end,Collections.emptyList());
-            mValue2.setBounds(new Rectangle(0,20,150,20));
-            scaledGUI.add(mValue2);
-        }
-        {
-            add = new MButton() {
-                @Override
-                public void resize(int parentWidth, int parentHeight) {
-                    setBounds(new Rectangle(0,parentHeight - 20, parentWidth / 2, 20));
-                }
-            };
-            add.setText("Add");
-            add.setBackgroundColor(Color.red);
-            add.setOnActionPerformed(new Runnable() {
-                @Override
-                public void run() {
-                    add();
-                    EditingContext.getEditingContext().goBack();
-                }
-            });
+        start = new OffsetPoint(EditingContext.getEditingContext().getRoom(), Minecraft.getInstance().player.blockPosition());
+        end = new OffsetPoint(EditingContext.getEditingContext().getRoom(), Minecraft.getInstance().player.blockPosition());
 
-            back = new MButton(){
-                @Override
-                public void resize(int parentWidth, int parentHeight) {
-                    setBounds(new Rectangle(parentWidth / 2,parentHeight - 20, parentWidth / 2, 20));
-                }
-            };
-            back.setText("Go back");
-            back.setBackgroundColor(Color.green);
-            back.setOnActionPerformed(new Runnable() {
-                @Override
-                public void run() {
-                    EditingContext.getEditingContext().goBack();
-                }
-            });
-            scaledGUI.add(add);
-            scaledGUI.add(back);
-        }
+        startValue.setValue(new RoomEditValueRow(start, Collections.emptyList()));
+        endValue.setValue(new RoomEditValueRow(end, Collections.emptyList()));
+    }
+
+    @On(functionName = "add")
+    public void addAndBack() {
+        add();
+        Navigator.getNavigator(getDomElement()).goBack();
+    }
+
+    @On(functionName = "back")
+    public void back() {
+        Navigator.getNavigator(getDomElement()).goBack();
     }
 
     @Override
-    public void initGui() {
-        super.initGui();
-        // update bounds
-        int w = 200 * new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor(),
-                h = 300 * new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
-        getMainPanel().getChildComponents().get(0).setBounds(new Rectangle(10, Math.min((Minecraft.getMinecraft().displayHeight - h) / 2, Minecraft.getMinecraft().displayHeight),w,h));
+    public void onMount() {
+        EditingContext.getEditingContext().setWorldInteraction(this);
+    }
+
+    @Override
+    public void onUnmount() {
+        super.onUnmount();
+        EditingContext.getEditingContext().setWorldInteraction(null);
     }
 }

@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.chat;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessResult;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessor;
@@ -26,10 +28,10 @@ import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.EventHandlerRegistry;
 import lombok.AllArgsConstructor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiMainMenu;
-import net.minecraft.client.gui.GuiMultiplayer;
-import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.realms.RealmsBridge;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ServerList;
 
 import java.net.HttpURLConnection;
 import java.net.ProtocolException;
@@ -79,18 +81,20 @@ public class ChatRoutine {
         }
     }
 
+    private static final ComponentMatcher SEPARATOR = ComponentMatcher.compile("^§[9m]----------");
+
     @AllArgsConstructor
     public static class ActionListen implements Action{
-        Consumer<List<String>> callback;
+        Consumer<List<Component>> callback;
 
         @Override
         public void execute(Runnable next) {
             ChatProcessor.INSTANCE.subscribe(new ChatSubscriber() {
                 int state = 0;
-                List<String> lol = new ArrayList<>();
+                List<Component> lol = new ArrayList<>();
                 @Override
-                public ChatProcessResult process(String txt, Map<String, Object> context) {
-                    if (txt.startsWith("§9§m----------")) {
+                public ChatProcessResult process(Component txt, Map<String, Object> context) {
+                    if (SEPARATOR.matches(txt)) {
                         state++;
                     }
                     if (state > 0) {
@@ -98,7 +102,7 @@ public class ChatRoutine {
                     }
                     if (state == 2){
                         callback.accept(lol);
-                        Minecraft.getMinecraft().addScheduledTask(next);
+                        Minecraft.getInstance().execute(next);
                         return ChatProcessResult.REMOVE_LISTENER;
                     }
                     return ChatProcessResult.NONE;
@@ -109,17 +113,17 @@ public class ChatRoutine {
 
     @AllArgsConstructor
     public static class ActionListen2 implements Action{
-        Predicate<String> starting;
-        Consumer<String> callback;
+        Predicate<Component> starting;
+        Consumer<Component> callback;
 
         @Override
         public void execute(Runnable next) {
             ChatProcessor.INSTANCE.subscribe(new ChatSubscriber() {
                 @Override
-                public ChatProcessResult process(String txt, Map<String, Object> context) {
+                public ChatProcessResult process(Component txt, Map<String, Object> context) {
                     if (starting.test(txt)) {
                         callback.accept(txt);
-                        Minecraft.getMinecraft().addScheduledTask(next);
+                        Minecraft.getInstance().execute(next);
                         return ChatProcessResult.REMOVE_LISTENER;
                     }
                     return ChatProcessResult.NONE;
@@ -133,17 +137,17 @@ public class ChatRoutine {
 
         @Override
         public void execute(Runnable next) {
-            Minecraft.getMinecraft().theWorld.sendQuittingDisconnectingPacket();
-            Minecraft.getMinecraft().loadWorld((WorldClient)null);
-            GuiMultiplayer guiMultiplayer;
-            Minecraft.getMinecraft().displayGuiScreen(guiMultiplayer = new GuiMultiplayer(new GuiMainMenu()));
+            JoinMultiplayerScreen guiMultiplayer;
+            Minecraft.getInstance().level.disconnect(ClientLevel.DEFAULT_QUIT_MESSAGE);
+            Minecraft.getInstance().disconnect(guiMultiplayer = new JoinMultiplayerScreen(new TitleScreen()), false);
             ses.schedule(() -> {
-                Minecraft.getMinecraft().addScheduledTask(() -> {
-                    guiMultiplayer.selectServer(0);
-                    guiMultiplayer.connectToSelected();
+                Minecraft.getInstance().execute(() -> {
+                    ServerList servers = new ServerList(Minecraft.getInstance());
+                    servers.load();
+                    guiMultiplayer.join(servers.get(0));
 
                     ses.schedule(() -> {
-                        Minecraft.getMinecraft().addScheduledTask(next::run);
+                        Minecraft.getInstance().execute(next::run);
                     }, 10, TimeUnit.SECONDS);
                 });
             }, 3, TimeUnit.SECONDS);
@@ -166,7 +170,7 @@ public class ChatRoutine {
         @Override
         public void execute(Runnable next) {
             ses.schedule(() -> {
-                Minecraft.getMinecraft().addScheduledTask(next);
+                Minecraft.getInstance().execute(next);
             }, ms, TimeUnit.MILLISECONDS);
         }
     }
@@ -184,10 +188,10 @@ public class ChatRoutine {
     public void justRun(Runnable runnable) {
         actions.add(new ActionRun(runnable));
     }
-    public void waitForPartyMessage(Consumer<List<String>> callback) {
+    public void waitForPartyMessage(Consumer<List<Component>> callback) {
         actions.add(new ActionListen(callback));
     }
-    public void waitForSingleMessageMatching(Predicate<String> matcher, Consumer<String> callback) {
+    public void waitForSingleMessageMatching(Predicate<Component> matcher, Consumer<Component> callback) {
         actions.add(new ActionListen2(matcher, callback));
     }
     public void justWait(int ms) {

@@ -18,16 +18,21 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.dataprovider.catacombs;
 
+import net.minecraft.world.level.block.Blocks;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.dataprovider.DungeonSpecificDataProvider;
-import net.minecraft.entity.item.EntityArmorStand;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.BlockPos;
-import net.minecraft.world.World;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.core.BlockPos;
+import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
 import org.jetbrains.annotations.Nullable;
 
-import javax.vecmath.Vector2d;
+import org.joml.Vector2d;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 
 public abstract class CatacombsDataProvider implements DungeonSpecificDataProvider {
@@ -35,14 +40,14 @@ public abstract class CatacombsDataProvider implements DungeonSpecificDataProvid
     private static final Set<Vector2d> directions = Sets.newHashSet(new Vector2d(0,1), new Vector2d(0, -1), new Vector2d(1, 0), new Vector2d(-1 , 0));
 
     @Nullable
-    static Vector2d getVector2d(World w, Collection<EntityArmorStand> armorStand, Set<Vector2d> directions) {
-        EntityArmorStand mort = armorStand.iterator().next();
-        BlockPos pos = mort.getPosition();
-        pos = pos.add(0, 3, 0);
+    static Vector2d getVector2d(DGWorld w, Collection<ArmorStand> armorStand, Set<Vector2d> directions) {
+        ArmorStand mort = armorStand.iterator().next();
+        BlockPos pos = mort.blockPosition();
+        pos = pos.offset(0, 3, 0);
         for (int i = 0; i < 5; i++) {
             for (Vector2d vector2d: directions) {
-                BlockPos test = pos.add(vector2d.x * i, 0, vector2d.y * i);
-                if (w.getChunkFromBlockCoords(test).getBlock(test) == Blocks.iron_bars) {
+                BlockPos test = BlockPos.containing(pos.getX() + vector2d.x * i, pos.getY(), pos.getZ() + vector2d.y * i);
+                if (w.getBlockState(test).is(Blocks.IRON_BARS)) {
                     return vector2d;
                 }
             }
@@ -50,8 +55,14 @@ public abstract class CatacombsDataProvider implements DungeonSpecificDataProvid
         return null;
     }
 
-    public static Collection<EntityArmorStand> getMorts(World w){
-        return w.getEntities(EntityArmorStand.class, input -> input.getName().equals("§bMort"));
+    private static final ComponentMatcher MORT = ComponentMatcher.compile("^§bMort$");
+
+    public static Collection<ArmorStand> getMorts(DGWorld w){
+        List<ArmorStand> morts = new ArrayList<>();
+        for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {
+            if (entity instanceof ArmorStand armorStand && MORT.matches(armorStand.getName())) morts.add(armorStand);
+        }
+        return morts;
     }
 
     /**
@@ -63,18 +74,18 @@ public abstract class CatacombsDataProvider implements DungeonSpecificDataProvid
      * @param dungeonName dungeon type e.g. master mode, currently unused
      * @return Block pos of the dungeon entrance
      */
-    public BlockPos findDoor(World w, String dungeonName) {
-        Collection<EntityArmorStand> armorStand = getMorts(w);
+    public BlockPos findDoor(DGWorld w, String dungeonName) {
+        Collection<ArmorStand> armorStand = getMorts(w);
 
         if (!armorStand.isEmpty()) {
-            EntityArmorStand mort = armorStand.iterator().next();
-            BlockPos pos = mort.getPosition();
-            pos = pos.add(0, 3, 0);
+            ArmorStand mort = armorStand.iterator().next();
+            BlockPos pos = mort.blockPosition();
+            pos = pos.offset(0, 3, 0);
             for (int i = 0; i < 5; i++) {
                 for (Vector2d vector2d:directions) {
-                    BlockPos test = pos.add(vector2d.x * i, 0, vector2d.y * i);
-                    if (w.getChunkFromBlockCoords(test).getBlock(test) == Blocks.iron_bars) {
-                        return pos.add(vector2d.x * (i + 2), -2, vector2d.y * (i+2));
+                    BlockPos test = BlockPos.containing(pos.getX() + vector2d.x * i, pos.getY(), pos.getZ() + vector2d.y * i);
+                    if (w.getBlockState(test).is(Blocks.IRON_BARS)) {
+                        return BlockPos.containing(pos.getX() + vector2d.x * (i + 2), pos.getY() - 2, pos.getZ() + vector2d.y * (i+2));
                     }
                 }
             }
@@ -82,8 +93,8 @@ public abstract class CatacombsDataProvider implements DungeonSpecificDataProvid
         return null;
     }
 
-    public Vector2d findDoorOffset(World w, String dungeonName) {
-        Collection<EntityArmorStand> armorStand = getMorts(w);
+    public Vector2d findDoorOffset(DGWorld w, String dungeonName) {
+        Collection<ArmorStand> armorStand = getMorts(w);
 
         if (!armorStand.isEmpty()) {
             return getVector2d(w, armorStand, directions);

@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.boxpuzzle;
 
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderHUDEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
@@ -28,20 +30,23 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.RoomProcessorGenerato
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
-import net.minecraft.block.Block;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.init.Blocks;
+import net.minecraft.client.gui.Font;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.util.*;
-import net.minecraft.world.World;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
+import kr.syeyoung.dungeonsguide.mod.dungeon.world.DGWorld;
 
 import java.awt.*;
 import java.util.List;
 import java.util.Queue;
 import java.util.*;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.util.Mth;
 
 public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
 
@@ -71,7 +76,7 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
     }
 
     private byte[][] buildCurrentState() {
-        World w = getDungeonRoom().getContext().getWorld();
+        DGWorld w = getDungeonRoom().getContext().getWorld();
         byte[][] board = new byte[poses.length][poses[0].length];
         for (int y = 0; y < poses.length; y++) {
             for (int x = 0; x < poses[0].length; x++) {
@@ -80,8 +85,8 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
                     continue;
                 }
                 BlockPos pos = poses[y][x];
-                Block b = w.getChunkFromBlockCoords(pos).getBlock(pos);
-                if (b == Blocks.air)
+                BlockState b = w.getBlockState(pos);
+                if (b.isAir())
                     board[y][x] = 0;
                 else
                     board[y][x] = 1;
@@ -128,7 +133,7 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
 
             calcDone = false;
             if (puzzleSolvingThread != null)
-                puzzleSolvingThread.stop();
+                puzzleSolvingThread.interrupt();
             puzzleSolvingThread = new BoxPuzzleSolvingThread(currBoard, 0, 6, new Runnable() {
                 @Override
                 public void run() {
@@ -144,7 +149,7 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
         if (calcDone2) {
             BoxPuzzleSolvingThread.Route semi_solution = puzzleSolvingThread.solution;
             if (semi_solution == null) {
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §eBox Solver §7:: §cCouldn't find solution involving less than 20 box moves within 3m concurrent possibility"));
+                ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §eBox Solver §7:: §cCouldn't find solution involving less than 20 box moves within 3m concurrent possibility"));
                 step = 0;
                 calcDone2 = false;
                 pathFindReq = true;
@@ -154,7 +159,7 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
                 return;
             } else{
                 solution = semi_solution.boxMoves;
-                ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: §eBox Solver §7:: Solution Found!"));
+                ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §eBox Solver §7:: Solution Found!"));
             }
             step = 0;
             lastState = currBoard;
@@ -182,7 +187,7 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
         }
 
         Point player = getPlayerPos(currBoard);
-        boolean currYState = Minecraft.getMinecraft().thePlayer.getPosition().getY() < 68;
+        boolean currYState = Minecraft.getInstance().player.blockPosition().getY() < 68;
         if (((currYState && !player.equals(lastPlayer)) || (currYState != yState) || (moved) || pathFindReq) && solution != null) {
             Point target = null;
             if (step < solution.size()) {
@@ -192,7 +197,7 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
             List<Point> semi_pathFound = pathfind(currBoard, player, target);
             pathFound = new LinkedList<BlockPos>();
             for (Point point : semi_pathFound) {
-                pathFound.add(poses[point.y][point.x].add(0,-1,0));
+                pathFound.add(poses[point.y][point.x].offset(0,-1,0));
             }
 
             lastPlayer = player;
@@ -216,7 +221,7 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
             List<Point> semi_pathFound = pathfind(currBoard, player, target);
             for (int i1 = semi_pathFound.size() - 1; i1 >= 0; i1--) {
                 Point point = semi_pathFound.get(i1);
-                totalPath.add(poses[point.y][point.x].add(0, -1, 0));
+                totalPath.add(poses[point.y][point.x].offset(0, -1, 0));
             }
 
             player = target;
@@ -228,9 +233,9 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
                 BlockPos pos = poses[fromY][fromX];
                 BlockPos pos2 = poses[boxMove.y][boxMove.x];
                 BlockPos dir = pos.subtract(pos2);
-                dir = new BlockPos(MathHelper.clamp_int(dir.getX(), -1,1), 0, MathHelper.clamp_double(dir.getZ(), -1, 1));
+                dir = new BlockPos(Mth.clamp(dir.getX(), -1,1), 0, Mth.clamp(dir.getZ(), -1, 1));
 
-                BlockPos highlight = pos2.add(dir);
+                BlockPos highlight = pos2.offset(dir);
                 totalPushedBlocks.add(highlight);
             }
         }
@@ -238,13 +243,13 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
 
     private boolean yState = true;
     public Point getPlayerPos(byte[][] map) {
-        BlockPos playerPos = Minecraft.getMinecraft().thePlayer.getPosition();
+        BlockPos playerPos = Minecraft.getInstance().player.blockPosition();
         int minDir = Integer.MAX_VALUE;
         Point pt = null;
         for (int y = 0; y < poses.length; y++) {
             for (int x = 0; x < poses[0].length; x++) {
                 if (map[y][x] == 1) continue;
-                int dir = (int) poses[y][x].distanceSq(playerPos);
+                int dir = (int) poses[y][x].distSqr(playerPos);
                 if (dir < minDir) {
                     minDir = dir;
                     pt = new Point(x,y);
@@ -316,39 +321,36 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
     }
 
     @Override
-    public void chatReceived(IChatComponent chat) {
+    public void chatReceived(Component chat) {
         if (!FeatureRegistry.SOLVER_BOX.isEnabled()) return;
-        if (chat.getFormattedText().toLowerCase().contains("recalc")) {
+        if (TextUtils.getVisibleText(chat).toLowerCase().contains("recalc")) {
             if (calcDone) {
                 calcReq = true;
-                Minecraft.getMinecraft().thePlayer.addChatMessage(new ChatComponentText("§eDungeons Guide :::: Recalculating Route..."));
+                Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal("§eDungeons Guide :::: Recalculating Route..."));
             } else {
                 calcReq = true;
-                Minecraft.getMinecraft().thePlayer.addChatMessage(new ChatComponentText("§eDungeons Guide :::: Currently Calculating Route..."));
+                Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.literal("§eDungeons Guide :::: Currently Calculating Route..."));
             }
         }
     }
 
     @Override
-    public void drawScreen(float partialTicks) {
-        super.drawScreen(partialTicks);
+    public void drawScreen(RenderHUDEvent event) {
+        super.drawScreen(event);
         if (!FeatureRegistry.SOLVER_BOX.isEnabled()) return;
         if (FeatureRegistry.SOLVER_BOX.disableText()) return;
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
-        GlStateManager.enableBlend();
-        GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        fr.drawString("Type \"recalc\" in chat to recalculate the solution", 0, 0, 0xFFFFFFFF);
+        Font fr = Minecraft.getInstance().font;
+        event.context.drawString("Type \"recalc\" in chat to recalculate the solution", 0, 0, 0xFFFFFFFF, false);
     }
 
     @Override
-    public void drawWorld(float partialTicks) {
-        super.drawWorld(partialTicks);
+    public void drawWorld(RenderWorldEvent event) {
+        super.drawWorld(event);
         if (!FeatureRegistry.SOLVER_BOX.isEnabled()) return;
         if (bugged) return;
         if (!calcDone) return;
         if (solution == null) return;
-        if (Minecraft.getMinecraft().thePlayer.getPosition().getY() < 68) {
+        if (Minecraft.getInstance().player.blockPosition().getY() < 68) {
             if (step < solution.size()) {
                 BoxPuzzleSolvingThread.BoxMove boxMove = solution.get(step);
                 int fromX = boxMove.x - boxMove.dx;
@@ -357,26 +359,26 @@ public class RoomProcessorBoxSolver extends GeneralRoomProcessor {
                 BlockPos pos = poses[fromY][fromX];
                 BlockPos pos2 = poses[boxMove.y][boxMove.x];
                 BlockPos dir = pos.subtract(pos2);
-                dir = new BlockPos(MathHelper.clamp_int(dir.getX(), -1, 1), 0, MathHelper.clamp_double(dir.getZ(), -1, 1));
+                dir = new BlockPos(Mth.clamp(dir.getX(), -1, 1), 0, Mth.clamp(dir.getZ(), -1, 1));
 
-                BlockPos highlight = pos2.add(dir);
-                AColor color = FeatureRegistry.SOLVER_BOX.getTargetColor().multiplyAlpha(MathHelper.clamp_double(Minecraft.getMinecraft().thePlayer.getPosition().distanceSq(highlight), 100, 255) / 255);
-                RenderUtils.highlightBoxAColor(AxisAlignedBB.fromBounds(highlight.getX(), highlight.getY(), highlight.getZ(), highlight.getX()+1, highlight.getY() + 1, highlight.getZ() + 1), color, partialTicks, false);
+                BlockPos highlight = pos2.offset(dir);
+                AColor color = FeatureRegistry.SOLVER_BOX.getTargetColor().multiplyAlpha(Mth.clamp(Minecraft.getInstance().player.blockPosition().distSqr(highlight), 100, 255) / 255);
+                RenderUtils.highlightBoxAColor(event.container, new AABB(highlight.getX(), highlight.getY(), highlight.getZ(), highlight.getX()+1, highlight.getY() + 1, highlight.getZ() + 1), color, event.partialTicks, false);
             }
 
             if (pathFound != null) {
-                RenderUtils.drawLines(pathFound, FeatureRegistry.SOLVER_BOX.getLineColor(), (float) FeatureRegistry.SOLVER_BOX.getLineWidth(), partialTicks, true);
+                RenderUtils.drawLines(event.container, pathFound, FeatureRegistry.SOLVER_BOX.getLineColor(), (float) FeatureRegistry.SOLVER_BOX.getLineWidth(), event.partialTicks, true);
             }
         } else {
             if (totalPath != null) {
-                RenderUtils.drawLines(totalPath, FeatureRegistry.SOLVER_BOX.getLineColor(), (float) FeatureRegistry.SOLVER_BOX.getLineWidth(), partialTicks, false);
+                RenderUtils.drawLines(event.container, totalPath, FeatureRegistry.SOLVER_BOX.getLineColor(), (float) FeatureRegistry.SOLVER_BOX.getLineWidth(), event.partialTicks, false);
             }
             if (totalPushedBlocks != null) {
                 for (int i = 0; i < totalPushedBlocks.size(); i++) {
                     BlockPos pos = totalPushedBlocks.get(i);
-                    RenderUtils.highlightBoxAColor(AxisAlignedBB.fromBounds(pos.getX(), pos.getY(), pos.getZ(), pos.getX()+1, pos.getY() + 1, pos.getZ() + 1),  FeatureRegistry.SOLVER_BOX.getTargetColor(), partialTicks, false);
-                    RenderUtils.drawTextAtWorld("#"+i, pos.getX()+0.5f, pos.getY() +0.5f, pos.getZ() + 0.5f, i != step ?
-                            RenderUtils.getColorAt(pos.getX(), pos.getY(), pos.getZ(), FeatureRegistry.SOLVER_BOX.getTextColor2()) : RenderUtils.getColorAt(pos.getX(), pos.getY(), pos.getZ(), FeatureRegistry.SOLVER_BOX.getTextColor()), 0.1f, false, false, partialTicks);
+                    RenderUtils.highlightBoxAColor(event.container, new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX()+1, pos.getY() + 1, pos.getZ() + 1),  FeatureRegistry.SOLVER_BOX.getTargetColor(), event.partialTicks, false);
+                    RenderUtils.drawTextAtWorld(event.container, "#"+i, pos.getX()+0.5f, pos.getY() +0.5f, pos.getZ() + 0.5f, i != step ?
+                            RenderUtils.getColorAt(pos.getX(), pos.getY(), pos.getZ(), FeatureRegistry.SOLVER_BOX.getTextColor2()) : RenderUtils.getColorAt(pos.getX(), pos.getY(), pos.getZ(), FeatureRegistry.SOLVER_BOX.getTextColor()), 0.1f, false, false, event.partialTicks);
                 }
             }
         }

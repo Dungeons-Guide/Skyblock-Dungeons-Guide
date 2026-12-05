@@ -18,33 +18,39 @@
 
 package kr.syeyoung.dungeonsguide.mod.overlay;
 
+import com.mojang.blaze3d.platform.cursor.CursorType;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenRenderEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenMouseEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenKeyboardEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenInitEvent;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
+import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.gui.RootDom;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.PopupMgr;
 import kr.syeyoung.dungeonsguide.mod.gui.primitive.ConstraintBox;
 import kr.syeyoung.dungeonsguide.mod.gui.primitive.Rect;
 import kr.syeyoung.dungeonsguide.mod.gui.primitive.Size;
+import kr.syeyoung.dungeonsguide.mod.render.gui.DGGuiRenderer;
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
+import kr.syeyoung.dungeonsguide.mod.render.gui.StencilImage;
 import kr.syeyoung.dungeonsguide.mod.utils.cursor.EnumCursor;
 import kr.syeyoung.dungeonsguide.mod.utils.cursor.GLCursors;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiChat;
-import net.minecraft.client.gui.ScaledResolution;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.profiler.Profiler;
-import net.minecraftforge.client.event.GuiScreenEvent;
-import net.minecraftforge.client.event.RenderGameOverlayEvent;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.GL11;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.util.Util;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderHUDEvent;
+import kr.syeyoung.dungeonsguide.mod.events.ListenerPriority;
+import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
 
-import java.io.IOException;
-
-import static org.lwjgl.opengl.GL11.GL_GREATER;
+import java.util.HashSet;
+import java.util.Set;
 
 public class OverlayManager {
     private final RootDom view;
@@ -53,6 +59,10 @@ public class OverlayManager {
     private static final OverlayManager INSTANCE = new OverlayManager();
     @Getter
     private final OverlayManagerRootWidget root = new OverlayManagerRootWidget();
+
+    private final StencilImage hudImage = new StencilImage("Dungeons Guide hud");
+    private final StencilImage screenImage = new StencilImage("Dungeons Guide overlay");
+    private final Set<Integer> pressedKeys = new HashSet<>();
 
 
     public static OverlayManager getEventHandler() {
@@ -66,7 +76,7 @@ public class OverlayManager {
     public static final String OVERLAY_TYPE_KEY = "OVERLAY_TYPE";
 
     private OverlayManager() {
-        this.mc = Minecraft.getMinecraft();
+        this.mc = Minecraft.getInstance();
 
         PopupMgr popupMgr = new PopupMgr();
         popupMgr.child.setValue(root);
@@ -79,97 +89,92 @@ public class OverlayManager {
     }
 
     @SubscribeEvent()
-    public void guiResize(GuiScreenEvent.InitGuiEvent.Post post){
-        Profiler profiler = Minecraft.getMinecraft().mcProfiler;
-        profiler.startSection("Dungeons Guide Overlay Lauout");
+    public void guiResize(ScreenInitEvent.Post post){
+        ProfilerFiller profiler = Profiler.get();
+        profiler.push("Dungeons Guide Overlay Lauout");
         try {
-            view.setRelativeBound(new Rect(0,0, Minecraft.getMinecraft().displayWidth, Minecraft.getMinecraft().displayHeight));
-            view.setAbsBounds(new Rect(0,0, Minecraft.getMinecraft().displayWidth, Minecraft.getMinecraft().displayHeight));
-            view.setSize(new Size(Minecraft.getMinecraft().displayWidth, Minecraft.getMinecraft().displayHeight));
+            int displayWidth = Minecraft.getInstance().getWindow().getWidth();
+            int displayHeight = Minecraft.getInstance().getWindow().getHeight();
+            view.setRelativeBound(new Rect(0,0, displayWidth, displayHeight));
+            view.setAbsBounds(new Rect(0,0, displayWidth, displayHeight));
+            view.setSize(new Size(displayWidth, displayHeight));
             view.getLayouter().layout(view, new ConstraintBox(
-                    Minecraft.getMinecraft().displayWidth,
-                    Minecraft.getMinecraft().displayWidth,
-                    Minecraft.getMinecraft().displayHeight,
-                    Minecraft.getMinecraft().displayHeight
+                    displayWidth,
+                    displayWidth,
+                    displayHeight,
+                    displayHeight
             ));
         } catch (Exception e) {
             FeatureCollectDiagnostics.queueSendLogAsync(e);
             e.printStackTrace();
         }
-        profiler.endSection();
+        profiler.pop();
     }
 
     @SubscribeEvent
-    public void renderOverlay(RenderGameOverlayEvent.Post postRender) {
-        if (!(postRender.type == RenderGameOverlayEvent.ElementType.ALL))
-            return;
+    public void renderOverlay(RenderHUDEvent.Post postRender) {
 
-        Profiler profiler = Minecraft.getMinecraft().mcProfiler;
-        profiler.startSection("Dungeons Guide - RenderGameOverlayEvent.Post :: Overlay");
+        ProfilerFiller profiler = Profiler.get();
+        profiler.push("Dungeons Guide - RenderGameOverlayEvent.Post :: Overlay");
         try {
             view.getContext().CONTEXT.put(OVERLAY_TYPE_KEY, OverlayType.UNDER_CHAT);
-            drawScreen(postRender.partialTicks);
+            drawScreen(postRender.partialTicks, hudImage, postRender.graphics);
         } catch (Exception e) {
             FeatureCollectDiagnostics.queueSendLogAsync(e);
             e.printStackTrace();
         }
-        profiler.endSection();
+        profiler.pop();
     }
 
     @SubscribeEvent
-    public void renderGui(GuiScreenEvent.DrawScreenEvent.Post postRender) {
-        Profiler profiler = Minecraft.getMinecraft().mcProfiler;
-        profiler.startSection("Dungeons Guide - DrawScreenEvent.Post :: Overlay");
+    public void renderGui(ScreenRenderEvent.Post postRender) {
+        ProfilerFiller profiler = Profiler.get();
+        profiler.push("Dungeons Guide - DrawScreenEvent.Post :: Overlay");
         try {
-            if (postRender.gui instanceof GuiChat)
+            if (postRender.gui instanceof ChatScreen)
                 view.getContext().CONTEXT.put(OVERLAY_TYPE_KEY, OverlayType.OVER_CHAT);
             else
                 view.getContext().CONTEXT.put(OVERLAY_TYPE_KEY, OverlayType.OVER_ANY);
-            drawScreen(postRender.renderPartialTicks);
+            drawScreen(postRender.renderPartialTicks, screenImage, postRender.graphics);
         } catch (Exception e) {
             FeatureCollectDiagnostics.queueSendLogAsync(e);
             e.printStackTrace();
         }
-        profiler.endSection();
+        profiler.pop();
     }
 
 
-    private void drawScreen( float partialTicks) {
-        int i = Mouse.getEventX();
-        int j = this.mc.displayHeight - Mouse.getEventY();
+    private void drawScreen(float partialTicks, StencilImage image, GuiGraphicsExtractor graphics) {
+        int displayWidth = Minecraft.getInstance().getWindow().getWidth();
+        int displayHeight = Minecraft.getInstance().getWindow().getHeight();
 
         if (view.isRelayoutRequested()) {
             view.setRelayoutRequested(false);
-            Profiler profiler = Minecraft.getMinecraft().mcProfiler;
-            profiler.startSection("Dungeons Guide Overlay Lauout");
+            ProfilerFiller profiler = Profiler.get();
+            profiler.push("Dungeons Guide Overlay Lauout");
             view.getLayouter().layout(view, new ConstraintBox(
-                    Minecraft.getMinecraft().displayWidth,
-                    Minecraft.getMinecraft().displayWidth,
-                    Minecraft.getMinecraft().displayHeight,
-                    Minecraft.getMinecraft().displayHeight
+                    displayWidth,
+                    displayWidth,
+                    displayHeight,
+                    displayHeight
             ));
-            profiler.endSection();
+            profiler.pop();
         }
-        ScaledResolution scaledResolution = new ScaledResolution(Minecraft.getMinecraft());
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(0,0,50);
-        GlStateManager.disableDepth();
-        GlStateManager.enableBlend();
-        GlStateManager.enableAlpha();
-        GlStateManager.alphaFunc(GL_GREATER, 0);
-        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);
-        GlStateManager.color(1, 1, 1, 1);
-        GlStateManager.scale(1.0 / scaledResolution.getScaleFactor(), 1.0 / scaledResolution.getScaleFactor(), 1.0d);
-        view.getRenderer().doRender(partialTicks, new RenderingContext(), view);
-        GlStateManager.alphaFunc(GL_GREATER, 0.1f);
-        GlStateManager.popMatrix();
-        GlStateManager.enableDepth();
-        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        RenderingContext context = new RenderingContext(displayHeight);
+        view.getRenderer().doRender(partialTicks, context, view);
+        image.ensureSize(displayWidth, displayHeight);
+        DGGuiRenderer.INSTANCE.submit(image, context.getStates());
+        image.extractComposite(graphics);
+
+        if (view.getCurrentCursor() != EnumCursor.DEFAULT) {
+            CursorType cursor = GLCursors.getCursor(view.getCurrentCursor());
+            if (cursor != null) graphics.requestCursor(cursor);
+        }
     }
 
-    private void keyTyped(char typedChar, int keyCode) throws IOException {
+    private void keyTyped(KeyEvent keyEvent) {
         try {
-            view.keyPressed0(typedChar, keyCode);
+            view.keyPressed0(keyEvent);
         } catch (Exception e) {
 
             FeatureCollectDiagnostics.queueSendLogAsync(e);
@@ -177,9 +182,9 @@ public class OverlayManager {
         }
     }
 
-    private void keyHeld(int keyCode, char typedChar) throws IOException {
+    private void charTyped(CharacterEvent characterEvent) {
         try {
-            view.keyHeld0(typedChar, keyCode);
+            view.charTyped0(characterEvent);
         } catch (Exception e) {
 
             FeatureCollectDiagnostics.queueSendLogAsync(e);
@@ -187,9 +192,9 @@ public class OverlayManager {
         }
     }
 
-    private void keyReleased(int keyCode, char typedChar) throws IOException {
+    private void keyHeld(KeyEvent keyEvent) {
         try {
-            view.keyReleased0(typedChar, keyCode);
+            view.keyHeld0(keyEvent);
         } catch (Exception e) {
 
             FeatureCollectDiagnostics.queueSendLogAsync(e);
@@ -197,7 +202,17 @@ public class OverlayManager {
         }
     }
 
-    private boolean mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+    private void keyReleased(KeyEvent keyEvent) {
+        try {
+            view.keyReleased0(keyEvent);
+        } catch (Exception e) {
+
+            FeatureCollectDiagnostics.queueSendLogAsync(e);
+                e.printStackTrace();
+        }
+    }
+
+    private boolean mouseClicked(int mouseX, int mouseY, int mouseButton) {
         try {
             return view.mouseClicked0(mouseX, mouseY
                     , mouseX, mouseY, mouseButton);
@@ -243,7 +258,6 @@ public class OverlayManager {
     }
 
 
-    private int touchValue;
     private int eventButton;
     private long lastMouseEvent;
 
@@ -251,69 +265,96 @@ public class OverlayManager {
     private int lastX, lastY;
 
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void handleMouseInput(GuiScreenEvent.MouseInputEvent.Pre mouseInputEvent) throws IOException {
-            int i = Mouse.getEventX();
-            int j = this.mc.displayHeight - Mouse.getEventY();
-            int k = Mouse.getEventButton();
+    @SubscribeEvent(priority = ListenerPriority.FIRST)
+    public void handleMouseClick(ScreenMouseEvent.Click mouseInputEvent) {
+        int i = GuiScreenAdapter.getMouseX();
+        int j = GuiScreenAdapter.getMouseY();
 
-            if (Mouse.getEventButtonState()) {
-                if (this.mc.gameSettings.touchscreen && this.touchValue++ > 0) {
-                    return;
-                }
+        this.eventButton = mouseInputEvent.buttonEvent.button();
+        this.lastMouseEvent = Util.getMillis();
+        if (this.mouseClicked(i, j, this.eventButton))
+            mouseInputEvent.setCanceled(true);
 
-                this.eventButton = k;
-                this.lastMouseEvent = Minecraft.getSystemTime();
-                if (this.mouseClicked(i, j, this.eventButton))
-                    mouseInputEvent.setCanceled(true);
-            } else if (k != -1) {
-                if (this.mc.gameSettings.touchscreen && --this.touchValue > 0) {
-                    return;
-                }
-
-                this.eventButton = -1;
-                this.mouseReleased(i, j, k);
-            } else if (this.eventButton != -1 && this.lastMouseEvent > 0L) {
-                long l = Minecraft.getSystemTime() - this.lastMouseEvent;
-                this.mouseClickMove(i, j, this.eventButton, l);
-            }
-            if (lastX != i || lastY != j) {
-                    EnumCursor prevCursor = view.getCurrentCursor();
-                    view.setCursor(EnumCursor.DEFAULT);
-                    this.mouseMove(i, j);
-                    EnumCursor newCursor = view.getCurrentCursor();
-                try {
-                    if (prevCursor != newCursor) Mouse.setNativeCursor(GLCursors.getCursor(newCursor));
-                } catch (Throwable e) {
-                   
-                        e.printStackTrace();
-                }
-            }
-
-
-            int wheel = Mouse.getEventDWheel();
-            if (wheel != 0) {
-                try {
-                    boolean cancel = view.mouseScrolled0(i, j, i, j, wheel);
-                    if (cancel) mouseInputEvent.setCanceled(true);
-                } catch (Exception e) {
-                    FeatureCollectDiagnostics.queueSendLogAsync(e);
-                    e.printStackTrace();
-                }
-            }
-            lastX = i;
-            lastY = j;
+        lastX = i;
+        lastY = j;
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void handleKeyboardInput(GuiScreenEvent.KeyboardInputEvent.Pre keyboardInputEvent) throws IOException {
-        if (Keyboard.getEventKeyState()) {
-            if (Keyboard.isRepeatEvent())
-                this.keyHeld(Keyboard.getEventKey(), Keyboard.getEventCharacter());
-            else
-                this.keyTyped(Keyboard.getEventCharacter(), Keyboard.getEventKey());
-        } else {
-            this.keyReleased(Keyboard.getEventKey(), Keyboard.getEventCharacter());
+    @SubscribeEvent(priority = ListenerPriority.FIRST)
+    public void handleMouseRelease(ScreenMouseEvent.Release mouseInputEvent) {
+        int i = GuiScreenAdapter.getMouseX();
+        int j = GuiScreenAdapter.getMouseY();
+
+        this.eventButton = -1;
+        this.mouseReleased(i, j, mouseInputEvent.buttonEvent.button());
+
+        lastX = i;
+        lastY = j;
+    }
+
+    @SubscribeEvent(priority = ListenerPriority.FIRST)
+    public void handleMouseDrag(ScreenMouseEvent.Drag mouseInputEvent) {
+        int i = GuiScreenAdapter.getMouseX();
+        int j = GuiScreenAdapter.getMouseY();
+
+        if (this.eventButton != -1 && this.lastMouseEvent > 0L) {
+            long l = Util.getMillis() - this.lastMouseEvent;
+            this.mouseClickMove(i, j, this.eventButton, l);
         }
+
+        lastX = i;
+        lastY = j;
+    }
+
+    @SubscribeEvent(priority = ListenerPriority.FIRST)
+    public void handleMouseMove(ScreenMouseEvent.Move mouseInputEvent) {
+        int i = GuiScreenAdapter.getMouseX();
+        int j = GuiScreenAdapter.getMouseY();
+
+        if (lastX != i || lastY != j) {
+            view.setCursor(EnumCursor.DEFAULT);
+            this.mouseMove(i, j);
+        }
+
+        lastX = i;
+        lastY = j;
+    }
+
+    @SubscribeEvent(priority = ListenerPriority.FIRST)
+    public void handleMouseScroll(ScreenMouseEvent.Scroll mouseInputEvent) {
+        int i = GuiScreenAdapter.getMouseX();
+        int j = GuiScreenAdapter.getMouseY();
+
+        int wheel = (int) (mouseInputEvent.scrollY * 120);
+        if (wheel != 0) {
+            try {
+                boolean cancel = view.mouseScrolled0(i, j, i, j, wheel);
+                if (cancel) mouseInputEvent.setCanceled(true);
+            } catch (Exception e) {
+                FeatureCollectDiagnostics.queueSendLogAsync(e);
+                e.printStackTrace();
+            }
+        }
+
+        lastX = i;
+        lastY = j;
+    }
+
+    @SubscribeEvent(priority = ListenerPriority.FIRST)
+    public void handleKeyPress(ScreenKeyboardEvent.Press.Pre keyboardInputEvent) {
+        if (pressedKeys.add(keyboardInputEvent.keyEvent.key()))
+            this.keyTyped(keyboardInputEvent.keyEvent);
+        else
+            this.keyHeld(keyboardInputEvent.keyEvent);
+    }
+
+    @SubscribeEvent(priority = ListenerPriority.FIRST)
+    public void handleKeyRelease(ScreenKeyboardEvent.Release.Pre keyboardInputEvent) {
+        pressedKeys.remove(keyboardInputEvent.keyEvent.key());
+        this.keyReleased(keyboardInputEvent.keyEvent);
+    }
+
+    @SubscribeEvent(priority = ListenerPriority.FIRST)
+    public void handleCharType(ScreenKeyboardEvent.Char.Pre keyboardInputEvent) {
+        this.charTyped(keyboardInputEvent.characterEvent);
     }
 }

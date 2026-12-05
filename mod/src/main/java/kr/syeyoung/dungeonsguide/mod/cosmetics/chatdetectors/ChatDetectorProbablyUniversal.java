@@ -19,12 +19,13 @@
 package kr.syeyoung.dungeonsguide.mod.cosmetics.chatdetectors;
 
 import kr.syeyoung.dungeonsguide.mod.cosmetics.surgical.ReplacementContext;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.cosmetics.surgical.SurgicalReplacer;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.event.ClickEvent;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.ChatStyle;
-import net.minecraft.util.IChatComponent;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,23 +33,24 @@ import java.util.List;
 
 public class ChatDetectorProbablyUniversal implements IChatDetector {
     @Override
-    public List<ReplacementContext> getReplacementContext(IChatComponent chatComponent) {
-        String formatted = chatComponent.getFormattedText();
-        if (!formatted.contains(": ")) return null;
+    public List<ReplacementContext> getReplacementContext(Component chatComponent) {
+        String visible = TextUtils.getVisibleText(chatComponent);
+        if (!visible.contains(": ")) return null;
 
 
         boolean correspondingEvFound = false;
-        for (IChatComponent iChatComponent : chatComponent) {
-            ClickEvent ev = iChatComponent.getChatStyle().getChatClickEvent();
-            if (ev != null) {
-                if (ev.getValue().startsWith("/msg")) correspondingEvFound = true;
-                if (ev.getValue().startsWith("/socialoptions")) correspondingEvFound = true;
-                if (ev.getValue().startsWith("/viewprofile")) correspondingEvFound = true;
+        for (Component iChatComponent : SurgicalReplacer.iterate(chatComponent)) {
+            ClickEvent ev = iChatComponent.getStyle().getClickEvent();
+            String value = ev instanceof ClickEvent.RunCommand runCommand ? runCommand.command()
+                    : ev instanceof ClickEvent.SuggestCommand suggestCommand ? suggestCommand.command() : null;
+            if (value != null) {
+                if (value.startsWith("/msg")) correspondingEvFound = true;
+                if (value.startsWith("/socialoptions")) correspondingEvFound = true;
+                if (value.startsWith("/viewprofile")) correspondingEvFound = true;
             }
         }
 
-        formatted = formatted.substring(0, formatted.indexOf(": "));
-        String name = TextUtils.stripColor(formatted);
+        String name = visible.substring(0, visible.indexOf(": "));
 
         String[] splited = name.split(" ");
         int backLen = 0;
@@ -61,7 +63,7 @@ public class ChatDetectorProbablyUniversal implements IChatDetector {
                 }
                 continue label;
             }
-            if (potentialName.equalsIgnoreCase(Minecraft.getMinecraft().getSession().getUsername()))
+            if (potentialName.equalsIgnoreCase(Minecraft.getInstance().getUser().getName()))
                 return Collections.singletonList(new ReplacementContext(
                         name.length() - backLen, potentialName, null
                 ));

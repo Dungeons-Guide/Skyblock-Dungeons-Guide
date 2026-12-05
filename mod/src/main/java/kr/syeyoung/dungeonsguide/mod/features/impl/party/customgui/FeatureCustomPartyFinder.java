@@ -18,6 +18,12 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.party.customgui;
 
+import java.util.List;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.component.ItemLore;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenOpenEvent;
 
 
 import com.google.gson.JsonObject;
@@ -29,15 +35,13 @@ import kr.syeyoung.dungeonsguide.mod.gui.elements.Scaler;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.ScaledResolution;
-import net.minecraft.client.gui.inventory.GuiChest;
-import net.minecraft.inventory.ContainerChest;
-import net.minecraft.inventory.IInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 public class FeatureCustomPartyFinder extends SimpleFeature {
     public FeatureCustomPartyFinder() {
@@ -76,18 +80,18 @@ public class FeatureCustomPartyFinder extends SimpleFeature {
     private WidgetPartyFinder widgetPartyFinder;
     private GuiScreenAdapterChestOverride guiScreenAdapter;
 
-    private String conditionCheck(GuiScreen guiScreen) {
-        if (!(guiScreen instanceof GuiChest)) return null;
-        GuiChest chest = (GuiChest) guiScreen;
-        if (!(chest.inventorySlots instanceof ContainerChest)) return null;
-        ContainerChest containerChest = (ContainerChest) chest.inventorySlots;
-        IInventory lower = containerChest.getLowerChestInventory();
+    private String conditionCheck(Screen guiScreen) {
+        if (!(guiScreen instanceof ContainerScreen)) return null;
+        ContainerScreen chest = (ContainerScreen) guiScreen;
+        if (!(chest.getMenu() instanceof ChestMenu)) return null;
+        ChestMenu containerChest = (ChestMenu) chest.getMenu();
+        Container lower = containerChest.getContainer();
         if (lower == null) return null;
-        return lower.getName();
+        return chest.getTitle().getString();
     }
 
     @DGEventHandler
-    public void onGuiOpen(GuiOpenEvent event) {
+    public void onGuiOpen(ScreenOpenEvent event) {
         String name = conditionCheck(event.gui);
         if (name == null) {
             widgetPartyFinder = null;
@@ -107,55 +111,51 @@ public class FeatureCustomPartyFinder extends SimpleFeature {
             widgetPartyFinder = new WidgetPartyFinder();
 
             Scaler scaler = new Scaler();
-            scaler.scale.setValue((double) new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor());
+            scaler.scale.setValue((double) Minecraft.getInstance().getWindow().getGuiScale());
             scaler.child.setValue(widgetPartyFinder);
             guiScreenAdapter = new GuiScreenAdapterChestOverride(scaler);
         }
-        guiScreenAdapter.setGuiChest((GuiChest) event.gui);
+        guiScreenAdapter.setGuiChest((ContainerScreen) event.gui);
 
         event.gui = guiScreenAdapter;
     }
 
+    private static final ComponentMatcher CURRENTLY_SELECTED = ComponentMatcher.compile("^§aCurrently Selected: §b");
     @DGEventHandler
     public void onGuiUpdate(WindowUpdateEvent windowUpdateEvent) {
         if (widgetPartyFinder != null) {
             widgetPartyFinder.onChestUpdate(windowUpdateEvent);
         }
 
-        if (Minecraft.getMinecraft().currentScreen instanceof GuiChest) {
-            GuiChest chest = (GuiChest) Minecraft.getMinecraft().currentScreen;
+        if (Minecraft.getInstance().gui.screen() instanceof ContainerScreen) {
+            ContainerScreen chest = (ContainerScreen) Minecraft.getInstance().gui.screen();
 
-            if (!(chest.inventorySlots instanceof ContainerChest)) return;
-            ContainerChest containerChest = (ContainerChest) chest.inventorySlots;
-            IInventory lower = containerChest.getLowerChestInventory();
-            if (lower == null || !lower.getName().equals("Catacombs Gate")) return;
+            if (!(chest.getMenu() instanceof ChestMenu)) return;
+            ChestMenu containerChest = (ChestMenu) chest.getMenu();
+            Container lower = containerChest.getContainer();
+            if (lower == null || !chest.getTitle().getString().equals("Catacombs Gate")) return;
 
             ItemStack item = null;
             if (windowUpdateEvent.getWindowItems() != null) {
-                if (windowUpdateEvent.getWindowItems().getItemStacks().length <= 47) return;
-                item = windowUpdateEvent.getWindowItems().getItemStacks()[47];
+                if (windowUpdateEvent.getWindowItems().items().size() <= 45) return;
+                item = windowUpdateEvent.getWindowItems().items().get(45);
 
             } else if (windowUpdateEvent.getPacketSetSlot() != null) {
-                if (windowUpdateEvent.getPacketSetSlot().func_149173_d() != 47) return;
-                item = windowUpdateEvent.getPacketSetSlot().func_149174_e();
+                if (windowUpdateEvent.getPacketSetSlot().getSlot() != 45) return;
+                item = windowUpdateEvent.getPacketSetSlot().getItem();
             }
-            if (item == null) return;
+            if (item.isEmpty()) return;
 
-            NBTTagCompound stackTagCompound = item.getTagCompound();
-            if (stackTagCompound.hasKey("display", 10)) {
-                NBTTagCompound nbtTagCompound = stackTagCompound.getCompoundTag("display");
+            List<Component> nbtTagList1 = item.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines();
 
-                if (nbtTagCompound.getTagId("Lore") == 9) {
-                    NBTTagList nbtTagList1 = nbtTagCompound.getTagList("Lore", 8);
-
-                    for (int i = 0; i < nbtTagList1.tagCount(); i++) {
-                        String str = nbtTagList1.getStringTagAt(i);
-                        if (str.startsWith("§aCurrently Selected")) {
-                            lastClass = str.substring(24);
-                        }
-                    }
+            for (int i = 0; i < nbtTagList1.size(); i++) {
+                Component line = nbtTagList1.get(i);
+                if (CURRENTLY_SELECTED.matches(line)) {
+                    String str = line.getString();
+                    lastClass = str.substring(str.indexOf(": ") + 2);
                 }
             }
+
         }
     }
 }

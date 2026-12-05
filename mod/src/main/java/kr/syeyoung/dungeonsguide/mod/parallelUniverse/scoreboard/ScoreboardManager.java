@@ -64,6 +64,12 @@ public class ScoreboardManager {
     }
 
 
+    public void removeScoreFromAll(String playerName) {
+        for (Objective objective : objectiveMap.values()) {
+            objective.removeScore(playerName);
+        }
+    }
+
     public void clear() {
         objectiveMap.clear();
         belowNameObjective = null; tablistObjective = null; sidebarObjective = null;

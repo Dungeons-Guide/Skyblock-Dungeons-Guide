@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.party;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessResult;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessor;
@@ -25,17 +26,16 @@ import kr.syeyoung.dungeonsguide.mod.chat.ChatSubscriber;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.events.impl.HypixelJoinedEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.StompConnectedEvent;
-import kr.syeyoung.dungeonsguide.mod.features.impl.advanced.FeatureTestPeople;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import kr.syeyoung.dungeonsguide.mod.stomp.StompHeader;
 import kr.syeyoung.dungeonsguide.mod.stomp.StompManager;
 import kr.syeyoung.dungeonsguide.mod.stomp.StompPayload;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.ChatComponentText;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraft.network.chat.MutableComponent;
+import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
 import org.apache.commons.io.IOUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -47,6 +47,7 @@ import java.security.SecureRandom;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import net.minecraft.network.chat.Component;
 
 public class PartyManager {
     public static final PartyManager INSTANCE = new PartyManager();
@@ -56,7 +57,7 @@ public class PartyManager {
     public PartyContext getPartyContext(boolean createIfNeeded) {
         PartyContext pc =  partyContext == null && createIfNeeded ? partyContext = new PartyContext() : partyContext;
         if (createIfNeeded)
-            pc.addRawMember(Minecraft.getMinecraft().getSession().getUsername());
+            pc.addRawMember(Minecraft.getInstance().getUser().getName());
         return pc;
     }
 
@@ -72,6 +73,12 @@ public class PartyManager {
 
     private Set<Consumer<PartyContext>> partyBuiltCallback = new HashSet<>();
 
+
+    private static final ComponentMatcher PARTY_MEMBERS_START = ComponentMatcher.compile("^§6Party Members ");
+    private static final ComponentMatcher PARTY_ROLE_LINE = ComponentMatcher.compile("^§eParty ");
+    private static final ComponentMatcher SEPARATOR = ComponentMatcher.compile("^§[9m]---------------------------");
+    private static final ComponentMatcher DUNGEON_GROUP_JOIN = ComponentMatcher.compile("§ejoined the dungeon group! \\(§b");
+    private static final ComponentMatcher PARTY_INVITE = ComponentMatcher.compile("§ehas invited you to join their party!");
 
     private final MessageMatcher NOT_IN_PARTY;
     private final MessageMatcher PARTY_CHANNEL;
@@ -98,7 +105,7 @@ public class PartyManager {
 
     private String processName(String name) {
         String username = null;
-        for (String s : TextUtils.stripColor(name).split(" ")) {
+        for (String s : name.split(" ")) {
             if (s.startsWith("[")) continue;
             username = s;
             break;
@@ -133,7 +140,7 @@ public class PartyManager {
         // Not in Party
         cp.subscribe(new ChatSubscriber() {
             @Override
-            public ChatProcessResult process(String str, Map<String, Object> a) {
+            public ChatProcessResult process(Component str, Map<String, Object> a) {
                 if (NOT_IN_PARTY.match(str, null)) {
                     PartyManager.this.leaveParty();
 
@@ -154,7 +161,7 @@ public class PartyManager {
         // All invite
         cp.subscribe(new ChatSubscriber() {
             @Override
-            public ChatProcessResult process(String str, Map<String, Object> a) {
+            public ChatProcessResult process(Component str, Map<String, Object> a) {
                 if (ALL_INVITE_ON.match(str, null)) {
                     PartyManager.this.getPartyContext(true).setAllInvite(true);
                     a.put("type", "allinvite_on");
@@ -171,16 +178,17 @@ public class PartyManager {
             boolean memberExpected;
             PartyContext partyContext = new PartyContext();
             @Override
-            public ChatProcessResult process(String txt, Map<String, Object> context) {
-                if (txt.startsWith("§6Party Members ")) {
+            public ChatProcessResult process(Component message, Map<String, Object> context) {
+                String txt = TextUtils.getVisibleText(message);
+                if (PARTY_MEMBERS_START.matches(message)) {
                     memberExpected = true;
                     partyContext = new PartyContext();
                     partyContext.setPartyModerator(new TreeSet<>(String.CASE_INSENSITIVE_ORDER));
                     partyContext.setPartyMember(new TreeSet<>(String.CASE_INSENSITIVE_ORDER));
                     context.put("type", "member_start");
-                } else if (txt.startsWith("§eParty ") && txt.contains(":")){
+                } else if (PARTY_ROLE_LINE.matches(message) && txt.contains(":")){
                     String role = txt.split(":")[0];
-                    String playerNames = TextUtils.stripColor(txt.split(":")[1]);
+                    String playerNames = txt.split(":")[1];
                     for (String s : playerNames.split(" ")) {
                         if (s.isEmpty()) continue;
                         if (s.equals("●")) continue;
@@ -201,7 +209,7 @@ public class PartyManager {
                     if (role.contains("Leader")) {
                         context.put("type", "member_leader");
                     }
-                } else if (txt.startsWith("§9§m---------------------------")) {
+                } else if (SEPARATOR.matches(message)) {
                     if (memberExpected) {
                         PartyContext old = getPartyContext(true);
                         old.setPartyOwner(partyContext.getPartyOwner());
@@ -241,7 +249,7 @@ public class PartyManager {
         cp.subscribe(new ChatSubscriber() {
             Map<String, String> matches = new HashMap<>();
             @Override
-            public ChatProcessResult process(String str, Map<String, Object> a) {
+            public ChatProcessResult process(Component str, Map<String, Object> a) {
                 if (PARTY_JOIN.match(str, matches)) {
                     String username = processName(matches.get("1"));
                     if (username != null) {
@@ -265,7 +273,7 @@ public class PartyManager {
                     a.put("type", "party_invite_exist");
                 } else if (INVITE_PERM.match(str, null)) {
                     a.put("type", "party_invite_noexist");
-                    String username = Minecraft.getMinecraft().getSession().getUsername();
+                    String username = Minecraft.getInstance().getUser().getName();
                     if (partyContext != null && PartyManager.this.getPartyContext().hasMember(username)) {
                         PartyManager.this.getPartyContext().setAllInvite(true);
                     }
@@ -277,7 +285,7 @@ public class PartyManager {
         cp.subscribe(new ChatSubscriber() {
             Map<String, String> matches = new HashMap<>();
             @Override
-            public ChatProcessResult process(String str, Map<String, Object> a) {
+            public ChatProcessResult process(Component str, Map<String, Object> a) {
                 if (TRANSFER.match(str, matches)) {
                     String newLeader = processName(matches.get("0"));
                     String oldLeader = processName(matches.get("1"));
@@ -337,22 +345,22 @@ public class PartyManager {
             boolean joined;
             Map<String, String> matches = new HashMap<>();
             @Override
-            public ChatProcessResult process(String str, Map<String, Object> context) {
+            public ChatProcessResult process(Component str, Map<String, Object> context) {
                 if (ACCEPT_INVITE_LEADER.match(str, matches)) {
                     String leader = processName(matches.get("1"));
                     partyContext = new PartyContext();
                     getPartyContext().setPartyOwner(leader);
-                    getPartyContext().addPartyMember(Minecraft.getMinecraft().getSession().getUsername());
+                    getPartyContext().addPartyMember(Minecraft.getInstance().getUser().getName());
                     context.put("type", "party_selfjoin_leader");
                     joined=  true;
                 } else if (ACCEPT_INVITE_MEMBERS.match(str, matches)) {
-                    String[] players = TextUtils.stripColor(matches.get("2")).split(" ");
+                    String[] players = matches.get("2").split(" ");
                     for (String player : players) {
                         if (player.startsWith("[")) continue;
                         getPartyContext().addRawMember(player);
                     }
                     context.put("type", "party_selfjoin_players");
-                } else if (str.startsWith("§9§m---------------------------") && joined) {
+                } else if (SEPARATOR.matches(str) && joined) {
                     joined = false;
                     getPartyContext().setRawMemberComplete(true);
                     joinedParty();
@@ -363,10 +371,10 @@ public class PartyManager {
         // Player Join Dungon
         cp.subscribe(new ChatSubscriber() {
             @Override
-            public ChatProcessResult process(String str, Map<String, Object> a) {
-                if (str.contains("§r§ejoined the dungeon group! (§r§b")) {
-                    String username = TextUtils.stripColor(str).split(" ")[3];
-                    if (username.equalsIgnoreCase(Minecraft.getMinecraft().getSession().getUsername())) {
+            public ChatProcessResult process(Component str, Map<String, Object> a) {
+                if (DUNGEON_GROUP_JOIN.matches(str)) {
+                    String username = TextUtils.getVisibleText(str).split(" ")[3];
+                    if (username.equalsIgnoreCase(Minecraft.getInstance().getUser().getName())) {
                         partyContext = new PartyContext();
                         PartyManager.this.requestPartyList((str2) -> {
                             PartyManager.this.potentialInvitenessChange();
@@ -402,7 +410,7 @@ public class PartyManager {
     }
 
     public static ChatSubscriber dashShredder() {
-        return (str, a) -> (int)a.get("removed") == 0 && str.startsWith("§9§m---------------------------") ? ChatProcessResult.REMOVE_LISTENER_AND_CHAT : ChatProcessResult.NONE;
+        return (str, a) -> (int)a.get("removed") == 0 && SEPARATOR.matches(str) ? ChatProcessResult.REMOVE_LISTENER_AND_CHAT : ChatProcessResult.NONE;
     }
 
     public static ChatSubscriber typeShredder(boolean end, String... types) {
@@ -451,7 +459,7 @@ public class PartyManager {
         playerInvAntiSpam.clear();
 
         getPartyContext().setPartyExistHypixel(false);
-        getPartyContext().setPartyOwner(Minecraft.getMinecraft().getSession().getUsername());
+        getPartyContext().setPartyOwner(Minecraft.getInstance().getUser().getName());
         getPartyContext().setPartyModerator(new TreeSet<>(String.CASE_INSENSITIVE_ORDER)); getPartyContext().setMemberComplete(true);
         getPartyContext().setPartyMember(new TreeSet<>(String.CASE_INSENSITIVE_ORDER)); getPartyContext().setModeratorComplete(true);
         getPartyContext().setAllInvite(false);
@@ -476,10 +484,10 @@ public class PartyManager {
     }
 
     public boolean isLeader() {
-        return partyContext != null && getPartyContext().hasLeader(Minecraft.getMinecraft().getSession().getUsername()); // "getUsername"
+        return partyContext != null && getPartyContext().hasLeader(Minecraft.getInstance().getUser().getName()); // "getUsername"
     }
     public boolean isModerator() {
-        return partyContext != null && getPartyContext().hasModerator(Minecraft.getMinecraft().getSession().getUsername());
+        return partyContext != null && getPartyContext().hasModerator(Minecraft.getInstance().getUser().getName());
     }
     public boolean canInvite() {
         return isLeader() || isModerator() || (partyContext != null && getPartyContext().getAllInvite() != null && getPartyContext().getAllInvite());
@@ -564,14 +572,10 @@ public class PartyManager {
         event.getStompInterface().subscribe("/user/queue/party.broadcast", (stompClient ,payload) -> {
             String broadCastPlayload = new JSONObject(payload).getString("payload");
             System.out.println("Received broadcast");
-            if(broadCastPlayload.startsWith("C:")) {
-                FeatureTestPeople.handlePartyBroadCast(broadCastPlayload);
-            }else {
-                try {
-                    ChatTransmitter.addToQueue(new ChatComponentText("§eDungeons Guide §7:: Message Broadcasted from player:: \n" + new JSONObject(payload).getString("payload")));
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
+            try {
+                ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: Message Broadcasted from player:: \n" + new JSONObject(payload).getString("payload")));
+            } catch (Exception e) {
+                e.printStackTrace();
             }
         });
         event.getStompInterface().subscribe("/user/queue/party.join", (stompClient ,payload) -> {
@@ -592,8 +596,8 @@ public class PartyManager {
             ChatProcessor.INSTANCE.addToChatQueue("/p accept "+invFrom, () -> {}, true);
             long end = System.currentTimeMillis() + 3000;
             ChatProcessor.INSTANCE.subscribe((str, a) -> {
-                if (!str.contains("§r§ehas invited you to join their party!")) return System.currentTimeMillis() > end ? ChatProcessResult.REMOVE_LISTENER : ChatProcessResult.NONE;
-                String[] messageSplit = TextUtils.stripColor(str).split(" ");
+                if (!PARTY_INVITE.matches(str)) return System.currentTimeMillis() > end ? ChatProcessResult.REMOVE_LISTENER : ChatProcessResult.NONE;
+                String[] messageSplit = TextUtils.getVisibleText(str).split("\\s+");
                 String inviter = null;
                 for (String s : messageSplit) {
                     if (s.startsWith("[")) continue;

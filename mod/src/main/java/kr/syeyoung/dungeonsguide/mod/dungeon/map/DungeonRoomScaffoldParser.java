@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.map;
 
+import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.DungeonContext;
@@ -28,15 +29,15 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.events.impl.DungeonRoomDiscoveredEvent;
 import kr.syeyoung.dungeonsguide.mod.utils.MapUtils;
 import lombok.Getter;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.Tuple;
-import net.minecraft.world.storage.MapData;
-import net.minecraftforge.common.MinecraftForge;
+import net.minecraft.network.chat.MutableComponent;
+import org.apache.commons.lang3.tuple.Pair;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 
-import javax.vecmath.Vector2d;
+import org.joml.Vector2d;
 import java.awt.*;
 import java.util.List;
 import java.util.*;
+import net.minecraft.network.chat.Component;
 
 public class DungeonRoomScaffoldParser {
     @Getter
@@ -44,7 +45,7 @@ public class DungeonRoomScaffoldParser {
     private DungeonContext context;
 
     @Getter
-    private MapData latestMapData;
+    private MapItemSavedData latestMapData;
 
     @Getter
     private final Map<Point, DungeonRoom> roomMap = new HashMap<>();
@@ -73,10 +74,10 @@ public class DungeonRoomScaffoldParser {
             roomMap.put(p, dungeonRoom);
         }
 
-        MinecraftForge.EVENT_BUS.post(new DungeonRoomDiscoveredEvent(dungeonRoom));
+        DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new DungeonRoomDiscoveredEvent(dungeonRoom));
     }
 
-    public void processMap(MapData mapData2) {
+    public void processMap(MapItemSavedData mapData2) {
         int roomHeight = (int) ((128.0 - dungeonMapLayout.getOriginPoint().y) / (dungeonMapLayout.getUnitRoomSize().height + dungeonMapLayout.getMapRoomGap()));
         int roomWidth = (int) ((128.0 - dungeonMapLayout.getOriginPoint().x) / (dungeonMapLayout.getUnitRoomSize().width + dungeonMapLayout.getMapRoomGap()));
         latestMapData = mapData2;
@@ -125,8 +126,8 @@ public class DungeonRoomScaffoldParser {
                     context.getRecorder().createEvent(new DungeonRoomDiscoverEvent(room.getUnitPoints().iterator().next(),
                             new SerializableBlockPos(room.getRoomBounds().getMin()), new SerializableBlockPos(room.getRoomBounds().getMax()),
                             room.getRoomBounds().getShape(), room.getColor()));
-                    ChatTransmitter.sendDebugChat(new ChatComponentText("New Map discovered! shape: " + room.getRoomBounds().getShape() + " color: " + room.getColor() + " unitPos: " + x + "," + y));
-                    ChatTransmitter.sendDebugChat(new ChatComponentText("New Map discovered! mapMin: " + room.getRoomBounds().getMin() + " mapMx: " + room.getRoomBounds().getMax()));
+                    ChatTransmitter.sendDebugChat(Component.literal("New Map discovered! shape: " + room.getRoomBounds().getShape() + " color: " + room.getColor() + " unitPos: " + x + "," + y));
+                    ChatTransmitter.sendDebugChat(Component.literal("New Map discovered! mapMin: " + room.getRoomBounds().getMin() + " mapMx: " + room.getRoomBounds().getMax()));
                     StringBuilder builder = new StringBuilder();
                     for (int dy = 0; dy < 4; dy++) {
                         builder.append("\n");
@@ -135,7 +136,7 @@ public class DungeonRoomScaffoldParser {
                             builder.append(isSet ? "O" : "X");
                         }
                     }
-                    ChatTransmitter.sendDebugChat(new ChatComponentText("Shape visual: " + builder));
+                    ChatTransmitter.sendDebugChat(Component.literal("Shape visual: " + builder));
                     // END
 
 
@@ -205,7 +206,7 @@ public class DungeonRoomScaffoldParser {
         byte unit1 = MapUtils.getMapColorAt(mapData, pt2.x, pt2.y);
 
         // 0: none 1: open door 2. unopen door 3: wither door 4. red door
-        Set<Tuple<Vector2d, EDungeonDoorType>> doorsAndStates = new HashSet<>();
+        Set<Pair<Vector2d, EDungeonDoorType>> doorsAndStates = new HashSet<>();
         final int halfWidth = dungeonMapLayout.getUnitRoomSize().width + 4;
         for (Vector2d door : doors) {
             int floorX = (int) Math.floor(door.x);
@@ -220,21 +221,21 @@ public class DungeonRoomScaffoldParser {
             Vector2d vector2d = new Vector2d(door.x - minX, door.y - minY);
 
             if (color == 0) {
-                doorsAndStates.add(new Tuple<>(vector2d, EDungeonDoorType.NONE));
+                doorsAndStates.add(Pair.of(vector2d, EDungeonDoorType.NONE));
             } else if (color == 85) {
-                doorsAndStates.add(new Tuple<>(vector2d, EDungeonDoorType.UNOPEN));
+                doorsAndStates.add(Pair.of(vector2d, EDungeonDoorType.UNOPEN));
             } else if (color == 119) {
-                doorsAndStates.add(new Tuple<>(vector2d, EDungeonDoorType.WITHER));
+                doorsAndStates.add(Pair.of(vector2d, EDungeonDoorType.WITHER));
             } else if (color == 18 && unit1 != 18) {
-                doorsAndStates.add(new Tuple<>(vector2d, EDungeonDoorType.BLOOD));
+                doorsAndStates.add(Pair.of(vector2d, EDungeonDoorType.BLOOD));
             } else {
-                doorsAndStates.add(new Tuple<>(vector2d, EDungeonDoorType.ENTRANCE));
+                doorsAndStates.add(Pair.of(vector2d, EDungeonDoorType.ENTRANCE));
             }
 
         }
 
 
-        return new DungeonRoom(ayConnected, shape, unit1, dungeonMapLayout.roomPointToWorldPoint(new Point(minX, minY)), dungeonMapLayout.roomPointToWorldPoint(new Point(maxX + 1, maxY + 1)).add(-1, 0, -1), context, doorsAndStates);
+        return new DungeonRoom(ayConnected, shape, unit1, dungeonMapLayout.roomPointToWorldPoint(new Point(minX, minY)), dungeonMapLayout.roomPointToWorldPoint(new Point(maxX + 1, maxY + 1)).offset(-1, 0, -1), context, doorsAndStates);
 
     }
 

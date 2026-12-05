@@ -24,6 +24,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.yggdrasil.ProfileResult;
 import kr.syeyoung.dungeonsguide.launcher.Main;
 import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
 import kr.syeyoung.dungeonsguide.launcher.auth.DgAuthUtil;
@@ -31,7 +32,7 @@ import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.VersionInfo;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfile;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.playerpreview.api.playerprofile.PlayerProfileParser;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.client.Minecraft;
 import org.apache.commons.io.IOUtils;
 
@@ -146,8 +147,8 @@ public class ApiFetcher {
 
     public static Optional<GameProfile> getSkinGameProfileByUUID(String uid, String nickname) throws IOException {
         GameProfile gameProfile = new GameProfile(UUID.fromString(uid), nickname);
-        GameProfile newProf = Minecraft.getMinecraft().getSessionService().fillProfileProperties(gameProfile, true);
-        return newProf == gameProfile ? Optional.empty() : Optional.of(newProf);
+        ProfileResult result = Minecraft.getInstance().services().sessionService().fetchProfile(gameProfile.id(), true);
+        return result == null ? Optional.empty() : Optional.of(result.profile());
     }
 
 

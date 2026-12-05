@@ -35,9 +35,9 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.GeneralRoomProcessor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
 import java.util.*;
@@ -77,9 +77,9 @@ public abstract class AbstractActionMove extends AbstractAction {
         BoundingBox boundingBox = new BoundingBox();
         for (OffsetVec3 offsetPoint : getTargetOffsetPointSet()) {
             Vec3 pos = offsetPoint.getPos(dungeonRoom);
-            boundingBox.addBoundingBox(new AxisAlignedBB(
-                    pos.xCoord - 0.1, pos.yCoord - 0.1, pos.zCoord - 0.1,
-                    pos.xCoord + 0.1, pos.yCoord + 0.1, pos.zCoord + 0.1
+            boundingBox.addBoundingBox(new AABB(
+                    pos.x - 0.1, pos.y - 0.1, pos.z - 0.1,
+                    pos.x + 0.1, pos.y + 0.1, pos.z + 0.1
             ));
         }
         return this.boundingBox = boundingBox;
@@ -87,7 +87,7 @@ public abstract class AbstractActionMove extends AbstractAction {
 
     public BlockPos getBeaconTargetPos(DungeonRoom dungeonRoom) {
         if (beaconTargetPos != null) return beaconTargetPos;
-        return beaconTargetPos = new BlockPos(targetVec3.getPos(dungeonRoom));
+        return beaconTargetPos = BlockPos.containing(targetVec3.getPos(dungeonRoom));
     }
 
     private Vec3 transformedTargetVec3;
@@ -102,7 +102,7 @@ public abstract class AbstractActionMove extends AbstractAction {
     //    @Override
 //    public boolean isComplete(DungeonRoom dungeonRoom) {
 //        return targets.stream().flatMap(a -> a.getOffsetPointSet().stream()).anyMatch(
-//                a-> a.getPos(dungeonRoom).squareDistanceTo(Minecraft.getMinecraft().thePlayer.getPositionVector()) < 0.625
+//                a-> a.getPos(dungeonRoom).squareDistanceTo(Minecraft.getInstance().player.getPositionVector()) < 0.625
 //        );
 //    }
 

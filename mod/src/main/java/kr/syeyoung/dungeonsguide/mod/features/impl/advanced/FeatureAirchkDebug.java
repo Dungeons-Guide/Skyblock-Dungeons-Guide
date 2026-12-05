@@ -24,11 +24,13 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.actions.RaytraceHelper;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
-import net.minecraft.init.Items;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.Vec3;
-import net.minecraftforge.client.event.RenderWorldLastEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import kr.syeyoung.dungeonsguide.mod.dungeon.world.MinecraftWorld;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
 
 import java.awt.*;
 import java.util.List;
@@ -42,8 +44,8 @@ public class FeatureAirchkDebug extends SimpleFeature {
     private List<PossibleMoveSpot> spots;
     @DGEventHandler(triggerOutOfSkyblock = true)
     public void onInteract(PlayerInteractEvent event) {
-        if (event.entityPlayer.getHeldItem() == null ||
-                event.entityPlayer.getHeldItem().getItem() != Items.golden_axe) {
+        if (event.entityPlayer.getMainHandItem().isEmpty() ||
+                !event.entityPlayer.getMainHandItem().is(Items.GOLDEN_AXE)) {
             return;
         }
         if (event.action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK && event.action != PlayerInteractEvent.Action.RIGHT_CLICK_AIR) {
@@ -53,13 +55,13 @@ public class FeatureAirchkDebug extends SimpleFeature {
             event.setCanceled(true);
             // reset
             Vec3 vec = new Vec3(event.pos.getX() + 0.5, event.pos.getY() + 0.5, event.pos.getZ() + 0.5);
-            AxisAlignedBB check = AxisAlignedBB.fromBounds(
-                    vec.xCoord - 3.1, vec.yCoord + 1.1, vec.zCoord -3.1,
-                    vec.xCoord + 3.1, vec.yCoord - 3.6, vec.zCoord + 3.1
+            AABB check = new AABB(
+                    vec.x - 3.1, vec.y + 1.1, vec.z -3.1,
+                    vec.x + 3.1, vec.y - 3.6, vec.z + 3.1
             );
 
             this.spots =
-                    RaytraceHelper.findMovespots(event.world, event.pos, a -> check.isVecInside(a), 3)
+                    RaytraceHelper.findMovespots(new MinecraftWorld(Minecraft.getInstance().level), event.pos, a -> check.contains(a), 3)
             ;
             System.out.println(spots);
         } else {
@@ -69,7 +71,7 @@ public class FeatureAirchkDebug extends SimpleFeature {
     }
 
     @DGEventHandler(triggerOutOfSkyblock = true)
-    public void renderworldLast(RenderWorldLastEvent event) {
+    public void renderworldLast(RenderWorldEvent event) {
         if (spots == null) return;
         int cnt = spots.size();
         int i = 0;
@@ -82,8 +84,8 @@ public class FeatureAirchkDebug extends SimpleFeature {
 
 
             for (OffsetVec3 offsetVec3 : spot.getOffsetPointSet()) {
-                RenderUtils.highlightBox(
-                        new AxisAlignedBB(
+                RenderUtils.highlightBox(event.container, 
+                        new AABB(
                                 offsetVec3.xCoord - 0.025f, offsetVec3.yCoord - 0.025f + 70, offsetVec3.zCoord - 0.025f,
                                 offsetVec3.xCoord + 0.025f, offsetVec3.yCoord + 0.025f + 70, offsetVec3.zCoord + 0.025f
                         ),
@@ -102,7 +104,7 @@ public class FeatureAirchkDebug extends SimpleFeature {
             cy /= spot.getOffsetPointSet().size();
             cz /= spot.getOffsetPointSet().size();
             cy += 0.2f;
-            RenderUtils.drawTextAtWorld(spot.getClusterId()+"/"+spot.isBlocked(), (float) cx, (float) cy, (float) cz, actual.getRGB(), 0.03f, false, true, event.partialTicks);
+            RenderUtils.drawTextAtWorld(event.container, spot.getClusterId()+"/"+spot.isBlocked(), (float) cx, (float) cy, (float) cz, actual.getRGB(), 0.03f, false, true, event.partialTicks);
 
 
         }

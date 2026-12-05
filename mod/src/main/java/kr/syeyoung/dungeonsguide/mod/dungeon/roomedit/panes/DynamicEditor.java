@@ -18,12 +18,12 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.panes;
 
-import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.elements.MParameter;
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.gui.RoomEditParameterRow;
 
 import java.util.List;
 
 public interface DynamicEditor {
-    void delete(MParameter parameter);
+    void delete(RoomEditParameterRow parameter);
 
     List<String> allowedClass();
 }

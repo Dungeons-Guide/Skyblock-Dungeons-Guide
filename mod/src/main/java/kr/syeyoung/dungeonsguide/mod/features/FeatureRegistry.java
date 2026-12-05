@@ -35,6 +35,7 @@ import kr.syeyoung.dungeonsguide.mod.features.impl.dungeon.map.FeatureDungeonMap
 import kr.syeyoung.dungeonsguide.mod.features.impl.dungeon.spiritleap.FeatureCustomLeapGui;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.*;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.ability.FeatureAbilityCooldown;
+import kr.syeyoung.dungeonsguide.mod.features.impl.etc.penguin.FeaturePenguins;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.tooltip.FeatureNotifications;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.FeaturePartyList;
 import kr.syeyoung.dungeonsguide.mod.features.impl.party.FeaturePartyReady;
@@ -185,7 +186,6 @@ public class FeatureRegistry {
 
 
     // Puzzle Solvers
-    public static final FeatureSolverBombdefuse SOLVER_BOMBDEFUSE = register(new FeatureSolverBombdefuse());
     public static final FeatureSolverKahoot SOLVER_KAHOOT = register(new FeatureSolverKahoot());
     public static final FeatureSolverBox SOLVER_BOX = register(new FeatureSolverBox());
     public static final FeatureSolverSilverfish SOLVER_SILVERFISH = register(new FeatureSolverSilverfish());
@@ -244,6 +244,7 @@ public class FeatureRegistry {
     public static final FeatureDebuggableMap ADVANCED_DEBUGGABLE_MAP = register(new FeatureDebuggableMap());
     public static final FeatureRoomCoordDisplay ADVANCED_COORDS = register(new FeatureRoomCoordDisplay());
     public static final FeatureDebugTrap ADVANCED_BAT = register(new FeatureDebugTrap());
+    public static final FeatureChatCapture DEBUG_CHAT_CAPTURE = register(new FeatureChatCapture());
 
     public static final SimpleFeature DEBUG_BLOCK_CACHING = register(new SimpleFeature("Debug","Enable block getBlockCaching", "Cache all world.getBlockState callls", "debug.blockcache"));
 
@@ -286,7 +287,6 @@ public class FeatureRegistry {
 
 
     public static final FeatureDungeonMap2 DUNGEON_MAP2 = register(new FeatureDungeonMap2());
-//    public static final FeatureChestPrice BOSSFIGHT_CHESTPRICE = register(new FeatureChestPrice());
     public static final FeatureWarningOnPortal BOSSFIGHT_WARNING_ON_PORTAL = register(new FeatureWarningOnPortal());
     public static final FeatureEpicCountdown EPIC_COUNTDOWN = register(new FeatureEpicCountdown());
 
@@ -297,12 +297,11 @@ public class FeatureRegistry {
     public static final FeatureBoxSkelemaster DUNGEON_BOXSKELEMASTER = register(new FeatureBoxSkelemaster());
     public static final FeaturePenguins ETC_PENGUIN = register(new FeaturePenguins());
     public static final FeatureHideNameTags DUNGEON_HIDENAMETAGS = register(new FeatureHideNameTags());
-    public static final FeaturePlayerESP DUNGEON_PLAYERESP = register(new FeaturePlayerESP());
 
     // Misc
 
     public static final FeatureCollectDiagnostics COLLECT_ERRORS = register(new FeatureCollectDiagnostics());
-//    public static final FeatureCollectDungeonRooms COLLECT_DUNGEON_ROOMS = register(new FeatureCollectDungeonRooms());
+    public static final FeatureCollectDungeonRooms COLLECT_DUNGEON_ROOMS = register(new FeatureCollectDungeonRooms());
 
     // HUD
     public static final FeatureAbilityCooldown ETC_ABILITY_COOLDOWN = register(new FeatureAbilityCooldown());
@@ -310,7 +309,6 @@ public class FeatureRegistry {
 
     // Chat Utils
     public static final FeatureDisableMessage FIX_MESSAGES = register(new FeatureDisableMessage());
-    public static final FeatureCopyMessages ETC_COPY_MSG = register(new FeatureCopyMessages());
 
     // API
 
@@ -321,7 +319,6 @@ public class FeatureRegistry {
     public static final FeatureDecreaseExplosionSound ETC_EXPLOSION_SOUND = register(new FeatureDecreaseExplosionSound());
 
     public static final FeatureUpdateAlarm ETC_TEST = register(new FeatureUpdateAlarm());
-    public static final SimpleFeature FIX_SPIRIT_BOOTS = register(new SimpleFeature("Misc", "Spirit Boots Fixer", "Fix Spirit boots messing up with inventory", "fixes.spirit", true));
     public static final SimpleFeature DG_INDICATOR = register(new SimpleFeature("Misc", "DG Indicator", "Indicator for people who uses dg on tab and nametag", "misc.dgindicator", true));
 
     public static final FeaturePressAnyKeyToCloseChest DUNGEON_CLOSECHEST = register(new FeaturePressAnyKeyToCloseChest());

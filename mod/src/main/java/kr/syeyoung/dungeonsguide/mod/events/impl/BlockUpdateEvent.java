@@ -20,17 +20,17 @@ package kr.syeyoung.dungeonsguide.mod.events.impl;
 
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.Tuple;
-import net.minecraftforge.fml.common.eventhandler.Event;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import org.apache.commons.lang3.tuple.Pair;
+import kr.syeyoung.dungeonsguide.mod.events.DGEvent;
 
 import java.util.HashSet;
 import java.util.Set;
 
-public abstract class BlockUpdateEvent extends Event {
+public abstract class BlockUpdateEvent extends DGEvent {
     @Getter @Setter
-    private Set<Tuple<BlockPos, IBlockState>> updatedBlocks = new HashSet<>();
+    private Set<Pair<BlockPos, BlockState>> updatedBlocks = new HashSet<>();
 
     public static class Pre extends BlockUpdateEvent {}
     public static class Post extends BlockUpdateEvent {}

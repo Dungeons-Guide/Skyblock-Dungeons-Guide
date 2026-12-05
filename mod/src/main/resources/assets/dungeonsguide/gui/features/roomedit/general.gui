@@ -1,0 +1,84 @@
+<!--
+  ~ Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
+  ~ Copyright (C) 2026  cyoung06 (syeyoung)
+  ~
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as published
+  ~ by the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<ScrollablePanel direction="VERTICAL">
+    <col crossAlign="STRETCH" mainAlign="START">
+        <size height="20">
+            <row crossAlign="CENTER">
+                <size width="120"><Text text="Room UUID: " color="#FFFFFFFF"/></size>
+                <flexible><Text bind:text="uuid" color="#FFFFFFFF"/></flexible>
+            </row>
+        </size>
+        <size height="20">
+            <row crossAlign="CENTER">
+                <size width="120"><Text text="Room Name: " color="#FFFFFFFF"/></size>
+                <flexible><TextField bind:value="name"/></flexible>
+            </row>
+        </size>
+        <size height="20">
+            <row crossAlign="CENTER">
+                <size width="120"><Text text="Room Secrets: " color="#FFFFFFFF"/></size>
+                <aspectRatio width="1" height="1"><RoundButton text="&lt;" on:click="decSecrets"/></aspectRatio>
+                <flexible><TextField bind:value="secrets"/></flexible>
+                <aspectRatio width="1" height="1"><RoundButton text="&gt;" on:click="incSecrets"/></aspectRatio>
+            </row>
+        </size>
+        <size height="20">
+            <row crossAlign="CENTER">
+                <size width="120"><Text text="Room Shape: " color="#FFFFFFFF"/></size>
+                <flexible><Text bind:text="shape" color="#FFFFFFFF"/></flexible>
+            </row>
+        </size>
+        <size height="20">
+            <row crossAlign="CENTER">
+                <size width="120"><Text text="Found Room Rotation: " color="#FFFFFFFF"/></size>
+                <flexible><Text bind:text="rotation" color="#FFFFFFFF"/></flexible>
+            </row>
+        </size>
+        <size height="20">
+            <row crossAlign="CENTER">
+                <size width="120"><Text text="Found Room Shape: " color="#FFFFFFFF"/></size>
+                <flexible><Text bind:text="shape2" color="#FFFFFFFF"/></flexible>
+            </row>
+        </size>
+        <size height="20">
+            <row crossAlign="CENTER">
+                <size width="120"><Text text="Room Processor: " color="#FFFFFFFF"/></size>
+                <aspectRatio width="1" height="1"><RoundButton text="&lt;" on:click="prevProcessor"/></aspectRatio>
+                <flexible>
+                    <align hAlign="CENTER" vAlign="CENTER">
+                        <Text bind:text="roomProcessor" color="#FFFFFFFF"/>
+                    </align>
+                </flexible>
+                <aspectRatio width="1" height="1"><RoundButton text="&gt;" on:click="nextProcessor"/></aspectRatio>
+            </row>
+        </size>
+        <size height="20">
+            <RoundButton text="End Editing Session" on:click="end"/>
+        </size>
+        <SelectiveContainer bind:visible="save">
+            <size height="20" slot="show">
+                <RoundButton text="Save RoomData" on:click="save"/>
+            </size>
+            <size width="0" height="0" slot="hide"/>
+        </SelectiveContainer>
+        <size height="20">
+            <RoundButton text="Save Schematic" on:click="schematic"/>
+        </size>
+    </col>
+</ScrollablePanel>

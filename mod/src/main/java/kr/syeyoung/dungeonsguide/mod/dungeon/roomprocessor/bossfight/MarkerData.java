@@ -20,12 +20,13 @@ package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.bossfight;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.resources.Identifier;
 
 @Data @AllArgsConstructor
 public class MarkerData {
-    private String name;
+    private Component name;
     private MobType type;
     private int markerIndex;
     private int width;
@@ -44,6 +45,6 @@ public class MarkerData {
 
     public static MarkerData fromEntity(Entity entity, MobType type, int index) {
         return new MarkerData(entity.getName(), type, index, 16, 16,
-                entity.prevPosX, entity.prevPosZ, entity.posX, entity.posZ, entity.prevRotationYaw, entity.rotationYaw);
+                entity.xo, entity.zo, entity.getX(), entity.getZ(), entity.yRotO, entity.getYRot());
     }
 }

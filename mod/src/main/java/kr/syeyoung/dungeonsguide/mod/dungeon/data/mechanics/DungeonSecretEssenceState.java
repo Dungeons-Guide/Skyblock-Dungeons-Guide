@@ -18,6 +18,11 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import net.minecraft.world.level.block.AbstractSkullBlock;
+import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
+import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.EquipmentSlot;
 import com.google.common.collect.Sets;
 import com.mojang.authlib.GameProfile;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
@@ -35,19 +40,19 @@ import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
-import net.minecraft.block.state.IBlockState;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.EntityArmorStand;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTUtil;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.tileentity.TileEntitySkull;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.SkullBlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
 
 import java.awt.*;
 import java.util.*;
@@ -68,45 +73,43 @@ public class DungeonSecretEssenceState implements DungeonMechanicState, ISecret 
     private int nearbyTicks = 0;
     public void tick(DungeonRoom dungeonRoom) {
         BlockPos pos = data.secretPoint.getBlockPos(dungeonRoom);
-        IBlockState blockState = dungeonRoom.getCachedWorld().getBlockState(pos);
-        if (blockState.getBlock() == Blocks.skull) {
+        BlockState blockState = dungeonRoom.getCachedWorld().getBlockState(pos);
+        if (blockState.getBlock() instanceof AbstractSkullBlock) {
             essenceWasThere = true;
-            List<EntityArmorStand> entities = Minecraft.getMinecraft().theWorld.getEntitiesWithinAABB(EntityArmorStand.class, AxisAlignedBB.fromBounds(pos.getX(),pos.getY()-3,pos.getZ(), pos.getX()+1, pos.getY()+2, pos.getZ()+1));
-            TileEntity tileEntity = dungeonRoom.getCachedWorld().getTileEntity(pos);
+            List<ArmorStand> entities = Minecraft.getInstance().level.getEntitiesOfClass(ArmorStand.class, new AABB(pos.getX(),pos.getY()-3,pos.getZ(), pos.getX()+1, pos.getY()+2, pos.getZ()+1));
+            BlockEntity tileEntity = dungeonRoom.getCachedWorld().getBlockEntity(pos);
 
-            if (Minecraft.getMinecraft().thePlayer.getDistanceSq(pos) < 25) {
-                if (tileEntity instanceof TileEntitySkull) {
-                    String texture = Optional.ofNullable(((TileEntitySkull) tileEntity).getPlayerProfile())
-                            .map(a -> a.getProperties())
+            if (pos.distToLowCornerSqr(Minecraft.getInstance().player.getX(), Minecraft.getInstance().player.getY(), Minecraft.getInstance().player.getZ()) < 25) {
+                if (tileEntity instanceof SkullBlockEntity) {
+                    String texture = Optional.ofNullable(((SkullBlockEntity) tileEntity).getOwnerProfile())
+                            .map(a -> a.partialProfile().properties())
                             .map(a -> a.get("textures"))
                             .flatMap(a -> a.stream().findFirst())
-                            .map(a -> a.getValue()).orElse(null);
+                            .map(a -> a.value()).orElse(null);
 
                     if (texture == null) return;
-                    for (EntityArmorStand entity : entities) {
-                        ItemStack itemStackIn = entity.getEquipmentInSlot(4);
+                    for (ArmorStand entity : entities) {
+                        ItemStack itemStackIn = entity.getItemBySlot(EquipmentSlot.HEAD);
                         System.out.println(itemStackIn);
-                        if (itemStackIn == null) continue;
-                        if (itemStackIn.getItem() != Items.skull) continue;
+                        if (itemStackIn.isEmpty()) continue;
+                        if (!itemStackIn.is(Items.PLAYER_HEAD)) continue;
 
-                        if (itemStackIn.hasTagCompound()) {
-                            NBTTagCompound nbttagcompound = itemStackIn.getTagCompound();
-                            if (nbttagcompound.hasKey("SkullOwner", 10)) {
-                                GameProfile gameprofile = NBTUtil.readGameProfileFromNBT(nbttagcompound.getCompoundTag("SkullOwner"));
+                        ResolvableProfile profile = itemStackIn.get(DataComponents.PROFILE);
+                        if (profile != null) {
+                            GameProfile gameprofile = profile.partialProfile();
 
-                                if (texture.equals(gameprofile.getProperties().get("textures").stream().findFirst().map(a -> a.getValue()).orElse(null))) {
-                                    found = true;
-                                    return;
-                                }
+                            if (texture.equals(gameprofile.properties().get("textures").stream().findFirst().map(a -> a.value()).orElse(null))) {
+                                found = true;
+                                return;
                             }
                         }
                     }
                 }
             }
-        } else if (blockState.getBlock() == Blocks.air && essenceWasThere) {
+        } else if (blockState.isAir() && essenceWasThere) {
             found = true;
-        } else if (blockState.getBlock() == Blocks.air && !essenceWasThere) {
-            if (Minecraft.getMinecraft().thePlayer.getDistanceSq(pos) < 25) {
+        } else if (blockState.isAir() && !essenceWasThere) {
+            if (pos.distToLowCornerSqr(Minecraft.getInstance().player.getX(), Minecraft.getInstance().player.getY(), Minecraft.getInstance().player.getZ()) < 25) {
                 nearbyTicks++;
             }
             if (nearbyTicks > 100) {
@@ -157,15 +160,15 @@ public class DungeonSecretEssenceState implements DungeonMechanicState, ISecret 
     }
 
     @Override
-    public void highlight(Color color, String name, float partialTicks) {
+    public void highlight(DGRenderStateContainer container, Color color, String name, float partialTicks) {
         BlockPos pos = getSecretPoint().getBlockPos(room);
-        RenderUtils.highlightBlockStencil(pos, partialTicks, color, false);
-        RenderUtils.drawTextAtWorld(name, pos.getX() + 0.5f, pos.getY() + 0.375f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
-        RenderUtils.drawTextAtWorld(getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.highlightBlockStencil(container, pos, partialTicks, color, false);
+        RenderUtils.drawTextAtWorld(container, name, pos.getX() + 0.5f, pos.getY() + 0.375f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.drawTextAtWorld(container, getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
 
 
         if (data.secretCache != null && FeatureRegistry.DEBUG_ST.isEnabled())
-            data.secretCache.render(partialTicks, room);
+            data.secretCache.render(container, partialTicks, room);
     }
 
     public enum SecretType {

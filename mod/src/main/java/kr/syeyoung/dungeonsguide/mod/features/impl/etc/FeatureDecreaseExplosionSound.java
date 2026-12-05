@@ -25,8 +25,9 @@ import kr.syeyoung.dungeonsguide.mod.config.types.TCDouble;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
-import net.minecraft.client.audio.PositionedSoundRecord;
-import net.minecraftforge.client.event.sound.PlaySoundEvent;
+import net.minecraft.client.resources.sounds.AbstractSoundInstance;
+import net.minecraft.sounds.SoundEvents;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlaySoundEvent;
 
 public class FeatureDecreaseExplosionSound extends SimpleFeature {
     public FeatureDecreaseExplosionSound() {
@@ -39,18 +40,8 @@ public class FeatureDecreaseExplosionSound extends SimpleFeature {
     public void onSound(PlaySoundEvent soundEvent) {
         if (!SkyblockStatus.isOnSkyblock()) return;
 
-        if (soundEvent.name.equalsIgnoreCase("random.explode") && soundEvent.result instanceof PositionedSoundRecord) {
-            PositionedSoundRecord positionedSoundRecord = (PositionedSoundRecord) soundEvent.result;
-            PositionedSoundRecord neweff = new PositionedSoundRecord(
-                    positionedSoundRecord.getSoundLocation(),
-                    (float) (positionedSoundRecord.getVolume() * (this.<Double>getParameter("sound").getValue() / 100)),
-                    positionedSoundRecord.getPitch(),
-                    positionedSoundRecord.getXPosF(),
-                    positionedSoundRecord.getYPosF(),
-                    positionedSoundRecord.getZPosF()
-            );
-
-            soundEvent.result = neweff;
-        }
+        if (!(soundEvent.result instanceof AbstractSoundInstance sound)) return;
+        if (!sound.getIdentifier().equals(SoundEvents.GENERIC_EXPLODE.value().location())) return;
+        sound.volume *= (float) (this.<Double>getParameter("sound").getValue() / 100);
     }
 }

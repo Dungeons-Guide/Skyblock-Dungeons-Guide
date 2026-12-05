@@ -37,7 +37,6 @@ import kr.syeyoung.dungeonsguide.mod.party.PartyContext;
 import kr.syeyoung.dungeonsguide.mod.party.PartyManager;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.common.MinecraftForge;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -151,8 +150,8 @@ public class DiscordIntegrationManager implements IPCListener {
         JSONObject data = packet.getJson().getJSONObject("data");
         JDiscordRelation relation = JDiscordRelation.parse(data);
         JDiscordRelation old = relationMap.put(relation.getDiscordUser().getIdLong(), relation);
-        Minecraft.getMinecraft().addScheduledTask(() -> {
-            MinecraftForge.EVENT_BUS.post(new DiscordUserUpdateEvent(old, relation));
+        Minecraft.getInstance().execute(() -> {
+            DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new DiscordUserUpdateEvent(old, relation));
         });
     }
     private void onActivityJoinRequest(Packet packet) {
@@ -165,16 +164,16 @@ public class DiscordIntegrationManager implements IPCListener {
                         .getString("id")),
                 data.getJSONObject("user")
                         .getString("avatar"));
-        Minecraft.getMinecraft().addScheduledTask(() -> {
-            MinecraftForge.EVENT_BUS.post(new DiscordUserJoinRequestEvent(user));
+        Minecraft.getInstance().execute(() -> {
+            DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new DiscordUserJoinRequestEvent(user));
         });
     }
     private void onActivityInvite(Packet packet) {
         JSONObject data = packet.getJson().getJSONObject("data");
         if (!data.getJSONObject("activity").getString("application_id").equals("816298079732498473"))
             return;
-        Minecraft.getMinecraft().addScheduledTask(() -> {
-            MinecraftForge.EVENT_BUS.post(new DiscordUserInvitedEvent(
+        Minecraft.getInstance().execute(() -> {
+            DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new DiscordUserInvitedEvent(
                     new User(data.getJSONObject("user")
                             .getString("username"),
                             data.getJSONObject("user")

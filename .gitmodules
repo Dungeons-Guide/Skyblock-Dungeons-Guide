@@ -1,0 +1,6 @@
+[submodule "native/dptsp"]
+	path = native/dptsp
+	url = https://github.com/Dungeons-Guide/Pathplanner.git
+[submodule "native/waterboard"]
+	path = native/waterboard
+	url = https://github.com/Dungeons-Guide/WaterboardCPP.git

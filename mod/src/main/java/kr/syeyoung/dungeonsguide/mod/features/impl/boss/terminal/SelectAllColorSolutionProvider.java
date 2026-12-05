@@ -18,22 +18,27 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.boss.terminal;
 
-import net.minecraft.init.Items;
-import net.minecraft.inventory.ContainerChest;
-import net.minecraft.inventory.Slot;
-import net.minecraft.item.EnumDyeColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.DyeColor;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class SelectAllColorSolutionProvider implements TerminalSolutionProvider {
     @Override
-    public TerminalSolution provideSolution(ContainerChest chest, List<Slot> clicked) {
+    public TerminalSolution provideSolution(ContainerScreen screen, List<Slot> clicked) {
+        ChestMenu chest = screen.getMenu();
         TerminalSolution ts = new TerminalSolution();
         ts.setCurrSlots(new ArrayList<Slot>());
-        String name = chest.getLowerChestInventory().getName();
-        EnumDyeColor edc = null;
-        for (EnumDyeColor edc2 : EnumDyeColor.values()) {
+        String name = screen.getTitle().getString();
+        DyeColor edc = null;
+        for (DyeColor edc2 : DyeColor.values()) {
             if (name.contains(edc2.getName().toUpperCase().replace("_"," "))) {
                 edc = edc2;
                 break;
@@ -41,20 +46,37 @@ public class SelectAllColorSolutionProvider implements TerminalSolutionProvider 
         }
         if (edc == null) return null;
 
-        for (Slot inventorySlot : chest.inventorySlots) {
-            if (inventorySlot.inventory != chest.getLowerChestInventory()) continue;
-            if (inventorySlot.getHasStack() && inventorySlot.getStack() != null && !inventorySlot.getStack().isItemEnchanted()) {
-                if (inventorySlot.getStack().getItem() != Items.dye && inventorySlot.getStack().getItemDamage() == edc.getMetadata())
-                    ts.getCurrSlots().add(inventorySlot);
-                else if (inventorySlot.getStack().getItem() == Items.dye && inventorySlot.getStack().getItemDamage() == edc.getDyeDamage())
+        for (Slot inventorySlot : chest.slots) {
+            if (inventorySlot.container != chest.getContainer()) continue;
+            if (inventorySlot.hasItem() && !inventorySlot.getItem().isEmpty() && !inventorySlot.getItem().hasFoil()) {
+                if (isColored(inventorySlot.getItem(), edc) || isDye(inventorySlot.getItem(), edc))
                     ts.getCurrSlots().add(inventorySlot);
             }
         }
         return ts;
     }
 
+    private static boolean isColored(ItemStack stack, DyeColor color) {
+        for (String kind : new String[] {"wool", "stained_glass", "stained_glass_pane", "terracotta", "carpet"}) {
+            if (stack.is(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(color.getName() + "_" + kind)))) return true;
+        }
+        return false;
+    }
+
+    private static boolean isDye(ItemStack stack, DyeColor color) {
+        if (stack.is(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(color.getName() + "_dye")))) return true;
+        switch (color) {
+            case BLACK: return stack.is(Items.INK_SAC);
+            case BROWN: return stack.is(Items.COCOA_BEANS);
+            case BLUE: return stack.is(Items.LAPIS_LAZULI);
+            case WHITE: return stack.is(Items.BONE_MEAL);
+            default: return false;
+        }
+    }
+
     @Override
-    public boolean isApplicable(ContainerChest chest) {
-        return chest.getLowerChestInventory().getName().startsWith("Select all the ");
+    public boolean isApplicable(ContainerScreen screen) {
+        ChestMenu chest = screen.getMenu();
+        return screen.getTitle().getString().startsWith("Select all the ");
     }
 }

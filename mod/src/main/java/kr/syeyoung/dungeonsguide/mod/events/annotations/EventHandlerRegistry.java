@@ -18,25 +18,24 @@
 
 package kr.syeyoung.dungeonsguide.mod.events.annotations;
 
+import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
+import kr.syeyoung.dungeonsguide.mod.events.DGEvent;
+import kr.syeyoung.dungeonsguide.mod.events.EventProcessResult;
+import kr.syeyoung.dungeonsguide.mod.events.ListenerPriority;
+import kr.syeyoung.dungeonsguide.mod.events.ListenerRegistration;
 import kr.syeyoung.dungeonsguide.mod.features.IFeature;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.profiler.Profiler;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.common.eventhandler.Event;
-import net.minecraftforge.fml.common.eventhandler.EventBus;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
-import net.minecraftforge.fml.common.eventhandler.IEventListener;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -51,7 +50,7 @@ public class EventHandlerRegistry {
 
     @AllArgsConstructor
     @Getter
-    private static class InvocationTarget<T extends Event> {
+    private static class InvocationTarget<T extends DGEvent> {
         private final Class<T> targetEvent;
         private final IFeature feature;
         private final String targetName;
@@ -59,24 +58,13 @@ public class EventHandlerRegistry {
         private final MethodHandle invokeSite;
     }
 
-    private static final int busID;
-    static {
-        try {
-            Field f = EventBus.class.getDeclaredField("busID");
-            f.setAccessible(true);
-            busID = (int) f.get(MinecraftForge.EVENT_BUS);
-        } catch (NoSuchFieldException | IllegalAccessException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
     public static void registerEvents(IFeature feature) {
         Class clazz = feature.getClass();
         while (clazz != null) {
             for (Method declaredMethod : clazz.getDeclaredMethods()) {
-                declaredMethod.setAccessible(true);
                 DGEventHandler dgEventHandler = declaredMethod.getAnnotation(DGEventHandler.class);
                 if (dgEventHandler == null) continue;
+                declaredMethod.setAccessible(true);
                 if (declaredMethod.getParameterTypes().length != 1)
                     throw new RuntimeException("Too many or too few parameters: "+declaredMethod.getName()+" on "+clazz.getName());
                 Class eventType = declaredMethod.getParameterTypes()[0];
@@ -109,22 +97,21 @@ public class EventHandlerRegistry {
         registerActualListeners();
     }
 
-    private static Map<Class<? extends Event>, IEventListener> registeredHandlers = new HashMap<>();
+    private static Map<Class<? extends DGEvent>, ListenerRegistration> registeredHandlers = new HashMap<>();
 
     public static synchronized void registerActualListeners() {
-        for (Class<? extends Event> aClass : targets.keySet()) {
+        for (Class aClass : targets.keySet()) {
             if (registeredHandlers.containsKey(aClass)) continue;
+            if (!DGEvent.class.isAssignableFrom(aClass)) continue;
             try {
-                Event ev = aClass.getConstructor().newInstance();
                 List<InvocationTarget> targetList = targets.get(aClass);
-                Profiler profiler = Minecraft.getMinecraft().mcProfiler;
-                IEventListener registered;
-                ev.getListenerList().register(busID, EventPriority.NORMAL, registered = (event) -> {
-                    if (Minecraft.getMinecraft().isCallingFromMinecraftThread())
-                    profiler.startSection("Dungeons Guide Event Handling");
+                ListenerRegistration registered = DungeonsGuide.getDungeonsGuide().getEventBus().registerListener(aClass, ListenerPriority.THIRD, (event) -> {
+                    ProfilerFiller profiler = Profiler.get();
+                    if (Minecraft.getInstance().isSameThread())
+                    profiler.push("Dungeons Guide Event Handling");
                     for (InvocationTarget target : targetList) {
-                        if (Minecraft.getMinecraft().isCallingFromMinecraftThread())
-                        profiler.startSection(target.getTargetName());
+                        if (Minecraft.getInstance().isSameThread())
+                        profiler.push(target.getTargetName());
                         try {
                             if (target.condition == null || (target.condition.get() == Boolean.TRUE)) { // it is safe to use this here.
                                 target.invokeSite.invoke(event);
@@ -136,29 +123,17 @@ public class EventHandlerRegistry {
                             FeatureCollectDiagnostics.queueSendLogAsync(t);
                             throw new RuntimeException("An catastrophic error occured while handling event: ", t);
                         }
-                        if (Minecraft.getMinecraft().isCallingFromMinecraftThread())
-                        profiler.endSection();
+                        if (Minecraft.getInstance().isSameThread())
+                        profiler.pop();
                     }
-                    if (Minecraft.getMinecraft().isCallingFromMinecraftThread())
-                    profiler.endSection();
+                    if (Minecraft.getInstance().isSameThread())
+                    profiler.pop();
+                    return EventProcessResult.COMPLETE;
                 });
                 registeredHandlers.put(aClass, registered);
             } catch (Exception e) {
                 throw new RuntimeException("An error occurred while registering listener for "+aClass.getName(), e);
             }
         }
-    }
-
-    public static void unregisterListeners() {
-        for (Map.Entry<Class<? extends Event>, IEventListener> eventIEventListenerEntry : registeredHandlers.entrySet()) {
-            try {
-                Event ev = eventIEventListenerEntry.getKey().getConstructor().newInstance();
-                ev.getListenerList().unregister(busID, eventIEventListenerEntry.getValue());
-            } catch (InstantiationException | NoSuchMethodException | InvocationTargetException |
-                     IllegalAccessException e) {
-                e.printStackTrace();
-            }
-        }
-        registeredHandlers.clear();
     }
 }

@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.advanced;
 
+import net.minecraft.network.chat.Component;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenOpenEvent;
 
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
@@ -26,7 +28,6 @@ import kr.syeyoung.dungeonsguide.mod.gui.DomElement;
 import kr.syeyoung.dungeonsguide.mod.gui.Widget;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.Clip;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.MinecraftTooltip;
-import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.MouseTooltip;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.PopupMgr;
 import kr.syeyoung.dungeonsguide.mod.gui.layouter.Layouter;
 import kr.syeyoung.dungeonsguide.mod.gui.primitive.ConstraintBox;
@@ -37,14 +38,12 @@ import kr.syeyoung.dungeonsguide.mod.overlay.*;
 import kr.syeyoung.dungeonsguide.mod.utils.MapUtils;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.GuiChat;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.renderer.GlStateManager;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.client.event.GuiOpenEvent;
-import org.lwjgl.opengl.GL11;
+import net.minecraft.resources.Identifier;
+import java.awt.image.BufferedImage;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -57,43 +56,44 @@ public class FeatureDebuggableMap extends RawRenderingGuiFeature  {
     }
 
 
-    DynamicTexture dynamicTexture = new DynamicTexture(128, 128);
-    ResourceLocation location = Minecraft.getMinecraft().renderEngine.getDynamicTextureLocation("dungeons/map/", dynamicTexture);
+    DynamicTexture dynamicTexture = new DynamicTexture(() -> "dungeons/map/", 128, 128, false);
 
     @Override
-    public void drawHUD(float partialTicks) {
+    public void drawHUD(RenderingContext context, float partialTicks) {
 //        if (!skyblockStatus.isOnDungeon()) return;
         if (!FeatureRegistry.DEBUG.isEnabled()) return;
 //        DungeonContext context = skyblockStatus.getContext();
 //        if (context == null) return;
 
-        GlStateManager.pushMatrix();
+        context.pose().pushMatrix();
         double factor = getFeatureRect().getWidth() / 128;
-        GlStateManager.scale(factor, factor, 1);
-        int[] textureData = dynamicTexture.getTextureData();
-        MapUtils.getImage().getRGB(0, 0, 128, 128, textureData, 0, 128);
-        dynamicTexture.updateDynamicTexture();
-        Minecraft.getMinecraft().getTextureManager().bindTexture(location);
-        GlStateManager.enableAlpha();
-        GuiScreen.drawModalRectWithCustomSizedTexture(0, 0, 0, 0, 128, 128, 128, 128);
-        GlStateManager.popMatrix();
+        context.pose().scale((float) factor, (float) factor);
+        BufferedImage image = MapUtils.getImage();
+        NativeImage pixels = dynamicTexture.getPixels();
+        for (int y = 0; y < 128; y++) {
+            for (int x = 0; x < 128; x++) {
+                pixels.setPixel(x, y, image.getRGB(x, y));
+            }
+        }
+        dynamicTexture.upload();
+        context.drawScaledCustomSizeModalRect(dynamicTexture::getTextureView, dynamicTexture::getSampler, 0, 0, 0, 0, 128, 128, 128, 128, 128, 128, 0xFFFFFFFF);
+        context.pose().popMatrix();
 
 
-        if (!(Minecraft.getMinecraft().currentScreen instanceof GuiChat)) return;
+        if (!(Minecraft.getInstance().gui.screen() instanceof ChatScreen)) return;
     }
 
     @Override
-    public void drawDemo(float partialTicks) {
-        FontRenderer fr = getFontRenderer();
+    public void drawDemo(RenderingContext context, float partialTicks) {
+        Font fr = getFontRenderer();
         double width = getFeatureRect().getWidth();
 
-        GL11.glLineWidth(2);
-        RenderUtils.drawUnfilledBox(0,0, (int) width, (int) width, 0xff000000, false);
+        context.drawUnfilledBox(0,0, (int) width, (int) width, 2, 0xff000000, false);
     }
 
     public class WidgetFeatureWrapper extends Widget implements Renderer, Layouter {
-        private MouseTooltip mouseTooltip;
-        private MinecraftTooltip tooltip;
+        private final MinecraftTooltip tooltip = new MinecraftTooltip();
+        private boolean tooltipOpen;
 
         @Override
         public List<Widget> build(DomElement buildContext) {
@@ -102,7 +102,7 @@ public class FeatureDebuggableMap extends RawRenderingGuiFeature  {
 
         @Override
         public void doRender(float partialTicks, RenderingContext context, DomElement buildContext) {
-            drawScreen(partialTicks);
+            drawScreen(context, partialTicks);
         }
 
         @Override
@@ -116,32 +116,30 @@ public class FeatureDebuggableMap extends RawRenderingGuiFeature  {
             int i = (int) (relMouseX0/factor);
             int j = (int) (relMouseY0/factor);
             if (i >= 0 && j>= 0 && i <= 128 && j <= 128 && MapUtils.getColors() != null) {
-                if (mouseTooltip == null) {
-                    PopupMgr.getPopupMgr(getDomElement()).openPopup(mouseTooltip = new MouseTooltip(tooltip = new MinecraftTooltip()), a -> {});
+                if (!tooltipOpen) {
+                    tooltipOpen = true;
+                    PopupMgr.getPopupMgr(getDomElement()).openPopup(tooltip, a -> {});
                 }
-                tooltip.setTooltip(Arrays.asList(i+","+j,"Color: "+MapUtils.getColors()[j * 128 + i]));
-            } else if (mouseTooltip != null){
-                PopupMgr.getPopupMgr(getDomElement()).closePopup(mouseTooltip, null);
-                mouseTooltip = null;
-                tooltip = null;
+                tooltip.setTooltip(Arrays.asList(Component.literal(i+","+j), Component.literal("Color: "+MapUtils.getColors()[j * 128 + i])));
+            } else if (tooltipOpen){
+                PopupMgr.getPopupMgr(getDomElement()).closePopup(tooltip, null);
+                tooltipOpen = false;
             }
             return true;
         }
 
         @Override
         public void mouseExited(int absMouseX, int absMouseY, double relMouseX, double relMouseY) {
-            if (mouseTooltip != null)
-                PopupMgr.getPopupMgr(getDomElement()).closePopup(mouseTooltip, null);
-            mouseTooltip = null;
-            tooltip = null;
+            if (tooltipOpen)
+                PopupMgr.getPopupMgr(getDomElement()).closePopup(tooltip, null);
+            tooltipOpen = false;
         }
     }
     @DGEventHandler(triggerOutOfSkyblock = true)
-    public void onGuiClose(GuiOpenEvent event) {
-        if (!(event.gui instanceof GuiChat) && widgetFeatureWrapper != null && widgetFeatureWrapper.tooltip != null) {
-            PopupMgr.getPopupMgr(widgetFeatureWrapper.getDomElement()).closePopup(widgetFeatureWrapper.mouseTooltip, null);
-            widgetFeatureWrapper.mouseTooltip = null;
-            widgetFeatureWrapper.tooltip = null;
+    public void onGuiClose(ScreenOpenEvent event) {
+        if (!(event.gui instanceof ChatScreen) && widgetFeatureWrapper != null && widgetFeatureWrapper.tooltipOpen) {
+            PopupMgr.getPopupMgr(widgetFeatureWrapper.getDomElement()).closePopup(widgetFeatureWrapper.tooltip, null);
+            widgetFeatureWrapper.tooltipOpen = false;
         }
     }
     private WidgetFeatureWrapper widgetFeatureWrapper;

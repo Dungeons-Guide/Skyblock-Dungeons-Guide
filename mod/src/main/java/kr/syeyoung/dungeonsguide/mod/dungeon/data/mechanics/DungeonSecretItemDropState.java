@@ -18,6 +18,9 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.DyeItem;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.PrecalculatedMoveNearest;
@@ -37,11 +40,11 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.init.Items;
-import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.Vec3;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -72,14 +75,15 @@ public class DungeonSecretItemDropState implements DungeonMechanicState, ISecret
 
         BlockPos pos = data.secretPoint.getBlockPos(dungeonRoom);
         boolean itemFound = false;
-        for (EntityItem entityItem : Minecraft.getMinecraft().theWorld.getEntitiesWithinAABB(EntityItem.class, new AxisAlignedBB(-4, -4, -4, 4, 4, 4).addCoord(pos.getX(), pos.getY(), pos.getZ()))) {
-            if (entityItem.getEntityItem().getItem() == Items.dye) continue;
+        for (ItemEntity entityItem : Minecraft.getInstance().level.getEntitiesOfClass(ItemEntity.class, new AABB(-4, -4, -4, 4, 4, 4).expandTowards(pos.getX(), pos.getY(), pos.getZ()))) {
+            ItemStack dropped = entityItem.getItem();
+            if (dropped.getItem() instanceof DyeItem || dropped.is(Items.INK_SAC) || dropped.is(Items.COCOA_BEANS) || dropped.is(Items.LAPIS_LAZULI) || dropped.is(Items.BONE_MEAL)) continue;
             itemFound = true;
         }
 
-        if (Minecraft.getMinecraft().thePlayer.getDistanceSq(pos) < 40) {
+        if (pos.distToLowCornerSqr(Minecraft.getInstance().player.getX(), Minecraft.getInstance().player.getY(), Minecraft.getInstance().player.getZ()) < 40) {
             nearbyTicks++;
-            List<EntityItem> items = Minecraft.getMinecraft().theWorld.getEntitiesWithinAABB(EntityItem.class, new AxisAlignedBB(-4, -4, -4, 4, 4, 4).addCoord(pos.getX(), pos.getY(), pos.getZ()));
+            List<ItemEntity> items = Minecraft.getInstance().level.getEntitiesOfClass(ItemEntity.class, new AABB(-4, -4, -4, 4, 4, 4).expandTowards(pos.getX(), pos.getY(), pos.getZ()));
             if (itemFound) {
                 status = SecretStatus.DEFINITELY_NOT;
             } else if (status != SecretStatus.FOUND && nearbyTicks > 40) {
@@ -89,10 +93,10 @@ public class DungeonSecretItemDropState implements DungeonMechanicState, ISecret
         }
 
         if (!absolutelyFound) {
-            Vec3 pos2 = new Vec3(pos);
+            Vec3 pos2 = Vec3.atLowerCornerOf(pos);
             for (Integer pickedup : DungeonActionContext.getPickedups()) {
                 if (DungeonActionContext.getSpawnLocation().get(pickedup) == null) continue;
-                if (DungeonActionContext.getSpawnLocation().get(pickedup).squareDistanceTo(pos2) < 4) {
+                if (DungeonActionContext.getSpawnLocation().get(pickedup).distanceToSqr(pos2) < 4) {
                     status = SecretStatus.FOUND;
                     absolutelyFound = true;
                 }
@@ -132,15 +136,15 @@ public class DungeonSecretItemDropState implements DungeonMechanicState, ISecret
     }
 
     @Override
-    public void highlight(Color color, String name, float partialTicks) {
+    public void highlight(DGRenderStateContainer container, Color color, String name, float partialTicks) {
         BlockPos pos = getSecretPoint().getBlockPos(room);
-        RenderUtils.highlightBlock(pos, color, partialTicks);
-        RenderUtils.drawTextAtWorld(name, pos.getX() + 0.5f, pos.getY() + 0.375f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
-        RenderUtils.drawTextAtWorld(getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.highlightBlock(container, pos, color, partialTicks);
+        RenderUtils.drawTextAtWorld(container, name, pos.getX() + 0.5f, pos.getY() + 0.375f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.drawTextAtWorld(container, getCurrentState(), pos.getX() + 0.5f, pos.getY() + 0f, pos.getZ() + 0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
 
 
         if (data.moveNearest != null && FeatureRegistry.DEBUG_AIR.isEnabled())
-            data.moveNearest.render(partialTicks, room);
+            data.moveNearest.render(container, partialTicks, room);
     }
 
     public enum SecretType {

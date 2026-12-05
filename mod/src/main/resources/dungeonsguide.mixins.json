@@ -1,0 +1,30 @@
+{
+  "required": true,
+  "package": "kr.syeyoung.dungeonsguide.mod.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "AvatarRendererMixin",
+    "ClientChunkCacheMixin",
+    "ClientPacketListenerMixin",
+    "ConnectionMixin",
+    "EntityRenderDispatcherMixin",
+    "FogRendererMixin",
+    "GameRendererMixin",
+    "GuiMixin",
+    "GuiGraphicsExtractorMixin",
+    "HoverEventActionMixin",
+    "KeyboardHandlerMixin",
+    "LivingEntityMixin",
+    "LivingEntityRendererMixin",
+    "MinecraftMixin",
+    "MinecraftServerMixin",
+    "MouseHandlerMixin",
+    "MultiPlayerGameModeMixin",
+    "PlayerMixin",
+    "PlayerTabOverlayMixin",
+    "SoundManagerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

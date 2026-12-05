@@ -1,0 +1,52 @@
+<!--
+  ~ Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
+  ~ Copyright (C) 2026  cyoung06 (syeyoung)
+  ~
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as published
+  ~ by the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<PopupManager>
+<Navigator>
+    <align vAlign="CENTER" hAlign="CENTER">
+        <size width="500" height="300">
+            <bgcolor backgroundColor="#B3111111">
+                <col crossAlign="STRETCH">
+                    <size height="20">
+                        <row>
+                            <flexible><RoundButton text="General" on:click="general"/></flexible>
+                            <flexible><RoundButton text="Match" on:click="match"/></flexible>
+                            <flexible><RoundButton text="Secrets" on:click="secrets"/></flexible>
+                            <flexible><RoundButton text="Action" on:click="action"/></flexible>
+                            <flexible><RoundButton text="Test" on:click="test"/></flexible>
+                            <flexible><RoundButton text="Proc.Params" on:click="procParams"/></flexible>
+                        </row>
+                    </size>
+                    <flexible>
+                        <padding left="5" right="5" top="5" bottom="5">
+                            <SelectiveContainer bind:visible="tab">
+                                <slot slot="General" bind:child="general"/>
+                                <slot slot="Match" bind:child="match"/>
+                                <slot slot="Secrets" bind:child="secrets"/>
+                                <slot slot="Action" bind:child="action"/>
+                                <slot slot="Test" bind:child="test"/>
+                                <slot slot="ProcParams" bind:child="procParams"/>
+                            </SelectiveContainer>
+                        </padding>
+                    </flexible>
+                </col>
+            </bgcolor>
+        </size>
+    </align>
+</Navigator>
+</PopupManager>

@@ -23,8 +23,8 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.item.ItemStack;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
 
 import java.util.function.Predicate;
 
@@ -48,7 +48,7 @@ public class ActionClickSet extends AbstractAction {
     public void onPlayerInteract(DungeonRoom dungeonRoom, PlayerInteractEvent event) {
         if (clicked) return;
         for (OffsetPoint pt2: target.getOffsetPointList()) {
-            if (pt2.getBlockPos(dungeonRoom).equals(event.pos) && predicate.test(event.entityLiving.getHeldItem())) {
+            if (pt2.getBlockPos(dungeonRoom).equals(event.pos) && predicate.test(event.entityPlayer.getMainHandItem())) {
                 clicked = true;
             }
         }

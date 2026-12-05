@@ -18,6 +18,11 @@
 
 package kr.syeyoung.dungeonsguide.mod;
 
+import java.util.List;
+import java.util.ArrayList;
+import net.minecraft.network.chat.Component;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ClientTickEvent;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.DungeonContext;
 import kr.syeyoung.dungeonsguide.mod.events.impl.DungeonLeftEvent;
@@ -28,14 +33,11 @@ import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonServerLaunchUtils;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard.Objective;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard.Score;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard.ScoreboardManager;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
-import net.minecraftforge.fml.relauncher.Side;
+import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
 
 import java.util.Collection;
 import java.util.Set;
@@ -54,8 +56,8 @@ public class SkyblockStatus {
 
 
     @SubscribeEvent
-    public void onTick(TickEvent.ClientTickEvent ev) {
-        if (ev.side == Side.SERVER || ev.phase != TickEvent.Phase.START) return;
+    public void onTick(ClientTickEvent ev) {
+        if (ev.phase != ClientTickEvent.Phase.START) return;
 
         SkyblockStatus skyblockStatus = DungeonsGuide.getDungeonsGuide().getSkyblockStatus();
         boolean isOnDungeonPrev = isOnDungeon();
@@ -64,18 +66,18 @@ public class SkyblockStatus {
         skyblockStatus.updateStatus();
 
         if (!wasOnHypixel && skyblockStatus.isOnHypixel()) {
-            MinecraftForge.EVENT_BUS.post(new HypixelJoinedEvent());
+            DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new HypixelJoinedEvent());
         }
         wasOnHypixel = skyblockStatus.isOnHypixel();
 
         if (isOnSkyblockPrev && !isOnSkyblock()) {
-            MinecraftForge.EVENT_BUS.post(new SkyblockLeftEvent());
+            DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new SkyblockLeftEvent());
         } else if (!isOnSkyblockPrev && isOnSkyblock()) {
-            MinecraftForge.EVENT_BUS.post(new SkyblockJoinedEvent());
+            DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new SkyblockJoinedEvent());
         }
 
         if (isOnDungeonPrev && !isOnDungeon() || isRunningDungeonPrev && !isDungeonRunning) {
-            MinecraftForge.EVENT_BUS.post(new DungeonLeftEvent());
+            DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new DungeonLeftEvent());
         }
 
 
@@ -111,20 +113,26 @@ public class SkyblockStatus {
     private boolean forceIsOnDungeon2;
 
     public static boolean isOnHypixel() {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null || mc.thePlayer == null) return false;
-        String clientBrand = mc.thePlayer.getClientBrand();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return false;
+        String clientBrand = mc.getConnection().serverBrand();
         if (clientBrand == null) return false;
-        if (!mc.isSingleplayer() && mc.loadingScreen != null) {
+        if (mc.getSingleplayerServer() == null || mc.getSingleplayerServer().isPublished()) {
             return clientBrand.startsWith("Hypixel BungeeCord");
         }
         return false;
     }
 
     private static final Set<String> SKYBLOCK_IN_ALL_LANGUAGES = Sets.newHashSet("SKYBLOCK");
+    private static final List<ComponentMatcher> SKYBLOCK_TITLES = new ArrayList<>();
+    static {
+        for (String skyblock : SKYBLOCK_IN_ALL_LANGUAGES) SKYBLOCK_TITLES.add(ComponentMatcher.compile("^§?" + skyblock));
+    }
+    private static final ComponentMatcher CLEARED = ComponentMatcher.compile("§?Cleared: ");
+    private static final ComponentMatcher LOCATION = ComponentMatcher.compile("^ §7\uE067");
 
     public void updateStatus() {
-        forceIsOnDungeon = DungeonServerLaunchUtils.isDungeonIntegratedServerRunning() && Minecraft.getMinecraft().thePlayer != null && Minecraft.getMinecraft().theWorld != null || forceIsOnDungeon2;
+        forceIsOnDungeon = DungeonServerLaunchUtils.isDungeonIntegratedServerRunning() && Minecraft.getInstance().player != null && Minecraft.getInstance().level != null || forceIsOnDungeon2;
         if (forceIsOnDungeon) {
             locationName = "TEST DG";
         }
@@ -138,10 +146,9 @@ public class SkyblockStatus {
         Objective objective = ScoreboardManager.INSTANCE.getSidebarObjective();
         if (objective == null) return;
 
-        String objectiveName = TextUtils.stripColor(objective.getDisplayName());
         boolean skyblockFound = false;
-        for (String skyblock : SKYBLOCK_IN_ALL_LANGUAGES) {
-            if (objectiveName.startsWith(skyblock)) {
+        for (ComponentMatcher skyblock : SKYBLOCK_TITLES) {
+            if (skyblock.matches(objective.getDisplayName())) {
                 skyblockFound = true;
                 isOnSkyblock = true;
                 break;
@@ -158,18 +165,18 @@ public class SkyblockStatus {
 
         Collection<Score> scores = objective.getScores();
         for (Score sc : scores) {
-            String strippedLine = TextUtils.keepScoreboardCharacters(
-                    TextUtils.stripColor(sc.getJustTeam())).trim();
-            if (strippedLine.contains("Cleared: ")) {
+            Component line = sc.getLine();
+            if (CLEARED.matches(line)) {
                 foundDungeon = true;
                 DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
                 if(context != null){
-                    context.setPercentage(Integer.parseInt(
-                            strippedLine.substring(9).split(" ")[0]));
+                    String visible = TextUtils.getVisibleText(line);
+                    int start = visible.indexOf("Cleared: ") + 9;
+                    context.setPercentage(Integer.parseInt(visible.substring(start, visible.indexOf('%', start))));
                 }
             }
-            if (sc.getJustTeam().startsWith(" §7⏣")) {
-                setLocationName(strippedLine.trim());
+            if (LOCATION.matches(line)) {
+                setLocationName(TextUtils.getVisibleText(line).substring(2).trim());
             }
         }
 

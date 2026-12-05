@@ -19,7 +19,8 @@
 package kr.syeyoung.dungeonsguide.mod.parallelUniverse.teams;
 
 import lombok.*;
-import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.world.scores.TeamColor;
+import net.minecraft.network.chat.Component;
 
 import java.util.*;
 
@@ -27,19 +28,32 @@ import java.util.*;
 public class Team {
     @Getter
     private final String teamName;
+    @Getter
+    private Component prefix;
+    @Getter
+    private Component suffix;
     @Getter @Setter
-    private String prefix;
-    @Getter @Setter
-    private String suffix;
-    @Getter @Setter
-    private String displayName;
+    private Component displayName;
 
     @Getter @Setter
-    private EnumChatFormatting color;
+    private Optional<TeamColor> color;
     @Getter @Setter
     private NameTagVisibility nameTagVisibility;
 
     private Set<String> players = new HashSet<>();
+
+    @Getter
+    private int version;
+
+    public void setPrefix(Component prefix) {
+        this.prefix = prefix;
+        version++;
+    }
+
+    public void setSuffix(Component suffix) {
+        this.suffix = suffix;
+        version++;
+    }
 
     public Set<String> getPlayers() {
         return Collections.unmodifiableSet(players);
@@ -47,10 +61,12 @@ public class Team {
 
     public void addTeamMember(String player) {
         players.add(player);
+        version++;
         TeamManager.INSTANCE.registerTeamMember(this, player);
     }
     public void removeTeamMember(String player) {
         players.remove(player);
+        version++;
         TeamManager.INSTANCE.unregisterTeamMember( player);
     }
 }

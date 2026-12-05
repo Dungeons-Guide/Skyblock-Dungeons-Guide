@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics;
 
+import kr.syeyoung.dungeonsguide.mod.render.world.DGRenderStateContainer;
 import com.google.common.collect.Sets;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPointSet;
@@ -30,9 +31,10 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor.GeneralRoomProcessor;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import lombok.Data;
-import net.minecraft.block.Block;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.BlockPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.BlockPos;
 
 import java.awt.*;
 import java.util.List;
@@ -100,24 +102,25 @@ public class DungeonBreakableWallState implements WorldMutatingMechanicState {
     }
 
     @Override
-    public void highlight(Color color, String name, float partialTicks) {
+    public void highlight(DGRenderStateContainer container, Color color, String name, float partialTicks) {
         if (data.secretPoint.getOffsetPointList().isEmpty()) return;
         OffsetPoint firstPoint = data.secretPoint.getOffsetPointList().get(0);
         BlockPos pos = firstPoint.getBlockPos(room);
-        RenderUtils.drawTextAtWorld(name, pos.getX() +0.5f, pos.getY()+0.75f, pos.getZ()+0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
-        RenderUtils.drawTextAtWorld(getCurrentState(), pos.getX() +0.5f, pos.getY()+0.25f, pos.getZ()+0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.drawTextAtWorld(container, name, pos.getX() +0.5f, pos.getY()+0.75f, pos.getZ()+0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
+        RenderUtils.drawTextAtWorld(container, getCurrentState(), pos.getX() +0.5f, pos.getY()+0.25f, pos.getZ()+0.5f, 0xFFFFFFFF, 0.03f, false, true, partialTicks);
 
         List<BlockPos> list = new ArrayList<>();
         for (OffsetPoint offsetPoint : data.secretPoint.getOffsetPointList()) {
             list.add(offsetPoint.getBlockPos(room));
         }
-        RenderUtils.highlightBlocksStencil(list, partialTicks, color, false);
+        RenderUtils.highlightBlocksStencil(container, list, partialTicks, color, false);
     }
 
     @Override
     public boolean isBlocking(DungeonRoom dungeonRoom) {
         for (OffsetPoint offsetPoint : data.secretPoint.getOffsetPointList()) {
-            if (offsetPoint.getBlock(dungeonRoom) != Blocks.air) return true;
+            BlockState block = offsetPoint.getBlock(dungeonRoom);
+            if (block == null || !block.isAir()) return true;
         }
         return false;
     }
@@ -129,11 +132,11 @@ public class DungeonBreakableWallState implements WorldMutatingMechanicState {
 
     @Override
     public String getCurrentState() {
-        Block b = Blocks.air;
+        BlockState b = Blocks.AIR.defaultBlockState();
         if (!data.secretPoint.getOffsetPointList().isEmpty())
             b = data.secretPoint.getOffsetPointList().get(0).getBlock(room);
 
-        return b == Blocks.air ?"open" :"closed";
+        return b != null && b.isAir() ?"open" :"closed";
     }
 
     @Override

@@ -32,8 +32,7 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -59,7 +58,7 @@ public class WidgetEditableStyleGroupStyleLineDerivedColor extends AnnotatedImpo
     public WidgetEditableStyleGroupStyleLineDerivedColor(boolean disableable, String name, boolean isEnabled,
                                                          Supplier<Optional<AColor>> defaultValueSup,
                                                          Supplier<AColor> derivedColorSup, Consumer<Object> setter) {
-        super(new ResourceLocation("dungeonsguide:gui/config/text/editableStyleline.gui"));
+        super(Identifier.parse("dungeonsguide:gui/config/text/editable_styleline.gui"));
 
         this.disableable.setValue(disableable ? "show" : "hide");
 
@@ -109,7 +108,7 @@ public class WidgetEditableStyleGroupStyleLineDerivedColor extends AnnotatedImpo
         private final Supplier<AColor> derived;
 
         public ColorEditWidget(BindableAttribute<AColor> color, Supplier<AColor> derivedColor) {
-            super(new ResourceLocation("dungeonsguide:gui/config/text/editableDerivedColor.gui"));
+            super(Identifier.parse("dungeonsguide:gui/config/text/editable_derived_color.gui"));
 
             enabled.addOnUpdate((o, n) -> {
                 enabled2.setValue(n ? "enabled" : "disabled");
@@ -156,7 +155,7 @@ public class WidgetEditableStyleGroupStyleLineDerivedColor extends AnnotatedImpo
 
             Rect original = value.getRelativeBound();
             if (original == null) return;
-            GlStateManager.translate(original.getX(), original.getY(), 0);
+            context.pose().translate((float) (original.getX()), (float) (original.getY()));
 
             double absXScale = buildContext.getAbsBounds().getWidth() / buildContext.getSize().getWidth();
             double absYScale = buildContext.getAbsBounds().getHeight() / buildContext.getSize().getHeight();

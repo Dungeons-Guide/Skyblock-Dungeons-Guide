@@ -18,26 +18,29 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomprocessor;
 
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderHUDEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.LivingTickEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.LivingDeathEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenRenderEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.BlockUpdateEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.KeyBindPressedEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEntityEvent;
-import net.minecraft.util.IChatComponent;
-import net.minecraftforge.client.event.GuiScreenEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.network.chat.Component;
+import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEvent;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 public interface RoomProcessor {
     void tick();
-    void drawScreen(float partialTicks);
-    void drawWorld(float partialTicks);
-    void chatReceived(IChatComponent chat);
-    void actionbarReceived(IChatComponent chat);
+    void drawScreen(RenderHUDEvent event);
+    void drawWorld(RenderWorldEvent event);
+    void chatReceived(Component chat);
+    void actionbarReceived(Component chat);
 
     boolean readGlobalChat();
 
-    void onPostGuiRender(GuiScreenEvent.DrawScreenEvent.Post event);
-    void onEntityUpdate(LivingEvent.LivingUpdateEvent updateEvent);
+    void onPostGuiRender(ScreenRenderEvent.Post event);
+    void onEntityUpdate(LivingTickEvent updateEvent);
     void onEntityDeath(LivingDeathEvent deathEvent);
 
     void onKeybindPress(KeyBindPressedEvent keyInputEvent);
@@ -47,5 +50,5 @@ public interface RoomProcessor {
 
     void onBlockUpdate(BlockUpdateEvent blockUpdateEvent);
 
-    void chunkUpdate(int chunkX, int chunkZ);
+    void chunkUpdate(LevelChunk oldChunk, LevelChunk newChunk);
 }

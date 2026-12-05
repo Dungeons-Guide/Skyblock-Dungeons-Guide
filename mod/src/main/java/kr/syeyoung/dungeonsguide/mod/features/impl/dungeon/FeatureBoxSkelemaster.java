@@ -18,7 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
-import com.google.common.base.Predicate;
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
@@ -29,15 +29,19 @@ import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.entity.item.EntityArmorStand;
-import net.minecraft.util.BlockPos;
-import net.minecraftforge.client.event.RenderWorldLastEvent;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 
 public class FeatureBoxSkelemaster extends SimpleFeature  {
+    private static final ComponentMatcher SKELETON_MASTER = ComponentMatcher.compile("§?Skeleton Master");
+
     public FeatureBoxSkelemaster() {
         super("Player & Mob", "Box Skeleton Masters", "Box skeleton masters in dungeons", "dungeon.skeletonmasterbox", true);
         addParameter("radius", new FeatureParameter<Integer>("radius", "Highlight Radius", "The maximum distance between player and skeletonmaster to be boxed", 20, TCInteger.INSTANCE));
@@ -46,26 +50,26 @@ public class FeatureBoxSkelemaster extends SimpleFeature  {
 
 
     @DGEventHandler
-    public void drawWorld(RenderWorldLastEvent event) {
+    public void drawWorld(RenderWorldEvent event) {
         float partialTicks = event.partialTicks;
         
         if (!SkyblockStatus.isOnDungeon()) return;
 
-        final BlockPos player = Minecraft.getMinecraft().thePlayer.getPosition();
+        final BlockPos player = Minecraft.getInstance().player.blockPosition();
         int val = this.<Integer>getParameter("radius").getValue();
         final int sq = val * val;
 
-        List<EntityArmorStand> skeletonList = Minecraft.getMinecraft().theWorld.getEntities(EntityArmorStand.class, new Predicate<EntityArmorStand>() {
+        List<ArmorStand> skeletonList = Minecraft.getInstance().level.getEntitiesOfClass(ArmorStand.class, new AABB(player).inflate(val), new Predicate<ArmorStand>() {
             @Override
-            public boolean apply(@Nullable EntityArmorStand input) {
-                if (player.distanceSq(input.getPosition()) > sq) return false;
-                if (!input.getAlwaysRenderNameTag()) return false;
-                return input.getName().contains("Skeleton Master");
+            public boolean test(@Nullable ArmorStand input) {
+                if (player.distSqr(input.blockPosition()) > sq) return false;
+                if (!input.isCustomNameVisible()) return false;
+                return SKELETON_MASTER.matches(input.getName());
             }
         });
         AColor c = this.<AColor>getParameter("color").getValue();
-        for (EntityArmorStand entitySkeleton : skeletonList) {
-            RenderUtils.highlightBox(entitySkeleton, c, partialTicks, true);
+        for (ArmorStand entitySkeleton : skeletonList) {
+            RenderUtils.highlightBox(event.container, entitySkeleton, c, partialTicks, true);
         }
     }
 }

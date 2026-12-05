@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.etc;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.config.types.TCBoolean;
@@ -28,9 +29,12 @@ import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard.Objective;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard.Score;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard.ScoreboardManager;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 
 import java.util.Objects;
 
@@ -38,6 +42,8 @@ import java.util.Objects;
  * CREDITS FOR THE COUNTDOWN SOUNDTRACK: <a href="https://www.youtube.com/watch?v=acCqrA-JxAw">...</a>
  */
 public class FeatureEpicCountdown extends SimpleFeature {
+    private static final ComponentMatcher STARTING_IN = ComponentMatcher.compile("§?Starting in:");
+
 
     static long updatedAt;
     static int secondsLeft;
@@ -54,37 +60,46 @@ public class FeatureEpicCountdown extends SimpleFeature {
         lastSec = GO_TEXT;
     }
 
+    private static final ComponentMatcher MORT_READY_UP = ComponentMatcher.compile("^§e[NPC] §bMort§f: Talk to me to change your class and ready up\\.");
+    private static final ComponentMatcher POTIONS_PAUSED = ComponentMatcher.compile("^§aYour active Potion Effects have been paused and stored\\.");
+    private static final ComponentMatcher MORT_GOOD_LUCK = ComponentMatcher.compile("^§e[NPC] §bMort§f: Good luck\\.");
+    private static final ComponentMatcher MORT_MAP = ComponentMatcher.compile("^§e[NPC] §bMort§f: Here, I found this map");
+    private static final ComponentMatcher MORT_USEFUL = ComponentMatcher.compile("^§e[NPC] §bMort§f: You should find it useful if you get lost\\.");
+    private static final ComponentMatcher BERSERK = ComponentMatcher.compile("^§a[Berserk] §f");
+    private static final ComponentMatcher DUNGEON_STARTS_IN = ComponentMatcher.compile("^§aStarting in ");
+
     @DGEventHandler
-    public void processChat(ClientChatReceivedEvent receivedEvent) {
-        String txt = receivedEvent.message.getFormattedText();
+    public void processChat(ChatReceivedEvent receivedEvent) {
+        Component message = receivedEvent.message;
+        String txt = TextUtils.getVisibleText(message);
 
         // TODO: make a good chat remover with configurable chats, search chats recieved and stuff, but not for now
         if(cleanChat){
-            if(txt.startsWith("§e[NPC] §bMort§f: §rTalk to me to change your class and ready up.§r")){
+            if(MORT_READY_UP.matches(message)){
                 receivedEvent.setCanceled(true);
             }
-            if(txt.startsWith("§r§aYour active Potion Effects have been paused and stored.")){
+            if(POTIONS_PAUSED.matches(message)){
                 receivedEvent.setCanceled(true);
             }
-            if(txt.startsWith("§e[NPC] §bMort§f: §rGood luck.§r")){
+            if(MORT_GOOD_LUCK.matches(message)){
                 receivedEvent.setCanceled(true);
             }
-            if(txt.startsWith("§e[NPC] §bMort§f: §rYou should find it useful if you get lost.§r")){
+            if(MORT_USEFUL.matches(message)){
                 receivedEvent.setCanceled(true);
             }
-            if(TextUtils.stripColor(txt).contains("[NPC] Mort: Here, I found this map")){
+            if(MORT_MAP.matches(message)){
                 receivedEvent.setCanceled(true);
             }
-            if(txt.startsWith("§r§a[Berserk] §r§f")){ // huh? wtf?
+            if(BERSERK.matches(message)){ // huh? wtf?
                 receivedEvent.setCanceled(true);
             }
         }
 
 
-        if (txt.startsWith("§r§aDungeon starts in")) {
-            String striped = TextUtils.stripColor(txt);
+        if (DUNGEON_STARTS_IN.matches(message)) {
+            String striped = txt;
 
-            String secondsStr = striped.replace("Dungeon starts in ", "");
+            String secondsStr = striped.replace("Starting in ", "");
             secondsStr = secondsStr.replace(" seconds.", "");
             secondsStr = secondsStr.replace(" second.", "");
 
@@ -96,6 +111,7 @@ public class FeatureEpicCountdown extends SimpleFeature {
     }
 
     private static final String GO_TEXT = "GO!!!";
+    private static final SoundEvent READY_SET_GO = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("dungeonsguide", "readysetgo"));
     private String lastSec;
 
     @DGEventHandler
@@ -106,9 +122,8 @@ public class FeatureEpicCountdown extends SimpleFeature {
         Objective objective = ScoreboardManager.INSTANCE.getSidebarObjective();
         if (objective != null) {
             for (Score score : objective.getScores()) {
-                String line = TextUtils.stripColor(score.getJustTeam());
-                if(line.contains("Starting in:")){
-                    String time = line.replace("Starting in: ", "").replace("§r", "");
+                if (STARTING_IN.matches(score.getLine())) {
+                    String time = TextUtils.getVisibleText(score.getLine()).replace("Starting in: ", "");
                     if (time.contains(":")) {
                         secondsLeft = Integer.parseInt(time.split(":")[0]) * 60 + Integer.parseInt(time.split(":")[1]);
                         updatedAt = System.currentTimeMillis();
@@ -128,7 +143,7 @@ public class FeatureEpicCountdown extends SimpleFeature {
         if (actualSecondsLeft <= 0) {
             if(!Objects.equals(lastSec, GO_TEXT)){
                 lastSec = GO_TEXT;
-                Minecraft.getMinecraft().ingameGUI.displayTitle(lastSec, "", 2, 25, 15);
+                Minecraft.getInstance().gui.hud.setTitle(Component.literal(lastSec));
             }
             return;
         }
@@ -137,12 +152,12 @@ public class FeatureEpicCountdown extends SimpleFeature {
 
         if(!Objects.equals(string, lastSec)){
             if(actualSecondsLeft == 3   && sfxenabled){
-                Minecraft.getMinecraft().thePlayer.playSound("skyblock_dungeons_guide:readysetgo", 1F, 1F);
+                Minecraft.getInstance().player.playSound(READY_SET_GO, 1F, 1F);
             }
             if(actualSecondsLeft > 5){
-                Minecraft.getMinecraft().ingameGUI.displayTitle(string, "", 1, 10, 8);
+                Minecraft.getInstance().gui.hud.setTitle(Component.literal(string));
             }else{
-                Minecraft.getMinecraft().ingameGUI.displayTitle(string, "", 1, 6, 4);
+                Minecraft.getInstance().gui.hud.setTitle(Component.literal(string));
             }
             lastSec = string;
         }

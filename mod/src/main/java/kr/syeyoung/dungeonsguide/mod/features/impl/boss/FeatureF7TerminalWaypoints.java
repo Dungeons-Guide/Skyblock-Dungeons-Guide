@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.boss;
 
+import kr.syeyoung.dungeonsguide.mod.utils.string.ComponentMatcher;
+import net.minecraft.network.chat.Component;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
@@ -39,17 +41,16 @@ import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabList;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabListEntry;
 import kr.syeyoung.dungeonsguide.mod.utils.RenderUtils;
 import kr.syeyoung.dungeonsguide.mod.utils.TabListUtil;
-import kr.syeyoung.dungeonsguide.mod.utils.TextUtils;
+import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.BlockPos;
-import net.minecraftforge.client.event.ClientChatReceivedEvent;
-import net.minecraftforge.client.event.RenderWorldLastEvent;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.core.BlockPos;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 
 import java.util.*;
 
@@ -88,7 +89,7 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
     }
 
     @DGEventHandler
-    public void onRenderWorldLast(RenderWorldLastEvent event) {
+    public void onRenderWorldLast(RenderWorldEvent event) {
         if (!beacon) return;
         BossfightProcessor necron = getProcessor();
         if (necron == null) return;
@@ -105,23 +106,21 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
 
         for (WaypointData allWaypt : allWaypts) {
             if (beam) {
-                RenderUtils.renderBeaconBeam(allWaypt.x, allWaypt.y, allWaypt.z, beamColor, event.partialTicks);
+                RenderUtils.renderBeaconBeam(event.container, allWaypt.x, allWaypt.y, allWaypt.z, beamColor, event.partialTicks);
             }
             if (beacon) {
-                GlStateManager.pushMatrix();
-                RenderUtils.highlightBlock(new BlockPos(allWaypt.x, allWaypt.y, allWaypt.z), highlightColor, event.partialTicks, false);
-                GlStateManager.popMatrix();
+                RenderUtils.highlightBlock(event.container, new BlockPos(allWaypt.x, allWaypt.y, allWaypt.z), highlightColor, event.partialTicks, false);
             }
 
             if (status) {
                 if (completedTerminals.containsKey(allWaypt.id)) {
-                    RenderUtils.drawTextAtWorld("Done", allWaypt.x + 0.5f, allWaypt.y + 0.5f, allWaypt.z + 0.5f
+                    RenderUtils.drawTextAtWorld(event.container, "Done", allWaypt.x + 0.5f, allWaypt.y + 0.5f, allWaypt.z + 0.5f
                             , 0xFF00FF00, 1f, true, false, event.partialTicks);
                 } else if (nearPlayer.get(allWaypt.id) != null) {
-                    RenderUtils.drawTextAtWorld(nearPlayer.get(allWaypt.id), allWaypt.x + 0.5f, allWaypt.y + 0.5f, allWaypt.z + 0.5f
+                    RenderUtils.drawTextAtWorld(event.container, nearPlayer.get(allWaypt.id), allWaypt.x + 0.5f, allWaypt.y + 0.5f, allWaypt.z + 0.5f
                             , 0xFFFFFF00, 1f, true, false, event.partialTicks);
                 } else {
-                    RenderUtils.drawTextAtWorld("Incomplete", allWaypt.x + 0.5f, allWaypt.y + 0.5f, allWaypt.z + 0.5f
+                    RenderUtils.drawTextAtWorld(event.container, "Incomplete", allWaypt.x + 0.5f, allWaypt.y + 0.5f, allWaypt.z + 0.5f
                             , 0xFFFF0000, 1f, true, false, event.partialTicks);
                 }
             }
@@ -159,7 +158,7 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
         if (!necron.getCurrentPhase().startsWith("goldor-terminals")) return;
 
 
-        EntityPlayerSP thePlayer = Minecraft.getMinecraft().thePlayer;
+        LocalPlayer thePlayer = Minecraft.getInstance().player;
 
         Set<TabListEntry> playerList = getPlayerListCached();
 
@@ -173,25 +172,28 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
 
             String name = TabListUtil.getPlayerNameWithChecks(playerInfo);
             if (name == null) continue;
-            EntityPlayer entityplayer = Minecraft.getMinecraft().theWorld.getPlayerEntityByName(name);
+            Player entityplayer = Minecraft.getInstance().level.players().stream().filter(p -> p.getGameProfile().name().equals(name)).findFirst().orElse(null);
             if (entityplayer == null) continue;
 
             for (List<WaypointData> value : waypoints.values()) {
                 for (WaypointData waypointData : value) {
-                    if (entityplayer.getDistanceSq(waypointData.x, waypointData.y, waypointData.z) < 25) {
-                        nearPlayer.put(waypointData.id, entityplayer.getName());
+                    if (entityplayer.distanceToSqr(waypointData.x, waypointData.y, waypointData.z) < 25) {
+                        nearPlayer.put(waypointData.id, entityplayer.getGameProfile().name());
                     }
                 }
             }
         }
     }
 
+    private static final ComponentMatcher DEVICE_COMPLETED = ComponentMatcher.compile("§a completed a device! \\(§c");
+    private static final ComponentMatcher LEVER_ACTIVATED = ComponentMatcher.compile("§a activated a lever! \\(§c");
+    private static final ComponentMatcher TERMINAL_ACTIVATED = ComponentMatcher.compile("§a activated a terminal! \\(§c");
+
     @DGEventHandler
-    public void onMessage(ClientChatReceivedEvent event) {
-        String txt = event.message.getFormattedText();
-        String player = TextUtils.stripColor(txt.split(" ")[0]);
-        if (txt.contains("§r§a completed a device! (§r§c")) {
-            EntityPlayer player1 = Minecraft.getMinecraft().theWorld.getPlayerEntityByName(player);
+    public void onMessage(ChatReceivedEvent event) {
+        String player = TextUtils.getVisibleText(event.message).trim().split(" ")[0];
+        if (DEVICE_COMPLETED.matches(event.message)) {
+            Player player1 = Minecraft.getInstance().level.players().stream().filter(p -> p.getGameProfile().name().equals(player)).findFirst().orElse(null);
             if (player1 == null) {
                 System.out.println("umm no player found named "+player);
                 return;
@@ -202,7 +204,7 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
                 for (WaypointData waypointData : value) {
                     if (waypointData.type == WaypointData.WaypointType.LAMP || waypointData.type == WaypointData.WaypointType.ARROW
                     || waypointData.type == WaypointData.WaypointType.PATH || waypointData.type == WaypointData.WaypointType.SIMON) {
-                        int dist = (int) player1.getDistanceSq(waypointData.x, waypointData.y, waypointData.z);
+                        int dist = (int) player1.distanceToSqr(waypointData.x, waypointData.y, waypointData.z);
                         if (dist < minDist) {
                             minDistId = waypointData.id;
                             minDist = dist;
@@ -212,8 +214,8 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
             }
 
             completedTerminals.put(minDistId, player);
-        } else if (txt.contains("§r§a activated a lever! (§r§c")) {
-            EntityPlayer player1 = Minecraft.getMinecraft().theWorld.getPlayerEntityByName(player);
+        } else if (LEVER_ACTIVATED.matches(event.message)) {
+            Player player1 = Minecraft.getInstance().level.players().stream().filter(p -> p.getGameProfile().name().equals(player)).findFirst().orElse(null);
             if (player1 == null) {
                 System.out.println("umm no player found named "+player);
                 return;
@@ -223,7 +225,7 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
             for (List<WaypointData> value : waypoints.values()) {
                 for (WaypointData waypointData : value) {
                     if (waypointData.type == WaypointData.WaypointType.LEVER) {
-                        int dist = (int) player1.getDistanceSq(waypointData.x, waypointData.y, waypointData.z);
+                        int dist = (int) player1.distanceToSqr(waypointData.x, waypointData.y, waypointData.z);
                         if (dist < minDist) {
                             minDistId = waypointData.id;
                             minDist = dist;
@@ -233,8 +235,8 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
             }
 
             completedTerminals.put(minDistId, player);
-        } else if (txt.contains("§r§a activated a terminal! (§r§c")) {
-            EntityPlayer player1 = Minecraft.getMinecraft().theWorld.getPlayerEntityByName(player);
+        } else if (TERMINAL_ACTIVATED.matches(event.message)) {
+            Player player1 = Minecraft.getInstance().level.players().stream().filter(p -> p.getGameProfile().name().equals(player)).findFirst().orElse(null);
             if (player1 == null) {
                 System.out.println("umm no player found named "+player);
                 return;
@@ -244,7 +246,7 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
             for (List<WaypointData> value : waypoints.values()) {
                 for (WaypointData waypointData : value) {
                     if (waypointData.type == WaypointData.WaypointType.TERMINAL) {
-                        int dist = (int) player1.getDistanceSq(waypointData.x, waypointData.y, waypointData.z);
+                        int dist = (int) player1.distanceToSqr(waypointData.x, waypointData.y, waypointData.z);
                         if (dist < minDist) {
                             minDistId = waypointData.id;
                             minDist = dist;
@@ -289,7 +291,7 @@ public class FeatureF7TerminalWaypoints extends SimpleFeature {
             }
 
             markers.add(new MarkerData(
-                    allWaypt.id+"/"+nearPlayer.get(allWaypt.id), MarkerData.MobType.TERMINALS, idx, 16, 16,
+                    Component.literal(allWaypt.id+"/"+nearPlayer.get(allWaypt.id)), MarkerData.MobType.TERMINALS, idx, 16, 16,
                     allWaypt.x + 0.5, allWaypt.z + 0.5, allWaypt.x + 0.5, allWaypt.z + 0.5,
                     0, 0
             ));

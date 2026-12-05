@@ -27,8 +27,8 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.data.WidgetList;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.WorldSettings;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.GameType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +42,7 @@ public class WidgetStateTooltip extends AnnotatedWidget {
     public final BindableAttribute<Double> scale = new BindableAttribute<>(Double.class);
     private DungeonMechanicState mechanic;
     public WidgetStateTooltip(DungeonRoom dungeonRoom, DungeonMechanicState mechanic, String mechanicId) {
-        super(new ResourceLocation("dungeonsguide:gui/features/mechanicBrowser/tooltip.gui"));
+        super(Identifier.parse("dungeonsguide:gui/features/mechanic_browser/tooltip.gui"));
         scale.setValue(FeatureRegistry.SECRET_BROWSE.getScale());
         this.mechanic = mechanic;
 
@@ -52,9 +52,9 @@ public class WidgetStateTooltip extends AnnotatedWidget {
             widgetList.add(new WidgetState(dungeonRoom, mechanicId, s));
         }
 
-        if ((Minecraft.getMinecraft().playerController.getCurrentGameType() == WorldSettings.GameType.CREATIVE
-                || Minecraft.getMinecraft().playerController.getCurrentGameType() == WorldSettings.GameType.SPECTATOR)&&
-                Minecraft.getMinecraft().isIntegratedServerRunning()) {
+        if ((Minecraft.getInstance().gameMode.getPlayerMode() == GameType.CREATIVE
+                || Minecraft.getInstance().gameMode.getPlayerMode() == GameType.SPECTATOR)&&
+                Minecraft.getInstance().hasSingleplayerServer()) {
             widgetList.add(new WidgetTeleport(dungeonRoom, mechanicId));
         }
 

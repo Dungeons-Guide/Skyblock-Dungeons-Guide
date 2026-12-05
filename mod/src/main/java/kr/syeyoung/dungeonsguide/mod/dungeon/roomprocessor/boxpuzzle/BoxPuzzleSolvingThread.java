@@ -50,6 +50,7 @@ public class BoxPuzzleSolvingThread extends Thread {
     public void run() {
         solved = false;
         solution = solve(data,playerX,playerY, 20);
+        if (isInterrupted()) return;
         solved = true;
         callback.run();
     }
@@ -77,6 +78,7 @@ public class BoxPuzzleSolvingThread extends Thread {
         while (!routes.isEmpty()) {
             Route route = routes.poll();
 
+            if (Thread.currentThread().isInterrupted()) return null;
             if (routes.size() > 3000000) return null;
 
             String stateId = stateString(route.currentState);

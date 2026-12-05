@@ -26,7 +26,7 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.actions.tree.ActionDAGBuilder;
 import kr.syeyoung.dungeonsguide.mod.dungeon.world.DRIWorld;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.abilitysetting.AlgorithmSetting;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
-import net.minecraft.util.BlockPos;
+import net.minecraft.core.BlockPos;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 
 import java.util.*;
@@ -47,7 +47,7 @@ public class ActionUtils {
                 RequiredTool pickaxe = a.getTools()[0];
                 if (pickaxe != null) {
                     if (settings.getPickaxeSpeed() < 0) return false;
-                    int lv =  settings.getPickaxe().getTool().getToolMaterial().getHarvestLevel();
+                    int lv =  settings.getPickaxe().getHarvestLevel();
                     if (lv >= pickaxe.getHarvestLv()) {
                         if (settings.getPickaxeSpeed() / 30 > pickaxe.getBreakingPower()) {
                             // good
@@ -67,7 +67,7 @@ public class ActionUtils {
                 RequiredTool shovel = a.getTools()[1];
                 if (shovel != null) {
                     if (settings.getShovelSpeed() < 0) return false;
-                    int lv = settings.getShovel().getTool().getToolMaterial().getHarvestLevel();
+                    int lv = settings.getShovel().getHarvestLevel();
                     if (lv >= shovel.getHarvestLv()) {
                         if (settings.getPickaxeSpeed() / 30 > shovel.getBreakingPower()) {
                             // good
@@ -87,7 +87,7 @@ public class ActionUtils {
                 RequiredTool axe = a.getTools()[2];
                 if (axe != null) {
                     if (settings.getAxeSpeed() < 0) return false;
-                    int lv = settings.getAxe().getTool().getToolMaterial().getHarvestLevel();
+                    int lv = settings.getAxe().getHarvestLevel();
                     if (lv >= axe.getHarvestLv()) {
                         if (settings.getPickaxeSpeed() / 30 > axe.getBreakingPower()) {
                             // good
@@ -228,7 +228,7 @@ public class ActionUtils {
                 .collect(Collectors.toList());
 
         List<PossibleClickingSpot> spots = RaytraceHelper.chooseMinimalY(RaytraceHelper.raycast(
-                dungeonRoom.getDungeonRoomInfo().getWorld() != null ?
+                dungeonRoom.getDungeonRoomInfo().hasSchematic() ?
                         new DRIWorld(dungeonRoom.getDungeonRoomInfo(), openBlockers) : dungeonRoom.getCachedWorld(), new BlockPos(target.getX(), target.getY(), target.getZ())
         ));
         return buildActionMoveAndClick(builder, dungeonRoom, spots, new OffsetPoint[]{target}, eachBuild, false, algorithmSetting);

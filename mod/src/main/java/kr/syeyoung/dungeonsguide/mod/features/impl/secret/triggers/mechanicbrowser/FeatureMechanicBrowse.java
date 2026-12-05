@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.secret.triggers.mechanicbrowser;
 
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenOpenEvent;
 
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
@@ -32,6 +33,7 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.DGTickEvent;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.RawRenderingGuiFeature;
+import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
 import kr.syeyoung.dungeonsguide.mod.features.impl.secret.linestyle.IPathDisplayEngine;
 import kr.syeyoung.dungeonsguide.mod.features.impl.secret.routedisplay.RoomRouteHandler;
 import kr.syeyoung.dungeonsguide.mod.gui.Widget;
@@ -40,16 +42,11 @@ import kr.syeyoung.dungeonsguide.mod.overlay.OverlayManager;
 import kr.syeyoung.dungeonsguide.mod.overlay.OverlayType;
 import kr.syeyoung.dungeonsguide.mod.overlay.OverlayWidget;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiChat;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.util.MathHelper;
-import net.minecraftforge.client.event.GuiOpenEvent;
-import net.minecraftforge.client.event.RenderWorldLastEvent;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.util.Mth;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
 
 import java.awt.*;
 import java.util.List;
@@ -84,70 +81,64 @@ public class FeatureMechanicBrowse extends RawRenderingGuiFeature {
     }
 
     @Override
-    public void drawDemo(float partialTicks) {
+    public void drawDemo(RenderingContext context, float partialTicks) {
         double scale = FeatureMechanicBrowse.this.<Double>getParameter("scale").getValue();
-        GlStateManager.scale(scale, scale, 1.0);
+        context.pose().scale((float) scale, (float) scale);
 
         GUIPosition bigDim = getFeatureRect();
         Dimension effectiveDim = new Dimension((int) (bigDim.getWidth() / scale),(int)( bigDim.getHeight() / scale));
 
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
-        Gui.drawRect(0, 0, effectiveDim.width, fr.FONT_HEIGHT + 4, 0xFF444444);
-        Gui.drawRect(1, 1, effectiveDim.width - 1, fr.FONT_HEIGHT + 3, 0xFF262626);
-        GlStateManager.enableBlend();
-        GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        fr.drawString("Selected: ", 2,2, 0xFFAAAAAA);
-        fr.drawString("Nothing", fr.getStringWidth("Selected: ") + 2,2, 0xFFAA0000);
-        fr.drawString("Open Chat to Select Secrets", 2, fr.FONT_HEIGHT + 5, 0xFFAAAAAA);
+        Font fr = Minecraft.getInstance().font;
+        context.drawRect(0, 0, effectiveDim.width, fr.lineHeight + 4, 0xFF444444);
+        context.drawRect(1, 1, effectiveDim.width - 1, fr.lineHeight + 3, 0xFF262626);
+        context.drawString("Selected: ", 2,2, 0xFFAAAAAA, false);
+        context.drawString("Nothing", fr.width("Selected: ") + 2,2, 0xFFAA0000, false);
+        context.drawString("Open Chat to Select Secrets", 2, fr.lineHeight + 5, 0xFFAAAAAA, false);
     }
 
     @Override
-    public void drawHUD(float partialTicks) {
+    public void drawHUD(RenderingContext renderingContext, float partialTicks) {
         if (!SkyblockStatus.isOnDungeon()) return;
         if (DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext() == null || DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext().getScaffoldParser() == null) return;
         DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
 
-        EntityPlayerSP thePlayer = Minecraft.getMinecraft().thePlayer;
-        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.getPositionVector());
+        LocalPlayer thePlayer = Minecraft.getInstance().player;
+        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.position());
         DungeonRoom dungeonRoom = context.getScaffoldParser().getRoomMap().get(roomPt);
         if (dungeonRoom == null) return;
         RoomRouteHandler roomRouteHandler = FeatureRegistry.SECRET_ROUTE_REGISTRY.getRoomHandler(dungeonRoom);
         if (roomRouteHandler == null) return;
 
         double scale = FeatureMechanicBrowse.this.<Double>getParameter("scale").getValue();
-        GlStateManager.scale(scale, scale, 1.0);
+        renderingContext.pose().scale((float) scale, (float) scale);
 
         GUIPosition bigDim = getFeatureRect();
         Dimension effectiveDim = new Dimension((int) (bigDim.getWidth() / scale),(int)( bigDim.getHeight() / scale));
 
-        FontRenderer fr = Minecraft.getMinecraft().fontRendererObj;
-        Gui.drawRect(0, 0, effectiveDim.width, fr.FONT_HEIGHT + 4, 0xFF444444);
-        Gui.drawRect(1, 1, effectiveDim.width - 1, fr.FONT_HEIGHT + 3, 0xFF262626);
-        GlStateManager.enableBlend();
-        GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        fr.drawString("Selected: ", 2,2, 0xFFAAAAAA);
+        Font fr = Minecraft.getInstance().font;
+        renderingContext.drawRect(0, 0, effectiveDim.width, fr.lineHeight + 4, 0xFF444444);
+        renderingContext.drawRect(1, 1, effectiveDim.width - 1, fr.lineHeight + 3, 0xFF262626);
+        renderingContext.drawString("Selected: ", 2,2, 0xFFAAAAAA, false);
         if (roomRouteHandler.getPath("MECH-BROWSER") == null)
-            fr.drawString("Nothing", fr.getStringWidth("Selected: ") + 2,2, 0xFFAA0000);
+            renderingContext.drawString("Nothing", fr.width("Selected: ") + 2,2, 0xFFAA0000, false);
         else {
             IPathDisplayEngine<?> route = roomRouteHandler.getPath("MECH-BROWSER");
-            fr.drawString(route.getActionRoute().toString(), fr.getStringWidth("Selected: ") + 2,2, 0xFFFFFF00);
+            renderingContext.drawString(route.getActionRoute().toString(), fr.width("Selected: ") + 2,2, 0xFFFFFF00, false);
         }
-        fr.drawString("Open Chat to Select Secrets", 2, fr.FONT_HEIGHT + 5, 0xFFAAAAAA);
+        renderingContext.drawString("Open Chat to Select Secrets", 2, fr.lineHeight + 5, 0xFFAAAAAA, false);
     }
 
 
     @DGEventHandler
-    public void drawWorld(RenderWorldLastEvent event) {
+    public void drawWorld(RenderWorldEvent event) {
         float partialTicks = event.partialTicks;
         
         if (!SkyblockStatus.isOnDungeon()) return;
         if (DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext() == null || DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext().getScaffoldParser() == null) return;
         DungeonContext context = DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext();
 
-        EntityPlayerSP thePlayer = Minecraft.getMinecraft().thePlayer;
-        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.getPositionVector());
+        LocalPlayer thePlayer = Minecraft.getInstance().player;
+        Point roomPt = context.getScaffoldParser().getDungeonMapLayout().worldPointToRoomPoint(thePlayer.position());
         DungeonRoom dungeonRoom = context.getScaffoldParser().getRoomMap().get(roomPt);
         if (dungeonRoom == null) return;
         if (!(dungeonRoom.getRoomProcessor() instanceof GeneralRoomProcessor)) return;
@@ -156,9 +147,9 @@ public class FeatureMechanicBrowse extends RawRenderingGuiFeature {
         if (id != null) {
             Optional.ofNullable(dungeonRoom.getMechanics().get(mechanicBrowser.getSelectedId()))
                     .ifPresent(a -> {
-                        a.highlight(new Color(0,255,255,50), id +" ("+(
+                        a.highlight(event.container, new Color(0,255,255,50), id +" ("+(
                                 dungeonRoom.getMechanics().get(id).getRepresentingPoint() != null ?
-                                String.format("%.1f", MathHelper.sqrt_double((dungeonRoom.getMechanics().get(id)).getRepresentingPoint().getBlockPos(dungeonRoom).distanceSq(Minecraft.getMinecraft().thePlayer.getPosition()))) : "")
+                                String.format("%.1f", Math.sqrt((dungeonRoom.getMechanics().get(id)).getRepresentingPoint().getBlockPos(dungeonRoom).distSqr(Minecraft.getInstance().player.blockPosition()))) : "")
                                 +"m)", partialTicks);
                     });
         }
@@ -175,8 +166,8 @@ public class FeatureMechanicBrowse extends RawRenderingGuiFeature {
     }
 
     @DGEventHandler
-    public void onOpen(GuiOpenEvent event) {
-        if (event.gui instanceof GuiChat) {
+    public void onOpen(ScreenOpenEvent event) {
+        if (event.gui instanceof ChatScreen) {
             if (widget != null)
                 OverlayManager.getInstance().addOverlay(lastOpen = widget);
         } else {
@@ -192,7 +183,7 @@ public class FeatureMechanicBrowse extends RawRenderingGuiFeature {
     public void onTick(DGTickEvent event) {
         Optional<DungeonRoom> dungeonRoomOpt = Optional.ofNullable(DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext())
                 .map(DungeonContext::getScaffoldParser)
-                .map(a->a.getDungeonMapLayout().worldPointToRoomPoint(Minecraft.getMinecraft().thePlayer.getPositionVector()))
+                .map(a->a.getDungeonMapLayout().worldPointToRoomPoint(Minecraft.getInstance().player.position()))
                 .map(a -> DungeonsGuide.getDungeonsGuide().getDungeonFacade().getContext().getScaffoldParser().getRoomMap().get(a))
                 .filter(a -> a.getRoomProcessor() != null);
         UUID currentUID = dungeonRoomOpt.filter(a -> a.getDungeonRoomInfo() != null)

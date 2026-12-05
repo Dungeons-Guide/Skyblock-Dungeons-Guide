@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.dungeon;
 
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenMouseEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenKeyboardEvent;
 
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
@@ -26,12 +28,11 @@ import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.inventory.GuiChest;
-import net.minecraft.inventory.ContainerChest;
-import net.minecraft.inventory.IInventory;
-import net.minecraftforge.client.event.GuiScreenEvent;
-import org.lwjgl.input.Mouse;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.Container;
+import net.minecraft.client.input.MouseButtonEvent;
 
 public class FeaturePressAnyKeyToCloseChest extends SimpleFeature {
     public FeaturePressAnyKeyToCloseChest() {
@@ -40,16 +41,16 @@ public class FeaturePressAnyKeyToCloseChest extends SimpleFeature {
     }
 
     @DGEventHandler
-    public void onKeyInput(GuiScreenEvent.KeyboardInputEvent keyboardInputEvent) {
-        GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+    public void onKeyInput(ScreenKeyboardEvent keyboardInputEvent) {
+        Screen screen = Minecraft.getInstance().gui.screen();
         
         if (!SkyblockStatus.isOnDungeon()) return;
 
-        if (screen instanceof GuiChest){
-            ContainerChest ch = (ContainerChest) ((GuiChest)screen).inventorySlots;
-            if (!("Large Chest".equals(ch.getLowerChestInventory().getName())
-                    || "Chest".equals(ch.getLowerChestInventory().getName()))) return;
-//            IInventory actualChest = ch.getLowerChestInventory();
+        if (screen instanceof ContainerScreen){
+            String title = ((ContainerScreen)screen).getTitle().getString();
+            if (!("Large Chest".equals(title)
+                    || "Chest".equals(title))) return;
+//            Container actualChest = ch.getLowerChestInventory();
 
 //            int priceSum = 0;
 //            for (int i = 0; i < actualChest.getSizeInventory(); i++) {
@@ -58,23 +59,36 @@ public class FeaturePressAnyKeyToCloseChest extends SimpleFeature {
 
 //            int threshold = this.<Integer>getParameter("threshold").getValue();
 //            if (priceSum < threshold) {
-                Minecraft.getMinecraft().thePlayer.closeScreen();
+                Minecraft.getInstance().player.closeContainer();
 //            }
         }
     }
 
     @DGEventHandler
-    public void onMouseInput(GuiScreenEvent.MouseInputEvent.Pre mouseInputEvent) {
-        GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+    public void onMouseClick(ScreenMouseEvent.Click mouseInputEvent) {
+        onMouseButton(mouseInputEvent, mouseInputEvent.buttonEvent);
+    }
+
+    @DGEventHandler
+    public void onMouseRelease(ScreenMouseEvent.Release mouseInputEvent) {
+        onMouseButton(mouseInputEvent, mouseInputEvent.buttonEvent);
+    }
+
+    @DGEventHandler
+    public void onMouseDrag(ScreenMouseEvent.Drag mouseInputEvent) {
+        onMouseButton(mouseInputEvent, mouseInputEvent.buttonEvent);
+    }
+
+    private void onMouseButton(ScreenMouseEvent mouseInputEvent, MouseButtonEvent buttonEvent) {
+        Screen screen = Minecraft.getInstance().gui.screen();
         
         if (!SkyblockStatus.isOnDungeon()) return;
-        if (Mouse.getEventButton() == -1) return;
 
-        if (screen instanceof GuiChest){
-            ContainerChest ch = (ContainerChest) ((GuiChest)screen).inventorySlots;
-            if (!("Large Chest".equals(ch.getLowerChestInventory().getName())
-                    || "Chest".equals(ch.getLowerChestInventory().getName()))) return;
-//            IInventory actualChest = ch.getLowerChestInventory();
+        if (screen instanceof ContainerScreen){
+            String title = ((ContainerScreen)screen).getTitle().getString();
+            if (!("Large Chest".equals(title)
+                    || "Chest".equals(title))) return;
+//            Container actualChest = ch.getLowerChestInventory();
 
 //            int priceSum = 0;
 //            for (int i = 0; i < actualChest.getSizeInventory(); i++) {
@@ -83,7 +97,7 @@ public class FeaturePressAnyKeyToCloseChest extends SimpleFeature {
 
 //            int threshold = this.<Integer>getParameter("threshold").getValue();
 //            if (priceSum < threshold) {
-                Minecraft.getMinecraft().thePlayer.closeScreen();
+                Minecraft.getInstance().player.closeContainer();
 //            }
         }
     }

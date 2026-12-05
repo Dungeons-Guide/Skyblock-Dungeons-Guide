@@ -20,11 +20,13 @@ package kr.syeyoung.dungeonsguide.mod.features.impl.etc;
 
 
 
+import kr.syeyoung.dungeonsguide.mod.utils.SkyblockUtils;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import kr.syeyoung.dungeonsguide.mod.events.impl.ItemTooltipEvent;
 
 public class FeatureTooltipDungeonStat extends SimpleFeature {
     public FeatureTooltipDungeonStat() {
@@ -36,19 +38,16 @@ public class FeatureTooltipDungeonStat extends SimpleFeature {
         
 
         ItemStack hoveredItem = event.itemStack;
-        NBTTagCompound compound = hoveredItem.getTagCompound();
-        if (compound == null)
+        CompoundTag nbtTagCompound = SkyblockUtils.getExtraAttributes(hoveredItem);
+        if (nbtTagCompound.isEmpty())
             return;
-        if (!compound.hasKey("ExtraAttributes"))
-            return;
-        NBTTagCompound nbtTagCompound = compound.getCompoundTag("ExtraAttributes");
 
-        int floor = nbtTagCompound.getInteger("item_tier");
-        int percentage = nbtTagCompound.getInteger("baseStatBoostPercentage");
+        int floor = nbtTagCompound.getIntOr("item_tier", 0);
+        int percentage = nbtTagCompound.getIntOr("baseStatBoostPercentage", 0);
 
-        if (nbtTagCompound.hasKey("item_tier"))
-            event.toolTip.add("§7Obtained in: §c"+(floor == 0 ? "Entrance" : "Floor "+floor));
-        if (nbtTagCompound.hasKey("baseStatBoostPercentage"))
-            event.toolTip.add("§7Stat Percentage: §"+(percentage == 50 ? "6§l":"c")+(percentage * 2)+"%");
+        if (nbtTagCompound.contains("item_tier"))
+            event.toolTip.add(Component.literal("§7Obtained in: §c"+(floor == 0 ? "Entrance" : "Floor "+floor)));
+        if (nbtTagCompound.contains("baseStatBoostPercentage"))
+            event.toolTip.add(Component.literal("§7Stat Percentage: §"+(percentage == 50 ? "6§l":"c")+(percentage * 2)+"%"));
     }
 }
