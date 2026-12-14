@@ -53,7 +53,7 @@ public class WidgetProfileViewer extends AnnotatedWidget {
         actualPV.setValue(null);
 
         visiblePage.setValue("fetching");
-        PlayerManager.INSTANCE.ping(gameProfile.id());
+        PlayerManager.INSTANCE.subscribeTo(gameProfile.id());
         ApiFetcher.fetchMostRecentProfileAsync(gameProfile.id().toString())
                 .whenComplete((a,e) -> {
                     if (e != null) {

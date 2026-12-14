@@ -3,6 +3,7 @@ plugins {
     id "idea"
     id "java"
     id "dev.architectury.loom-no-remap"
+    id "com.google.protobuf" version "0.10.1"
 }
 
 version =  "4.0.0-beta13.2"
@@ -57,6 +58,7 @@ dependencies {
     bundled 'com.fasterxml.jackson.core:jackson-databind:2.18.2'
     bundled 'com.fasterxml.jackson.dataformat:jackson-dataformat-cbor:2.18.1'
     bundled "org.json:json:20240303" // used to be provided via loader
+    bundled "com.google.protobuf:protobuf-java:4.36.2"
 
     compileOnly "org.projectlombok:lombok:1.18.48"
     annotationProcessor "org.projectlombok:lombok:1.18.48"
@@ -94,6 +96,11 @@ loom {
             client()
         }
     }
+}
+
+// src/main/proto is the Dungeons-Guide/protocol submodule
+protobuf {
+    protoc { artifact = "com.google.protobuf:protoc:4.36.2" }
 }
 
 ext.genOutputDir = layout.buildDirectory.dir("generated-resources").get().asFile

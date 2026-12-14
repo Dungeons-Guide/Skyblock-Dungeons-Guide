@@ -1,0 +1,171 @@
+/*
+ * Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
+ * Copyright (C) 2026  cyoung06 (syeyoung)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package kr.syeyoung.dungeonsguide.mod.realtime;
+
+import com.google.common.base.Throwables;
+import com.google.common.util.concurrent.ThreadFactoryBuilder;
+import com.google.protobuf.InvalidProtocolBufferException;
+import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
+import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
+import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;
+import kr.syeyoung.dungeonsguide.launcher.events.ConsentChangedEvent;
+import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
+import kr.syeyoung.dungeonsguide.mod.VersionInfo;
+import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RealtimeConnectedEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RealtimeMessageEvent;
+import kr.syeyoung.dungeonsguide.proto.ClientEvent;
+import kr.syeyoung.dungeonsguide.proto.ConsentUpdate;
+import kr.syeyoung.dungeonsguide.proto.Ping;
+import kr.syeyoung.dungeonsguide.proto.ServerEvent;
+import net.minecraft.client.Minecraft;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.handshake.ServerHandshake;
+
+import java.net.URI;
+import java.nio.ByteBuffer;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+
+/** The v3 realtime WebSocket: binary ClientEvent / ServerEvent frames (Dungeons-Guide/protocol realtime.proto). */
+public class RealtimeManager {
+    private static final Logger logger = LogManager.getLogger("RealtimeManager");
+    public static final String URL = "wss://api.dungeons.guide/v3/ws";
+
+    // the server closes a socket that sent nothing for 90 s
+    private static final long PING_INTERVAL_SECONDS = 30;
+    private static final long INITIAL_RETRY_DELAY_SECONDS = 2;
+    private static final long MAX_RETRY_DELAY_SECONDS = 64;
+
+    private static RealtimeManager INSTANCE;
+    public static RealtimeManager getInstance() {
+        if (INSTANCE == null) INSTANCE = new RealtimeManager();
+        return INSTANCE;
+    }
+
+    private final ScheduledExecutorService executor = DungeonsGuide.getDungeonsGuide().registerExecutorService(Executors.newSingleThreadScheduledExecutor(new ThreadFactoryBuilder()
+            .setThreadFactory(DungeonsGuide.THREAD_FACTORY)
+            .setNameFormat("DG-Realtime-%d").build()));
+    private final AtomicLong nextId = new AtomicLong();
+
+    private volatile WebSocketClient connection;
+    private ScheduledFuture<?> scheduledConnect;
+    private long retryDelay = INITIAL_RETRY_DELAY_SECONDS;
+
+    public boolean isConnected() {
+        WebSocketClient current = connection;
+        return current != null && current.isOpen();
+    }
+
+    /** Sends [event] with a fresh id, dropped when not connected (the state is sent again on RealtimeConnectedEvent). */
+    public void send(ClientEvent.Builder event) {
+        WebSocketClient current = connection;
+        if (current == null || !current.isOpen()) return;
+        current.send(event.setId(Long.toString(nextId.incrementAndGet())).build().toByteArray());
+    }
+
+    @SubscribeEvent
+    public void onAuthChanged(AuthChangedEvent event) {
+        executor.execute(() -> {
+            retryDelay = INITIAL_RETRY_DELAY_SECONDS;
+            connect();
+        });
+    }
+
+    @SubscribeEvent
+    public void onConsentChanged(ConsentChangedEvent event) {
+        send(ClientEvent.newBuilder().setConsent(ConsentUpdate.newBuilder().putAllAccepted(ConsentManager.getInstance().getAccepted())));
+    }
+
+    private void connect() {
+        if (scheduledConnect != null) scheduledConnect.cancel(false);
+        scheduledConnect = null;
+        WebSocketClient previous = connection;
+        connection = null;
+        if (previous != null) previous.close();
+
+        String token = AuthManager.getInstance().getWorkingTokenOrNull();
+        if (token == null) return;
+
+        WebSocketClient client = new WebSocketClient(URI.create(URL)) {
+            @Override
+            public void onOpen(ServerHandshake handshake) {
+                logger.info("Realtime connected");
+                executor.execute(() -> retryDelay = INITIAL_RETRY_DELAY_SECONDS);
+                Minecraft.getInstance().execute(() -> DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new RealtimeConnectedEvent()));
+            }
+
+            @Override
+            public void onMessage(String message) {
+                logger.warn("Unexpected text frame on the realtime socket");
+            }
+
+            @Override
+            public void onMessage(ByteBuffer bytes) {
+                ServerEvent event;
+                try {
+                    event = ServerEvent.parseFrom(bytes);
+                } catch (InvalidProtocolBufferException e) {
+                    logger.error("Unreadable realtime frame", e);
+                    return;
+                }
+                if (event.hasAck() && !event.getAck().getOk())
+                    logger.warn("Realtime request {} failed: {} {}", event.getAck().getId(), event.getAck().getError().getCode(), event.getAck().getError().getMessage());
+                Minecraft.getInstance().execute(() -> DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new RealtimeMessageEvent(event)));
+            }
+
+            @Override
+            public void onClose(int code, String reason, boolean remote) {
+                logger.info("Realtime closed: {} {}", code, reason);
+                executor.execute(() -> {
+                    if (connection != this) return;
+                    connection = null;
+                    scheduleConnect();
+                });
+            }
+
+            @Override
+            public void onError(Exception e) {
+                logger.error("Realtime error with message {}", String.valueOf(Throwables.getRootCause(e)));
+            }
+        };
+        client.addHeader("Authorization", "Bearer " + token);
+        client.addHeader("User-Agent", "DungeonsGuide/" + VersionInfo.VERSION);
+        String consent = ConsentManager.getInstance().header();
+        if (consent != null) client.addHeader("X-DG-Consent", consent);
+        connection = client;
+        client.connect();
+    }
+
+    private void scheduleConnect() {
+        logger.info("Reconnecting realtime in {} s", retryDelay);
+        scheduledConnect = executor.schedule(this::connect, retryDelay, TimeUnit.SECONDS);
+        retryDelay = Math.min(retryDelay * 2, MAX_RETRY_DELAY_SECONDS);
+    }
+
+    public void init() {
+        executor.scheduleAtFixedRate(() -> send(ClientEvent.newBuilder().setPing(Ping.getDefaultInstance())), PING_INTERVAL_SECONDS, PING_INTERVAL_SECONDS, TimeUnit.SECONDS);
+        executor.execute(this::connect);
+    }
+}

@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.commands;
 
 import com.mojang.brigadier.context.CommandContext;
+import com.google.protobuf.ByteString;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ClientTickEvent;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import com.mojang.authlib.GameProfile;
@@ -39,8 +40,9 @@ import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.image.ImageTexture;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.DomElementRegistry;
 import kr.syeyoung.dungeonsguide.mod.party.PartyManager;
-import kr.syeyoung.dungeonsguide.mod.stomp.StompManager;
-import kr.syeyoung.dungeonsguide.mod.stomp.StompPayload;
+import kr.syeyoung.dungeonsguide.mod.realtime.RealtimeManager;
+import kr.syeyoung.dungeonsguide.proto.ClientEvent;
+import kr.syeyoung.dungeonsguide.proto.PartyMessage;
 import kr.syeyoung.dungeonsguide.mod.wsresource.StaticResourceCache;
 import lombok.Setter;
 import net.minecraft.client.Minecraft;
@@ -198,9 +200,7 @@ public class CommandDungeonsGuide {
     public void purgeCommand() {
         ApiFetcher.purgeCache();
         CosmeticsManager cosmeticsManager = DungeonsGuide.getDungeonsGuide().getCosmeticsManager();
-        cosmeticsManager.requestPerms();
-        cosmeticsManager.requestCosmeticsList();
-        cosmeticsManager.requestActiveCosmetics();
+        cosmeticsManager.requestCosmetics();
         StaticResourceCache.INSTANCE.purgeCache();
         ImageTexture.imageMap.clear();
         SkinFetcher.purgeCache();
@@ -213,10 +213,7 @@ public class CommandDungeonsGuide {
     public void pBroadcastCommand(@CommandParam(value = "payload", stringType = CommandParam.EnumStringType.GREEDY) String payload) {
         try {
             String actualPayload = payload.replace("$C$", "§");
-            StompManager.getInstance().send(new StompPayload().header("destination", "/app/party.broadcast").payload(
-                    new JSONObject().put("partyID", PartyManager.INSTANCE.getPartyContext().getPartyID())
-                            .put("payload", actualPayload).toString()
-            ));
+            RealtimeManager.getInstance().send(ClientEvent.newBuilder().setPartyMessage(PartyMessage.newBuilder().setPayload(ByteString.copyFromUtf8(actualPayload))));
         } catch (Exception e) {
             FeatureCollectDiagnostics.queueSendLogAsync(e);
             e.printStackTrace();

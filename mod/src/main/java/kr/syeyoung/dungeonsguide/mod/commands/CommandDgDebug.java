@@ -559,10 +559,9 @@ public class CommandDgDebug {
         }
     }
 
-    @DGCommand("dgdebug requeststaticresource {uuid}")
-    public void requestStaticResource(String uuid) {
-        UUID uid = UUID.fromString(uuid);
-        StaticResourceCache.INSTANCE.getResource(uid).thenAccept(a -> {
+    @DGCommand("dgdebug requeststaticresource {file}")
+    public void requestStaticResource(String file) {
+        StaticResourceCache.INSTANCE.getResource(file).thenAccept(a -> {
             ChatTransmitter.addToQueue(Component.literal(a.getResourceID() + ": " + a.getValue() + ": " + a.isExists()));
         });
     }

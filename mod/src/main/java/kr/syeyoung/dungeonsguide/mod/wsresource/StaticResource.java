@@ -20,11 +20,10 @@ package kr.syeyoung.dungeonsguide.mod.wsresource;
 
 import lombok.Data;
 
-import java.util.UUID;
 
 @Data
 public class StaticResource {
-    private UUID resourceID;
+    private String resourceID;
     private String value;
     private boolean exists;
 }

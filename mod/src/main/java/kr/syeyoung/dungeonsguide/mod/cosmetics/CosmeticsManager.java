@@ -18,22 +18,24 @@
 
 package kr.syeyoung.dungeonsguide.mod.cosmetics;
 
+import com.google.common.util.concurrent.ThreadFactoryBuilder;
+import kr.syeyoung.dungeonsguide.launcher.ApiClient;
+import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
+import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;
+import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 
 import kr.syeyoung.dungeonsguide.mod.cosmetics.chatdetectors.*;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.surgical.ReplacementContext;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.surgical.SurgicalReplacer;
 import kr.syeyoung.dungeonsguide.mod.events.impl.TabListEntryEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.TabListNameFormatEvent;
-import kr.syeyoung.dungeonsguide.mod.events.impl.StompConnectedEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RealtimeMessageEvent;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabList;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabListEntry;
 import kr.syeyoung.dungeonsguide.mod.player.PlayerManager;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
-import kr.syeyoung.dungeonsguide.mod.stomp.StompHeader;
-import kr.syeyoung.dungeonsguide.mod.stomp.StompManager;
-import kr.syeyoung.dungeonsguide.mod.stomp.StompPayload;
 import lombok.Getter;
 import lombok.Setter;
 import com.mojang.authlib.GameProfile;
@@ -46,13 +48,22 @@ import kr.syeyoung.dungeonsguide.mod.events.ListenerPriority;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import net.minecraft.client.Minecraft;
 
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 public class CosmeticsManager {
+    private static final Logger logger = LogManager.getLogger("CosmeticsManager");
     @Getter
     private Map<UUID, CosmeticData> cosmeticDataMap = new ConcurrentHashMap<>();
     @Getter
@@ -67,38 +78,112 @@ public class CosmeticsManager {
     private Set<String> perms = new CopyOnWriteArraySet<>();
 
 
-    public void requestActiveCosmetics() {
-        StompManager.getInstance().send(new StompPayload()
-                .method(StompHeader.SEND)
-                .destination("/app/cosmetic.activelist")
-        );
+    private final Map<UUID, String> playerNames = new ConcurrentHashMap<>();
+    private final ExecutorService executor = DungeonsGuide.getDungeonsGuide().registerExecutorService(Executors.newSingleThreadExecutor(new ThreadFactoryBuilder()
+            .setThreadFactory(DungeonsGuide.THREAD_FACTORY)
+            .setNameFormat("DG-Cosmetics-%d").build()));
+
+    /** What the player owns and wears: GET /v3/cosmetics/me. Owned cosmetics become the player's perms. */
+    public void requestCosmetics() {
+        String token = AuthManager.getInstance().getWorkingTokenOrNull();
+        if (token == null) return;
+        executor.execute(() -> {
+            try {
+                JSONObject mine = new JSONObject(ApiClient.get("/v3/cosmetics/me", token));
+                Minecraft.getInstance().execute(() -> {
+                    Set<String> owned = new HashSet<>();
+                    for (Object o : mine.getJSONArray("owned")) {
+                        JSONObject option = (JSONObject) o;
+                        CosmeticData cosmeticData = toCosmeticData(option.getString("feature"), option.getJSONObject("cosmetic"), null);
+                        cosmeticDataMap.put(cosmeticData.getId(), cosmeticData);
+                        owned.add(cosmeticData.getReqPerm());
+                    }
+                    this.perms = new CopyOnWriteArraySet<>(owned);
+                    applyWorn(Minecraft.getInstance().getUser().getProfileId(), mine.getJSONObject("worn"));
+                });
+            } catch (Exception e) {
+                FeatureCollectDiagnostics.queueSendLogAsync(e);
+                logger.error("Failed to fetch cosmetics", e);
+            }
+        });
     }
-    public void requestCosmeticsList() {
-        StompManager.getInstance().send(new StompPayload()
-                .method(StompHeader.SEND)
-                .destination("/app/cosmetic.list")
-        );
-    }
-    public void requestPerms() {
-        StompManager.getInstance().send(new StompPayload()
-                .method(StompHeader.SEND)
-                .destination("/app/user.perms")
-        );
-    }
+
     public void setCosmetic(CosmeticData cosmetic) {
         if (!perms.contains(cosmetic.getReqPerm())) return;
-        StompManager.getInstance().send(new StompPayload()
-                .method(StompHeader.SEND)
-                .destination("/app/cosmetic.set")
-                .payload(cosmetic.getId().toString())
-        );
+        String token = AuthManager.getInstance().getWorkingTokenOrNull();
+        if (token == null) return;
+        executor.execute(() -> {
+            try {
+                HttpURLConnection connection = ApiClient.open("/v3/cosmetics/me/" + ApiClient.encode(cosmetic.getCosmeticType()), token);
+                connection.setRequestMethod("PUT");
+                connection.setRequestProperty("Content-Type", "application/json");
+                connection.setDoOutput(true);
+                try (OutputStream out = connection.getOutputStream()) {
+                    out.write(new JSONObject().put("feature", cosmetic.getReqPerm()).toString().getBytes(StandardCharsets.UTF_8));
+                }
+                onWornResponse(ApiClient.read(connection));
+            } catch (Exception e) {
+                FeatureCollectDiagnostics.queueSendLogAsync(e);
+                logger.error("Failed to wear {}", cosmetic.getReqPerm(), e);
+            }
+        });
     }
+
     public void removeCosmetic(ActiveCosmetic activeCosmetic) {
-        StompManager.getInstance().send(new StompPayload()
-                .method(StompHeader.SEND)
-                .destination("/app/cosmetic.remove")
-                .payload(activeCosmetic.getActivityUID().toString())
-        );
+        CosmeticData cosmeticData = cosmeticDataMap.get(activeCosmetic.getCosmeticData());
+        if (cosmeticData == null) return;
+        String token = AuthManager.getInstance().getWorkingTokenOrNull();
+        if (token == null) return;
+        executor.execute(() -> {
+            try {
+                HttpURLConnection connection = ApiClient.open("/v3/cosmetics/me/" + ApiClient.encode(cosmeticData.getCosmeticType()), token);
+                connection.setRequestMethod("DELETE");
+                onWornResponse(ApiClient.read(connection));
+            } catch (Exception e) {
+                FeatureCollectDiagnostics.queueSendLogAsync(e);
+                logger.error("Failed to take off {}", cosmeticData.getReqPerm(), e);
+            }
+        });
+    }
+
+    private void onWornResponse(ApiClient.Response response) {
+        if (response.code() >= 400) {
+            logger.error("Cosmetics request failed: HTTP {} {}", response.code(), response.body());
+            return;
+        }
+        JSONObject worn = new JSONObject(response.body());
+        Minecraft.getInstance().execute(() -> applyWorn(Minecraft.getInstance().getUser().getProfileId(), worn));
+    }
+
+    // v3 cosmetic: {"slot", "style" | "input"}; the slot is the old cosmetic type and style / input carry the old data string
+    private static CosmeticData toCosmeticData(String feature, JSONObject cosmetic, Object input) {
+        CosmeticData cosmeticData = new CosmeticData();
+        cosmeticData.setId(UUID.nameUUIDFromBytes(feature.getBytes(StandardCharsets.UTF_8)));
+        cosmeticData.setCosmeticType(cosmetic.getString("slot"));
+        cosmeticData.setReqPerm(feature);
+        cosmeticData.setData(input instanceof String text ? text : cosmetic.optString("style", ""));
+        return cosmeticData;
+    }
+
+    /** Replaces what [player] wears with v3's worn JSON: {"<slot>": {"feature", "cosmetic", "input"}}. */
+    private void applyWorn(UUID player, JSONObject worn) {
+        activeCosmeticMap.values().removeIf(activeCosmetic -> activeCosmetic.getPlayerUID().equals(player));
+        String username = player.equals(Minecraft.getInstance().getUser().getProfileId()) ? Minecraft.getInstance().getUser().getName() : playerNames.get(player);
+        for (String slot : worn.keySet()) {
+            JSONObject selection = worn.getJSONObject(slot);
+            CosmeticData cosmeticData = toCosmeticData(selection.getString("feature"), selection.getJSONObject("cosmetic"), selection.opt("input"));
+            if (selection.has("input")) cosmeticData.setId(UUID.nameUUIDFromBytes((player + ":" + slot).getBytes(StandardCharsets.UTF_8)));
+            cosmeticDataMap.putIfAbsent(cosmeticData.getId(), cosmeticData);
+            if (username == null) continue;
+
+            ActiveCosmetic activeCosmetic = new ActiveCosmetic();
+            activeCosmetic.setActivityUID(UUID.nameUUIDFromBytes((player + ":" + slot).getBytes(StandardCharsets.UTF_8)));
+            activeCosmetic.setPlayerUID(player);
+            activeCosmetic.setCosmeticData(cosmeticData.getId());
+            activeCosmetic.setUsername(username);
+            activeCosmeticMap.put(activeCosmetic.getActivityUID(), activeCosmetic);
+        }
+        rebuildCaches();
     }
 
     private void rebuildCaches() {
@@ -121,104 +206,17 @@ public class CosmeticsManager {
     }
 
     @SubscribeEvent
-    public void stompConnect(StompConnectedEvent e) {
-
-        e.getStompInterface().subscribe("/topic/cosmetic.set", (stompClient, payload) -> {
-            JSONObject jsonObject = new JSONObject(payload);
-            ActiveCosmetic activeCosmetic = new ActiveCosmetic();
-            activeCosmetic.setActivityUID(UUID.fromString(jsonObject.getString("activityUID")));
-            activeCosmetic.setPlayerUID(UUID.fromString(jsonObject.getString("playerUID")));
-            if (jsonObject.isNull("cosmeticUID")) {
-                ActiveCosmetic activeCosmetic1 = activeCosmeticMap.remove(activeCosmetic.getActivityUID());
-
-                List<ActiveCosmetic> activeCosmetics = activeCosmeticByPlayer.computeIfAbsent(activeCosmetic.getPlayerUID(), a-> new CopyOnWriteArrayList<>());
-                activeCosmetics.remove(activeCosmetic1);
-
-                activeCosmetics = activeCosmeticByPlayerNameLowerCase.computeIfAbsent(activeCosmetic1.getUsername().toLowerCase(), a-> new CopyOnWriteArrayList<>());
-                activeCosmetics.remove(activeCosmetic1);
-
-                CosmeticData cosmeticData = cosmeticDataMap.get(activeCosmetic.getCosmeticData());
-                if (cosmeticData != null) {
-                    List<ActiveCosmetic> cosmeticsByTypeList = activeCosmeticByType.computeIfAbsent(cosmeticData.getCosmeticType(), a-> new CopyOnWriteArrayList<>());
-                    cosmeticsByTypeList.remove(activeCosmetic1);
-                }
-            } else {
-                activeCosmetic.setCosmeticData(UUID.fromString(jsonObject.getString("cosmeticUID")));
-                activeCosmetic.setUsername(jsonObject.getString("username"));
-
-                ActiveCosmetic previousThing = activeCosmeticMap.get(activeCosmetic.getActivityUID());
-                activeCosmeticMap.put(activeCosmetic.getActivityUID(), activeCosmetic);
-
-                CosmeticData cosmeticData = cosmeticDataMap.get(activeCosmetic.getCosmeticData());
-                if (cosmeticData != null) {
-                    List<ActiveCosmetic> cosmeticsByTypeList = activeCosmeticByType.computeIfAbsent(cosmeticData.getCosmeticType(), a-> new CopyOnWriteArrayList<>());
-                    cosmeticsByTypeList.add(activeCosmetic);
-                    cosmeticsByTypeList.remove(previousThing);
-                }
-                List<ActiveCosmetic> activeCosmetics = activeCosmeticByPlayer.computeIfAbsent(activeCosmetic.getPlayerUID(), a-> new CopyOnWriteArrayList<>());
-                activeCosmetics.add(activeCosmetic);
-                activeCosmetics.remove(previousThing);
-
-                activeCosmetics = activeCosmeticByPlayerNameLowerCase.computeIfAbsent(activeCosmetic.getUsername().toLowerCase(), a-> new CopyOnWriteArrayList<>());
-                activeCosmetics.add(activeCosmetic);
-                activeCosmetics.remove(previousThing);
-            }
-        });
-
-
-        e.getStompInterface().subscribe("/user/queue/reply/user.perms", (stompClient ,payload) -> {
-            JSONArray object = new JSONArray(payload);
-            Set<String> cache = new HashSet<>();
-            for (Object o : object) {
-                cache.add((String) o);
-            }
-            this.perms = cache;
-        });
-
-
-
-        e.getStompInterface().subscribe("/user/queue/reply/cosmetic.activelist", (stompClient, payload) -> {
-            activeCosmeticMap = new HashMap<>();
-            System.out.println(payload);
-            JSONArray object = new JSONArray(payload);
-            for (Object o : object) {
-                JSONObject jsonObject = (JSONObject) o;
-                ActiveCosmetic cosmeticData = new ActiveCosmetic();
-                cosmeticData.setActivityUID(UUID.fromString(jsonObject.getString("activityUID")));
-                cosmeticData.setPlayerUID(UUID.fromString(jsonObject.getString("playerUID")));
-                cosmeticData.setCosmeticData(UUID.fromString(jsonObject.getString("cosmeticUID")));
-                cosmeticData.setUsername(jsonObject.getString("username"));
-
-                activeCosmeticMap.put(cosmeticData.getActivityUID(), cosmeticData);
-            }
-            rebuildCaches();
-        });
-
-
-
-        e.getStompInterface().subscribe("/user/queue/reply/cosmetic.list", (stompClient ,payload) -> {
-            JSONArray object = new JSONArray(payload);
-            Map<UUID, CosmeticData> newCosmeticList = new HashMap<>();
-            for (Object o : object) {
-                JSONObject jsonObject = (JSONObject) o;
-                CosmeticData cosmeticData = new CosmeticData();
-                cosmeticData.setCosmeticType(jsonObject.getString("cosmeticType"));
-                cosmeticData.setReqPerm(jsonObject.getString("reqPerm"));
-                cosmeticData.setData(jsonObject.getString("data"));
-                cosmeticData.setId(UUID.fromString(jsonObject.getString("id")));
-
-                newCosmeticList.put(cosmeticData.getId(), cosmeticData);
-            }
-
-            cosmeticDataMap = newCosmeticList;
-            rebuildCaches();
-        });
-
-
-        requestCosmeticsList();
-        requestActiveCosmetics();
-        requestPerms();
+    public void onAuthChanged(AuthChangedEvent event) {
+        requestCosmetics();
     }
+
+    @SubscribeEvent
+    public void onRealtimeMessage(RealtimeMessageEvent event) {
+        if (!event.getMessage().hasPlayerInfo() || !event.getMessage().getPlayerInfo().hasCosmetics()) return;
+        kr.syeyoung.dungeonsguide.proto.PlayerInfo info = event.getMessage().getPlayerInfo();
+        applyWorn(UUID.fromString(info.getPlayer()), info.getCosmetics().isEmpty() ? new JSONObject() : new JSONObject(info.getCosmetics()));
+    }
+
     @Getter @Setter
     private static List<IChatDetector> iChatDetectors = new ArrayList<>();
     static {
@@ -371,15 +369,15 @@ public class CosmeticsManager {
 
     @SubscribeEvent
     public void onTabListAdd(TabListEntryEvent.Add event) {
-        List<UUID> pingTarget = new ArrayList<>();
+        List<UUID> watchTarget = new ArrayList<>();
         for (PlayerInfo playerInfo : event.getPlayerInfos()) {
             GameProfile profile = playerInfo.getProfile();
             if (profile.id().version() != 4 || profile.name() == null) continue;
-            PlayerManager.INSTANCE.subscribeTo(profile.id());
-            pingTarget.add(profile.id());
+            playerNames.put(profile.id(), profile.name());
+            watchTarget.add(profile.id());
         }
-        if (pingTarget.isEmpty()) return;
-        PlayerManager.INSTANCE.ping(pingTarget);
+        if (watchTarget.isEmpty()) return;
+        PlayerManager.INSTANCE.subscribeTo(watchTarget);
     }
 
     @SubscribeEvent

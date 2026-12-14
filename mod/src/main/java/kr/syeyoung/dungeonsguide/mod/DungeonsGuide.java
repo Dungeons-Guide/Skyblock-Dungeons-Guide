@@ -30,7 +30,9 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
+import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
 import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;
+import kr.syeyoung.dungeonsguide.launcher.gui.screen.WidgetPrivacyPolicy;
 import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessor;
@@ -68,7 +70,7 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.DomElementRegistry;
 import kr.syeyoung.dungeonsguide.mod.overlay.OverlayManager;
 import kr.syeyoung.dungeonsguide.mod.party.PartyManager;
 import kr.syeyoung.dungeonsguide.mod.player.PlayerManager;
-import kr.syeyoung.dungeonsguide.mod.stomp.StompManager;
+import kr.syeyoung.dungeonsguide.mod.realtime.RealtimeManager;
 import kr.syeyoung.dungeonsguide.mod.utils.BlockCache;
 import kr.syeyoung.dungeonsguide.mod.utils.TimeScoreUtil;
 import kr.syeyoung.dungeonsguide.mod.utils.cursor.GLCursors;
@@ -273,12 +275,14 @@ public class DungeonsGuide {
         registerEventsForge(PartyManager.INSTANCE);
         registerEventsForge(ChatProcessor.INSTANCE);
         registerEventsForge(PlayerManager.INSTANCE);
-        registerEventsForge(StaticResourceCache.INSTANCE);
+        StaticResourceCache.INSTANCE.getResource(StaticResourceCache.BONUS_SCORE);
+        StaticResourceCache.INSTANCE.getResource(StaticResourceCache.TRIVIA_ANSWERS);
         registerEventsForge(OverlayManager.getEventHandler());
 
 
         progressbar.step("Opening connection");
-        StompManager.getInstance().init();
+        registerEventsForge(RealtimeManager.getInstance());
+        RealtimeManager.getInstance().init();
         registerEventsForge(cosmeticsManager = new CosmeticsManager());
 
 
@@ -322,15 +326,15 @@ public class DungeonsGuide {
 
     @SubscribeEvent
     public void onAuthChange(AuthChangedEvent changedEvent) {
-        StompManager.getInstance().reconnect();
-
         UUID uid = UUID.randomUUID();
         FeatureRegistry.NOTIFICATIONS.getRootWidget().updateNotification(uid, new WidgetNotificationAutoClose(uid, Notification.builder()
                 .title("User Changed!")
                 .description("Reloading Dungeons Guide for new player...")
                 .titleColor(0xFFFFFF00)
                 .build(), 10000));
-        // TODO: v3 has no privacy-policy token; consent moves to the client (X-DG-Consent), WidgetPrivacyPolicy is no longer opened here
+
+        if (!ConsentManager.getInstance().hasAccepted(ConsentManager.PRIVACY, ConsentManager.PRIVACY_VERSION))
+            GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(new GlobalHUDScale(new WidgetPrivacyPolicy())));
     }
 
     public Class<? extends Screen> getModConfigGUI() {

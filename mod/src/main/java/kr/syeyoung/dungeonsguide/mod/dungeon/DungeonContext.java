@@ -198,8 +198,6 @@ public class DungeonContext {
         MapUtils.clearMap();
         MapUtils.record(mapData, 0, 0, Color.GREEN);
 
-
-        FeatureRegistry.ETC_COLLECT_SCORE.collectDungeonRunData(mapData, this);
     }
     private int mapId = -1;
     public void onMapUpdate(MapUpdateEvent mapUpdateEvent) {

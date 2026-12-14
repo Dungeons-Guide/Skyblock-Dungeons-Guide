@@ -1,6 +1,6 @@
 /*
  * Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
- * Copyright (C) 2022  cyoung06 (syeyoung)
+ * Copyright (C) 2026  cyoung06 (syeyoung)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published
@@ -16,9 +16,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package kr.syeyoung.dungeonsguide.mod.stomp;
+package kr.syeyoung.dungeonsguide.mod.events.impl;
 
-@FunctionalInterface
-public interface StompSubscription {
-    void process(StompClient stompInterface, String stompPayload);
+import kr.syeyoung.dungeonsguide.mod.events.DGEvent;
+import kr.syeyoung.dungeonsguide.proto.ServerEvent;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+/** A frame from the realtime socket, fired on the client thread. */
+@AllArgsConstructor @Getter
+public class RealtimeMessageEvent extends DGEvent {
+    private final ServerEvent message;
 }

@@ -260,7 +260,6 @@ public class FeatureRegistry {
     public static final FeatureNotifications NOTIFICATIONS = register(new FeatureNotifications());
 
     // Data Communication
-    public static final FeatureCollectScore ETC_COLLECT_SCORE = register(new FeatureCollectScore());
     public static final SimpleFeature DUNGEON_INTERMODCOMM = register(new SimpleFeature("Communication", "Communicate With Other's Dungeons Guide", "Sends total secret in the room to others\nSo that they can use the data to calculate total secret in dungeon run\n\nThis automates player chatting action, (chatting data) Thus it might be against hypixel's rules.\nBut mods like auto-gg which also automate player action and is kinda allowed mod exist so I'm leaving this feature.\nThis option is use-at-your-risk and you'll be responsible for ban if you somehow get banned because of this feature\n(Although it is not likely to happen)\nDefaults to off", "dungeon.intermodcomm", false));
 
 

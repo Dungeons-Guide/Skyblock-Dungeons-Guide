@@ -18,61 +18,56 @@
 
 package kr.syeyoung.dungeonsguide.mod.wsresource;
 
-import kr.syeyoung.dungeonsguide.mod.events.impl.StompConnectedEvent;
-import kr.syeyoung.dungeonsguide.mod.stomp.StompManager;
-import kr.syeyoung.dungeonsguide.mod.stomp.StompPayload;
-import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
-import org.json.JSONObject;
+import kr.syeyoung.dungeonsguide.mod.VersionInfo;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-import java.util.HashMap;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
+/** Small values from the public Dungeons-Guide/resources repo, served at resources.dungeons.guide by file name. */
 public class StaticResourceCache {
     public static final StaticResourceCache INSTANCE = new StaticResourceCache();
+    private static final Logger logger = LogManager.getLogger("StaticResourceCache");
+    public static final String URL = "https://resources.dungeons.guide/";
 
-    private Map<UUID, StaticResource> staticResourceMap = new HashMap<>();
-
-    private Map<UUID, CompletableFuture<StaticResource>> staticResourceRequest = new HashMap<>();
+    private final Map<String, CompletableFuture<StaticResource>> staticResourceRequest = new ConcurrentHashMap<>();
 
     public void purgeCache() {
         staticResourceRequest.clear();
-        staticResourceMap.clear();
     }
 
-    public CompletableFuture<StaticResource> getResource(UUID resourceID) {
-        if (staticResourceMap.containsKey(resourceID)) return CompletableFuture.completedFuture(staticResourceMap.get(resourceID));
-        if (staticResourceRequest.containsKey(resourceID)) return staticResourceRequest.get(resourceID);
-
-        StompManager.getInstance().send(new StompPayload().destination("/app/staticresource.get").payload(resourceID.toString()));
-        CompletableFuture<StaticResource> comp = new CompletableFuture<>();
-        staticResourceRequest.put(resourceID, comp);
-        return comp;
-    }
-
-    @SubscribeEvent
-    public void stompConnect(StompConnectedEvent event) {
-
-        event.getStompInterface().subscribe("/user/queue/staticresource.get", (stompClient ,payload) -> {
-            JSONObject object = new JSONObject(payload);
+    public CompletableFuture<StaticResource> getResource(String file) {
+        return staticResourceRequest.computeIfAbsent(file, key -> CompletableFuture.supplyAsync(() -> {
             StaticResource staticResource = new StaticResource();
-            staticResource.setResourceID(UUID.fromString(object.getString("resourceID")));
-            staticResource.setExists(object.getBoolean("exists"));
-            staticResource.setValue((!object.has("value") || object.isNull("value")) ? null : object.getString("value"));
-
-            staticResourceMap.put(staticResource.getResourceID(), staticResource);
-            CompletableFuture<StaticResource> completed = staticResourceRequest.remove(staticResource.getResourceID());
-            if (completed != null) completed.complete(staticResource);
-        });
-
-
-        getResource(BONUS_SCORE);
-        getResource(TRIVIA_ANSWERS);
-        getResource(DATA_COLLECTION);
+            staticResource.setResourceID(key);
+            try {
+                HttpURLConnection connection = (HttpURLConnection) URI.create(URL + key).toURL().openConnection();
+                connection.setRequestProperty("User-Agent", "DungeonsGuide/" + VersionInfo.VERSION);
+                connection.setConnectTimeout(3000);
+                connection.setReadTimeout(5000);
+                try (InputStream in = connection.getInputStream()) {
+                    staticResource.setValue(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+                    staticResource.setExists(true);
+                }
+            } catch (FileNotFoundException e) {
+                staticResource.setExists(false);
+            } catch (IOException e) {
+                logger.error("Failed to fetch {}", key, e);
+                staticResourceRequest.remove(key);
+                throw new IllegalStateException("Failed to fetch " + key, e);
+            }
+            return staticResource;
+        }));
     }
 
-    public static final UUID BONUS_SCORE = UUID.fromString("13f10001-66b5-46e5-94f9-1a5161a23429");
-    public static final UUID TRIVIA_ANSWERS = UUID.fromString("5657f2cc-2bb8-4fcd-b55c-ffc0a35b9349");
-    public static final UUID DATA_COLLECTION = UUID.fromString("c11f026f-9f26-4d14-8d52-88325dd6397a");
+    public static final String BONUS_SCORE = "bonus-score.txt";
+    public static final String TRIVIA_ANSWERS = "trivia-answers.json";
 }

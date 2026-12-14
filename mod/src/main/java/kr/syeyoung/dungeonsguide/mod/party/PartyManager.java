@@ -25,11 +25,13 @@ import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessor;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatSubscriber;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.events.impl.HypixelJoinedEvent;
-import kr.syeyoung.dungeonsguide.mod.events.impl.StompConnectedEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RealtimeConnectedEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RealtimeMessageEvent;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
-import kr.syeyoung.dungeonsguide.mod.stomp.StompHeader;
-import kr.syeyoung.dungeonsguide.mod.stomp.StompManager;
-import kr.syeyoung.dungeonsguide.mod.stomp.StompPayload;
+import kr.syeyoung.dungeonsguide.mod.realtime.RealtimeManager;
+import kr.syeyoung.dungeonsguide.proto.ClientEvent;
+import kr.syeyoung.dungeonsguide.proto.PartyCommand;
+import kr.syeyoung.dungeonsguide.proto.ServerEvent;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.Getter;
 import lombok.Setter;
@@ -406,7 +408,7 @@ public class PartyManager {
         }
         askToJoinSecret = secretBuilder.toString();
 
-        StompManager.getInstance().send(new StompPayload().payload(new JSONObject().put("secret", askToJoinSecret).toString()).destination("/app/party.setjoinsecret"));
+        RealtimeManager.getInstance().send(ClientEvent.newBuilder().setParty(PartyCommand.newBuilder().setSetJoinSecret(PartyCommand.SetJoinSecret.newBuilder().setSecret(askToJoinSecret))));
     }
 
     public static ChatSubscriber dashShredder() {
@@ -447,12 +449,8 @@ public class PartyManager {
         if (partyContext != null) {
             getPartyContext().setPartyExistHypixel(false);
             if (getPartyContext().isSelfSolo()) return;
-            if (getPartyContext().getPartyID() != null) {
-                JSONObject object = new JSONObject();
-                object.put("partyid", getPartyContext().getPartyID());
-                if (StompManager.getInstance().isStompConnected())
-                    StompManager.getInstance().send(new StompPayload().payload(object.toString()).destination( "/app/party.leave"));
-            }
+            if (getPartyContext().getPartyID() != null)
+                RealtimeManager.getInstance().send(ClientEvent.newBuilder().setParty(PartyCommand.newBuilder().setLeave(PartyCommand.Leave.getDefaultInstance())));
         }
 
         partyContext = new PartyContext();
@@ -468,14 +466,8 @@ public class PartyManager {
     }
     private void joinedParty() {
         // TODO: Figure out what to do if stomp faield
-        if (StompManager.getInstance().isStompConnected()) {
-            JSONArray jsonArray = new JSONArray();
-            for (String member : getPartyContext().getPartyRawMembers()) {
-                jsonArray.put(member);
-            }
-            JSONObject object = new JSONObject();
-            object.put("members", jsonArray);
-            StompManager.getInstance().send(new StompPayload().payload(object.toString()).destination("/app/party.join"));
+        if (RealtimeManager.getInstance().isConnected()) {
+            RealtimeManager.getInstance().send(ClientEvent.newBuilder().setParty(PartyCommand.newBuilder().setJoin(PartyCommand.Join.newBuilder().addAllMembers(getPartyContext().getPartyRawMembers()))));
 
             getPartyContext().setPartyID("!@#!@#!@#..........FETCHING..........$!@$!@$!@$"+UUID.randomUUID().toString());
         } else {
@@ -523,75 +515,46 @@ public class PartyManager {
     private Map<String, Long> playerInvAntiSpam = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
     @SubscribeEvent
-    public void stompConnect(StompConnectedEvent event) {
+    public void onRealtimeConnected(RealtimeConnectedEvent event) {
+        if (partyContext != null) joinedParty();
+    }
 
-        event.getStompInterface().subscribe("/user/queue/party.resp", (stompClient ,payload) -> {
-            JSONObject object = new JSONObject(payload);
-
-            String str = object.getString("status");
-            if ("success".equals(str) && partyContext != null) {
-                getPartyContext().setPartyID(object.getString("partyId"));
-                if (askToJoinSecret != null) {
-                    updateAskToJoin();
-                }
-            } else if (partyContext != null){
+    @SubscribeEvent
+    public void onRealtimeMessage(RealtimeMessageEvent event) {
+        ServerEvent message = event.getMessage();
+        if (message.hasParty()) {
+            if (partyContext == null) return;
+            if (message.getParty().getPartyId().isEmpty()) {
                 getPartyContext().setPartyID(null);
+                return;
             }
-        });
-
-        event.getStompInterface().subscribe("/user/queue/party.check", (stompClient ,payload) -> {
-            JSONObject object = new JSONObject(payload);
-            String playerName = object.getString("player");
-            String token = object.getString("token");
+            getPartyContext().setPartyID(message.getParty().getPartyId());
+            if (askToJoinSecret != null) updateAskToJoin();
+        } else if (message.hasPartyCheck()) {
+            String playerName = message.getPartyCheck().getPlayerName();
+            String token = message.getPartyCheck().getToken();
+            Consumer<Boolean> answer = inParty -> RealtimeManager.getInstance().send(ClientEvent.newBuilder().setParty(PartyCommand.newBuilder()
+                    .setCheckAnswer(PartyCommand.CheckAnswer.newBuilder().setToken(token).setInParty(inParty))));
             if (partyContext == null) {
-                requestPartyList((pc) -> {
-                    boolean contains = pc != null && pc.getPartyRawMembers().contains(playerName);
-                    if (!contains) {
-                        StompManager.getInstance().send(new StompPayload().payload(new JSONObject().put("status", "failure").put("token", token).toString()).destination("/app/party.check.resp"));
-                    } else {
-                        StompManager.getInstance().send(new StompPayload().payload(new JSONObject().put("status", "success").put("token", token).toString()).destination("/app/party.check.resp"));
-                    }
-                });
+                requestPartyList((pc) -> answer.accept(pc != null && pc.getPartyRawMembers().contains(playerName)));
+            } else if (getPartyContext().getPartyRawMembers().contains(playerName)) {
+                answer.accept(true);
+            } else if (getPartyContext().isMemberComplete() && getPartyContext().isModeratorComplete() && getPartyContext().getPartyOwner() != null) {
+                answer.accept(false);
             } else {
-                if (getPartyContext().getPartyRawMembers().contains(playerName)) {
-                    StompManager.getInstance().send(new StompPayload().payload(new JSONObject().put("status", "success").put("token", token).toString()).destination("/app/party.check.resp"));
-                } else if (getPartyContext().isMemberComplete() && getPartyContext().isModeratorComplete() && getPartyContext().getPartyOwner() != null) {
-                    StompManager.getInstance().send(new StompPayload().payload(new JSONObject().put("status", "failure").put("token", token).toString()).destination("/app/party.check.resp"));
-                } else {
-                    requestPartyList((pc) -> {
-                        boolean contains = pc != null && pc.getPartyRawMembers().contains(playerName);
-                        if (!contains) {
-                            StompManager.getInstance().send(new StompPayload().payload(new JSONObject().put("status", "failure").put("token", token).toString()).destination("/app/party.check.resp"));
-                        } else {
-                            StompManager.getInstance().send(new StompPayload().payload(new JSONObject().put("status", "success").put("token", token).toString()).destination("/app/party.check.resp"));
-                        }
-                    });
-                }
+                requestPartyList((pc) -> answer.accept(pc != null && pc.getPartyRawMembers().contains(playerName)));
             }
-        });
-        event.getStompInterface().subscribe("/user/queue/party.broadcast", (stompClient ,payload) -> {
-            String broadCastPlayload = new JSONObject(payload).getString("payload");
-            System.out.println("Received broadcast");
-            try {
-                ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: Message Broadcasted from player:: \n" + new JSONObject(payload).getString("payload")));
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        });
-        event.getStompInterface().subscribe("/user/queue/party.join", (stompClient ,payload) -> {
-            JSONObject object = new JSONObject(payload);
-            String playerName = object.getString("player");
-            String secret = object.getString("secret");
-            if (secret.equals(askToJoinSecret) && partyContext != null && getPartyContext().getPartyRawMembers().size() < maxParty && playerInvAntiSpam.getOrDefault(playerName, 0L)  < System.currentTimeMillis() - 5000) {
+        } else if (message.hasPartyRelay()) {
+            ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: Message Broadcasted from player:: \n" + message.getPartyRelay().getPayload().toStringUtf8()));
+        } else if (message.hasPartyInvite()) {
+            String playerName = message.getPartyInvite().getPlayerName();
+            if (askToJoinSecret != null && partyContext != null && getPartyContext().getPartyRawMembers().size() < maxParty && playerInvAntiSpam.getOrDefault(playerName, 0L)  < System.currentTimeMillis() - 5000) {
                 playerInvAntiSpam.put(playerName, System.currentTimeMillis());
                 ChatProcessor.INSTANCE.addToChatQueue("/p invite "+playerName,() -> {}, true);
             }
-        });
-        event.getStompInterface().subscribe("/user/queue/party.askedtojoin.resp", (stompClient ,payload) -> {
-            JSONObject object = new JSONObject(payload);
-            String invFrom = object.getString("username");
-            String token2 = object.getString("token");
-            if (!token2.equals(lastToken)) return;
+        } else if (message.hasPartyAskAnswer()) {
+            String invFrom = message.getPartyAskAnswer().getInviterName();
+            if (lastToken == null) return;
             lastToken = null;
             ChatProcessor.INSTANCE.addToChatQueue("/p accept "+invFrom, () -> {}, true);
             long end = System.currentTimeMillis() + 3000;
@@ -610,9 +573,7 @@ public class PartyManager {
                 }
                 return ChatProcessResult.NONE;
             });
-        });
-
-
+        }
     }
 
     private String lastToken;
@@ -620,9 +581,7 @@ public class PartyManager {
         lastToken = secret;
         if (partyContext != null && getPartyContext().isPartyExistHypixel())
             ChatProcessor.INSTANCE.addToChatQueue("/p leave", () -> {}, true);
-        StompManager.getInstance().send(new StompPayload().method(StompHeader.SEND)
-                .destination("/app/party.askedtojoin")
-                .payload(new JSONObject().put("token", secret).toString()));
+        RealtimeManager.getInstance().send(ClientEvent.newBuilder().setParty(PartyCommand.newBuilder().setAskToJoin(PartyCommand.AskToJoin.newBuilder().setSecret(secret))));
     }
 
     private void potentialInvitenessChange() {

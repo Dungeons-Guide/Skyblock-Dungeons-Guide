@@ -22,7 +22,7 @@ package kr.syeyoung.dungeonsguide.mod.features.impl.etc;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.events.impl.DGTickEvent;
-import kr.syeyoung.dungeonsguide.mod.events.impl.StompConnectedEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.RealtimeMessageEvent;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
@@ -46,15 +46,8 @@ public class FeatureUpdateAlarm extends SimpleFeature  {
     }
 
     @DGEventHandler(triggerOutOfSkyblock = true, ignoreDisabled = true)
-    public void onStompConnected(StompConnectedEvent event) {
-
-        event.getStompInterface().subscribe("/topic/updates", (stompClient ,payload) -> {
-            this.stompPayload = payload;
-        });
-
-        event.getStompInterface().subscribe("/user/queue/messages", (stompClient ,payload) -> {
-            this.stompPayload = payload;
-        });
-
+    public void onRealtimeMessage(RealtimeMessageEvent event) {
+        if (!event.getMessage().hasNotice()) return;
+        this.stompPayload = event.getMessage().getNotice().getText();
     }
 }

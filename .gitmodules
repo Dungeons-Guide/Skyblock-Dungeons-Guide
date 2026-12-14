@@ -4,3 +4,6 @@
 [submodule "native/waterboard"]
 	path = native/waterboard
 	url = https://github.com/Dungeons-Guide/WaterboardCPP.git
+[submodule "mod/src/main/proto"]
+	path = mod/src/main/proto
+	url = https://github.com/Dungeons-Guide/protocol.git

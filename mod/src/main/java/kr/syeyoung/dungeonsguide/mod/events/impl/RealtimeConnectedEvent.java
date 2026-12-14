@@ -1,6 +1,6 @@
 /*
  * Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
- * Copyright (C) 2022  cyoung06 (syeyoung)
+ * Copyright (C) 2026  cyoung06 (syeyoung)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published
@@ -16,18 +16,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package kr.syeyoung.dungeonsguide.mod.stomp;
+package kr.syeyoung.dungeonsguide.mod.events.impl;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
 import kr.syeyoung.dungeonsguide.mod.events.DGEvent;
 
-@Data
-@EqualsAndHashCode(callSuper=false)
-@AllArgsConstructor
-public class StompDiedEvent extends DGEvent {
-    int code;
-    String reason;
-    boolean remote;
+/** The realtime socket (re)connected: send what the server should know again (Watch, party Join). */
+public class RealtimeConnectedEvent extends DGEvent {
 }

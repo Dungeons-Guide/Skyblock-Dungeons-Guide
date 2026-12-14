@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.launcher;
 
+import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
 import kr.syeyoung.dungeonsguide.mod.VersionInfo;
 import org.json.JSONObject;
 
@@ -40,6 +41,8 @@ public class ApiClient {
         HttpURLConnection connection = (HttpURLConnection) URI.create(DOMAIN + path).toURL().openConnection();
         connection.setRequestProperty("User-Agent", "DungeonsGuide/" + VersionInfo.VERSION);
         if (token != null) connection.setRequestProperty("Authorization", "Bearer " + token);
+        String consent = ConsentManager.getInstance().header();
+        if (consent != null) connection.setRequestProperty("X-DG-Consent", consent);
         connection.setConnectTimeout(3000);
         connection.setReadTimeout(5000);
         return connection;
