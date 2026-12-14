@@ -20,49 +20,38 @@ package kr.syeyoung.dungeonsguide.loader.gui;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 
-public class SimpleToggleButton extends JComponent {
+public class SimpleToggleButton extends JToggleButton {
     private static final Color BACKGROUND = new Color(0x151515);
     private static final Color KNOB_BORDER = new Color(0x333333);
     private static final Color KNOB_BORDER_HOVERED = new Color(0x555555);
     private static final Color ENABLED = new Color(0x00FF00);
     private static final Color DISABLED = new Color(0xFF0000);
+    private static final Color FOCUS = new Color(0xFFFFFF);
 
-    private boolean enabled;
-    private boolean hovered;
-
-    public SimpleToggleButton(boolean enabled) {
-        this.enabled = enabled;
-        addMouseListener(new MouseAdapter() {
+    public SimpleToggleButton(String accessibleName, boolean selected) {
+        super("", selected);
+        setContentAreaFilled(false);
+        setBorderPainted(false);
+        setFocusPainted(false);
+        setOpaque(false);
+        setRolloverEnabled(true);
+        getAccessibleContext().setAccessibleName(accessibleName);
+        getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke("ENTER"), "pressed");
+        getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke("released ENTER"), "released");
+        addFocusListener(new FocusAdapter() {
             @Override
-            public void mouseEntered(MouseEvent e) {
-                hovered = true;
+            public void focusGained(FocusEvent e) {
                 repaint();
             }
 
             @Override
-            public void mouseExited(MouseEvent e) {
-                hovered = false;
-                repaint();
-            }
-
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                SimpleToggleButton.this.enabled = !SimpleToggleButton.this.enabled;
+            public void focusLost(FocusEvent e) {
                 repaint();
             }
         });
-    }
-
-    public boolean isToggled() {
-        return enabled;
-    }
-
-    public void setToggled(boolean enabled) {
-        this.enabled = enabled;
-        repaint();
     }
 
     @Override
@@ -73,16 +62,22 @@ public class SimpleToggleButton extends JComponent {
 
     @Override
     protected void paintComponent(Graphics g) {
-        Graphics2D g2 = (Graphics2D) g;
+        Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         int width = getWidth(), height = getHeight();
         g2.setColor(BACKGROUND);
         g2.fillRoundRect(0, 0, width, height, height, height);
+        if (isFocusOwner()) {
+            g2.setColor(FOCUS);
+            g2.setStroke(new BasicStroke(2));
+            g2.drawRoundRect(1, 1, width - 2, height - 2, height, height);
+        }
 
-        int knobX = enabled ? width - height : 0;
-        g2.setColor(hovered ? KNOB_BORDER_HOVERED : KNOB_BORDER);
+        int knobX = isSelected() ? width - height : 0;
+        g2.setColor(getModel().isRollover() ? KNOB_BORDER_HOVERED : KNOB_BORDER);
         g2.fillRoundRect(knobX, 0, height, height, height, height);
-        g2.setColor(enabled ? ENABLED : DISABLED);
+        g2.setColor(isSelected() ? ENABLED : DISABLED);
         g2.fillRoundRect(knobX + 2, 2, height - 4, height - 4, height - 4, height - 4);
+        g2.dispose();
     }
 }

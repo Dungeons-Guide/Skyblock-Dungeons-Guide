@@ -20,78 +20,67 @@ package kr.syeyoung.dungeonsguide.loader.gui;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 
-public class RoundButton extends JComponent {
+public class RoundButton extends JButton {
     private static final Color BACKGROUND = new Color(0x1E387A);
     private static final Color HOVERED = new Color(0x356091);
     private static final Color PRESSED = new Color(0x50799E);
     private static final Color DISABLED = new Color(0x2E2D2C);
     private static final Color DISABLED_TEXT = new Color(0x484848);
-
-    private String text;
-    private final Runnable onClick;
-    private boolean hovered;
-    private boolean pressed;
+    private static final Color FOCUS = new Color(0xFFFFFF);
 
     public RoundButton(String text, Runnable onClick) {
-        this.text = text;
-        this.onClick = onClick;
-        addMouseListener(new MouseAdapter() {
+        super(text);
+        setFont(null);
+        setContentAreaFilled(false);
+        setBorderPainted(false);
+        setFocusPainted(false);
+        setOpaque(false);
+        setRolloverEnabled(true);
+        addActionListener(e -> onClick.run());
+        getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke("ENTER"), "pressed");
+        getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke("released ENTER"), "released");
+        addFocusListener(new FocusAdapter() {
             @Override
-            public void mouseEntered(MouseEvent e) {
-                hovered = true;
+            public void focusGained(FocusEvent e) {
+                scrollRectToVisible(new Rectangle(getSize()));
                 repaint();
             }
 
             @Override
-            public void mouseExited(MouseEvent e) {
-                hovered = false;
-                pressed = false;
+            public void focusLost(FocusEvent e) {
                 repaint();
-            }
-
-            @Override
-            public void mousePressed(MouseEvent e) {
-                if (!isEnabled()) return;
-                pressed = true;
-                repaint();
-            }
-
-            @Override
-            public void mouseReleased(MouseEvent e) {
-                if (!pressed) return;
-                pressed = false;
-                repaint();
-                if (hovered) RoundButton.this.onClick.run();
             }
         });
-    }
-
-    public void setText(String text) {
-        this.text = text;
-        repaint();
     }
 
     @Override
     public Dimension getPreferredSize() {
         if (isPreferredSizeSet()) return super.getPreferredSize();
         FontMetrics metrics = getFontMetrics(getFont());
-        return new Dimension(metrics.stringWidth(text) + 20, metrics.getHeight() + 10);
+        return new Dimension(metrics.stringWidth(getText()) + 20, metrics.getHeight() + 10);
     }
 
     @Override
     protected void paintComponent(Graphics g) {
-        Graphics2D g2 = (Graphics2D) g;
+        Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g2.setColor(!isEnabled() ? DISABLED : pressed ? PRESSED : hovered ? HOVERED : BACKGROUND);
+        ButtonModel model = getModel();
+        g2.setColor(!isEnabled() ? DISABLED : model.isPressed() && model.isArmed() ? PRESSED : model.isRollover() ? HOVERED : BACKGROUND);
         g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+        if (isFocusOwner()) {
+            g2.setColor(FOCUS);
+            g2.setStroke(new BasicStroke(2));
+            g2.drawRoundRect(1, 1, getWidth() - 2, getHeight() - 2, 8, 8);
+        }
 
         FontMetrics metrics = g2.getFontMetrics(getFont());
         g2.setFont(getFont());
         g2.setColor(isEnabled() ? Color.WHITE : DISABLED_TEXT);
-        g2.drawString(text, (getWidth() - metrics.stringWidth(text)) / 2, (getHeight() - metrics.getHeight()) / 2 + metrics.getAscent());
+        g2.drawString(getText(), (getWidth() - metrics.stringWidth(getText())) / 2, (getHeight() - metrics.getHeight()) / 2 + metrics.getAscent());
+        g2.dispose();
     }
 }

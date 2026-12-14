@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.loader.gui;
 
+import javax.accessibility.AccessibleContext;
+import javax.accessibility.AccessibleRole;
 import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
@@ -33,6 +35,25 @@ public class Text extends JComponent {
         this.text = text;
         this.alignment = alignment;
         this.maxWidth = maxWidth;
+        setFocusable(false);
+    }
+
+    @Override
+    public AccessibleContext getAccessibleContext() {
+        if (accessibleContext == null) {
+            accessibleContext = new AccessibleJComponent() {
+                @Override
+                public AccessibleRole getAccessibleRole() {
+                    return AccessibleRole.LABEL;
+                }
+
+                @Override
+                public String getAccessibleName() {
+                    return text;
+                }
+            };
+        }
+        return accessibleContext;
     }
 
     public void setText(String text) {

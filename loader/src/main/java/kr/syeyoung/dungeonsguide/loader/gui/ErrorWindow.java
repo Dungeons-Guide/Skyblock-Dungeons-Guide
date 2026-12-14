@@ -70,6 +70,7 @@ public class ErrorWindow implements AutoCloseable {
         String stacktrace = ((Show) in.readObject()).stacktrace();
         Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
         UIManager.put("Label.font", font);
+        UIManager.put("Panel.font", font);
         UIManager.put("Label.foreground", Color.WHITE);
 
         Runnable onContinue = () -> {
@@ -139,7 +140,8 @@ public class ErrorWindow implements AutoCloseable {
                 onContinue.run();
             }
         });
-        frame.setSize(1300, 1000);
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        frame.setSize(Math.min(1300, screen.width * 9 / 10), Math.min(1000, screen.height * 9 / 10));
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
         frame.toFront();

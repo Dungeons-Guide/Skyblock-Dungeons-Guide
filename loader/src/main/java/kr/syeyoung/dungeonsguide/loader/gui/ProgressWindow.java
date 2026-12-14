@@ -56,6 +56,7 @@ public class ProgressWindow implements AutoCloseable {
         ObjectInputStream in = new ObjectInputStream(System.in);
         Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
         UIManager.put("Label.font", font);
+        UIManager.put("Panel.font", font);
         UIManager.put("Label.foreground", Color.WHITE);
 
         JFrame frame = new JFrame("Dungeons Guide");

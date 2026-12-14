@@ -103,7 +103,7 @@ public class ChooserWindow implements AutoCloseable {
                 try {
                     List<UpdateBranch> remote = UpdateRetrieverUtil.getUpdateBranches().stream().filter(a -> "mod".equals(a.manifest().optString("kind"))).toList();
                     BranchPayload.verifyAll(remote, state);
-                    branches.addAll(remote);
+                    branches.addAll(remote.stream().filter(UpdateBranch::canDownload).toList());
                 } catch (Exception e) {
                     logger.warn("Failed to get the remote branches", e);
                     remoteError = "Remote Error\n\n" + e.getClass().getName() + ": " + e.getMessage();
@@ -183,8 +183,6 @@ public class ChooserWindow implements AutoCloseable {
                     String reason = null;
                     if (manifest.loaderVersion() > LoaderMeta.LOADER_VERSION)
                         reason = "This version of Dungeons Guide requires loader version: " + manifest.loaderVersion() + " But current loader version: " + LoaderMeta.LOADER_VERSION;
-                    else if (!selectedBranch.canDownload())
-                        reason = "You don't have download access to " + selectedBranch.name();
                     jvm.send(new Info((selectedLatest ? "Latest :: " : "") + selectedBranch.name() + "/" + update.name(), html.render(markdown.parse(manifest.changelog())), selectedLatest, reason));
                 }
                 case Back ignored -> versionsShown = false;
@@ -237,6 +235,7 @@ public class ChooserWindow implements AutoCloseable {
         Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
         Font header = font.deriveFont(32f);
         UIManager.put("Label.font", font);
+        UIManager.put("Panel.font", font);
         UIManager.put("Label.foreground", Color.WHITE);
 
         JFrame frame = new JFrame("Dungeons Guide");
@@ -317,6 +316,7 @@ public class ChooserWindow implements AutoCloseable {
         updateLog.setForeground(Color.WHITE);
         updateLog.setEditable(false);
         updateLog.setOpaque(false);
+        updateLog.getAccessibleContext().setAccessibleName("Update log");
         updateLog.addHyperlinkListener(e -> {
             if (e.getEventType() != HyperlinkEvent.EventType.ACTIVATED) return;
             try {
@@ -358,13 +358,15 @@ public class ChooserWindow implements AutoCloseable {
         CardLayout actionCards = new CardLayout();
         JPanel actions = new JPanel(actionCards);
         actions.setOpaque(false);
-        SimpleToggleButton makeDefault = new SimpleToggleButton(true);
+        SimpleToggleButton makeDefault = new SimpleToggleButton("Make this version default", true);
         makeDefault.setPreferredSize(new Dimension(80, 30));
-        RoundButton load = new RoundButton("Load", () -> send.accept(new Load(makeDefault.isToggled())));
+        RoundButton load = new RoundButton("Load", () -> send.accept(new Load(makeDefault.isSelected())));
         load.setPreferredSize(new Dimension(80, 30));
         JPanel loadable = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         loadable.setOpaque(false);
-        loadable.add(new JLabel("Make this version default"));
+        JLabel makeDefaultLabel = new JLabel("Make this version default");
+        makeDefaultLabel.setLabelFor(makeDefault);
+        loadable.add(makeDefaultLabel);
         loadable.add(makeDefault);
         loadable.add(load);
         Text reason = new Text("", SwingConstants.LEFT, 400);
@@ -447,7 +449,8 @@ public class ChooserWindow implements AutoCloseable {
                 send.accept(new Exit());
             }
         });
-        frame.setSize(1300, 1000);
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        frame.setSize(Math.min(1300, screen.width * 9 / 10), Math.min(1000, screen.height * 9 / 10));
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
         frame.toFront();
@@ -477,6 +480,7 @@ public class ChooserWindow implements AutoCloseable {
                     if (branches.labels().isEmpty() && branches.remoteError() == null) branchList.add(new JLabel("Seems Empty", SwingConstants.CENTER), branchRow);
                     branchCards.show(branchContent, "loaded");
                     branchScroll.getVerticalScrollBar().setValue(0);
+                    if (branchList.getComponentCount() > 0) branchList.getComponent(0).requestFocusInWindow();
                     branchList.revalidate();
                     branchList.repaint();
                 });
@@ -502,13 +506,14 @@ public class ChooserWindow implements AutoCloseable {
                     if (versions.labels().isEmpty() && versions.remoteError() == null) versionList.add(new JLabel("Seems Empty", SwingConstants.CENTER), versionRow);
                     versionCards.show(versionContent, "loaded");
                     versionScroll.getVerticalScrollBar().setValue(0);
+                    if (versionList.getComponentCount() > 0) versionList.getComponent(0).requestFocusInWindow();
                     versionList.revalidate();
                     versionList.repaint();
                 });
                 case Info versionInfo -> EventQueue.invokeLater(() -> {
                     version.setText("Version: " + versionInfo.version());
                     updateLog.setText(versionInfo.updateLog());
-                    makeDefault.setToggled(versionInfo.makeDefault());
+                    makeDefault.setSelected(versionInfo.makeDefault());
                     reason.setText(versionInfo.notLoadableReason() == null ? "" : versionInfo.notLoadableReason());
                     actionCards.show(actions, versionInfo.notLoadableReason() == null ? "loadable" : "notloadable");
                     infoCards.show(info, "show");
