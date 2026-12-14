@@ -18,8 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.loader.source;
 
-import kr.syeyoung.dungeonsguide.loader.LoaderConfig;
 import kr.syeyoung.dungeonsguide.loader.branch.BranchPayload;
+import kr.syeyoung.dungeonsguide.loader.branch.BranchState;
 import kr.syeyoung.dungeonsguide.loader.branch.Update;
 import kr.syeyoung.dungeonsguide.loader.branch.UpdateRetrieverUtil;
 import kr.syeyoung.dungeonsguide.loader.exceptions.DungeonsGuideLoadingException;
@@ -62,7 +62,7 @@ public class JarSource implements IDGSource {
     @Getter
     private final String warning;
 
-    public JarSource(Path extractDir, LoaderConfig config) throws DungeonsGuideLoadingException {
+    public JarSource(Path extractDir, BranchState state) throws DungeonsGuideLoadingException {
         jar = extractDir.resolve("dungeonsguide.jar");
         byte[] mod;
         JSONObject manifest = null;
@@ -103,7 +103,7 @@ public class JarSource implements IDGSource {
         String branch = manifest.optString("branch", null);
         if (branch == null) return;
         try {
-            BranchPayload.verifyAll(UpdateRetrieverUtil.getUpdateBranches().stream().filter(a -> a.key().equals(branch)).toList(), config);
+            BranchPayload.verifyAll(UpdateRetrieverUtil.getUpdateBranches().stream().filter(a -> a.key().equals(branch)).toList(), state);
         } catch (IOException | RuntimeException e) {
             logger.warn("Failed to refresh the mandatory version of {}, using the stored one", branch, e);
         }
@@ -121,7 +121,7 @@ public class JarSource implements IDGSource {
         } catch (IOException | NumberFormatException e) {
             throw new DungeonsGuideLoadingException("jar:" + version, e);
         }
-        if (jarMandatory < config.getMandatory(branch)) throw new MandatoryVersionException(branch, config.getMandatory(branch), jarMandatory);
+        if (jarMandatory < state.getMandatory(branch)) throw new MandatoryVersionException(branch, state.getMandatory(branch), jarMandatory);
     }
 
     @Override

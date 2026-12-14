@@ -21,6 +21,7 @@ package kr.syeyoung.dungeonsguide.loader.gui;
 import kr.syeyoung.dungeonsguide.loader.LoaderConfig;
 import kr.syeyoung.dungeonsguide.loader.LoaderMeta;
 import kr.syeyoung.dungeonsguide.loader.branch.BranchPayload;
+import kr.syeyoung.dungeonsguide.loader.branch.BranchState;
 import kr.syeyoung.dungeonsguide.loader.branch.Update;
 import kr.syeyoung.dungeonsguide.loader.branch.UpdateBranch;
 import kr.syeyoung.dungeonsguide.loader.branch.UpdateRetrieverUtil;
@@ -79,7 +80,7 @@ public class ChooserWindow implements AutoCloseable {
         jvm = new ForkedJvm(ChooserWindow.class);
     }
 
-    public IDGSource choose(Path extractDir, LoaderConfig config) throws IOException, DungeonsGuideLoadingException {
+    public IDGSource choose(Path extractDir, LoaderConfig config, BranchState state) throws IOException, DungeonsGuideLoadingException {
         Logger logger = LogManager.getLogger("DungeonsGuideLoader");
         Parser markdown = Parser.builder().build();
         HtmlRenderer html = HtmlRenderer.builder().escapeHtml(true).build();
@@ -100,7 +101,7 @@ public class ChooserWindow implements AutoCloseable {
                 String remoteError = null;
                 try {
                     List<UpdateBranch> remote = UpdateRetrieverUtil.getUpdateBranches().stream().filter(a -> "mod".equals(a.manifest().optString("kind"))).toList();
-                    BranchPayload.verifyAll(remote, config);
+                    BranchPayload.verifyAll(remote, state);
                     branches.addAll(remote);
                 } catch (Exception e) {
                     logger.warn("Failed to get the remote branches", e);
@@ -171,9 +172,9 @@ public class ChooserWindow implements AutoCloseable {
                 }
                 case Load load -> {
                     IDGSource source;
-                    if (selected instanceof Update update) source = new RemoteSource(selectedBranch, update, extractDir, config);
+                    if (selected instanceof Update update) source = new RemoteSource(selectedBranch, update, extractDir, state);
                     else if ("Local".equals(selected)) source = new LocalSource();
-                    else source = new JarSource(extractDir, config);
+                    else source = new JarSource(extractDir, state);
                     if (load.makeDefault()) {
                         config.setModsource(source.sourceName());
                         if (selected instanceof Update update) {

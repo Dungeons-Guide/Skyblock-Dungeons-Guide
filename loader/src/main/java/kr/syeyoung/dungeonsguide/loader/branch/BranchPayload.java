@@ -18,7 +18,6 @@
 
 package kr.syeyoung.dungeonsguide.loader.branch;
 
-import kr.syeyoung.dungeonsguide.loader.LoaderConfig;
 import kr.syeyoung.dungeonsguide.loader.exceptions.InvalidSignatureException;
 import kr.syeyoung.dungeonsguide.loader.source.SignatureValidator;
 import org.apache.logging.log4j.LogManager;
@@ -64,7 +63,7 @@ public record BranchPayload(String branch, int mandatory, boolean isDefault, lon
         return payload;
     }
 
-    public static Map<String, BranchPayload> verifyAll(List<UpdateBranch> branches, LoaderConfig config) {
+    public static Map<String, BranchPayload> verifyAll(List<UpdateBranch> branches, BranchState state) {
         Map<String, BranchPayload> verified = new HashMap<>();
         for (UpdateBranch branch : branches) {
             if (!branch.manifest().has("signedPayload")) continue;
@@ -78,7 +77,7 @@ public record BranchPayload(String branch, int mandatory, boolean isDefault, lon
             verified.put(branch.key(), payload);
 
             long storedIssued = -1;
-            String stored = config.getBranchPayload(branch.key());
+            String stored = state.getPayload(branch.key());
             if (stored != null) {
                 try {
                     storedIssued = of(new JSONObject(stored).getString("payload")).issued();
@@ -86,10 +85,10 @@ public record BranchPayload(String branch, int mandatory, boolean isDefault, lon
                     logger.warn("Replacing the unreadable stored payload of {}", branch.key(), e);
                 }
             }
-            if (payload.issued() > storedIssued) config.setBranchPayload(branch.key(), branch.manifest().getJSONObject("signedPayload").toString());
-            if (payload.mandatory() > config.getMandatory(branch.key())) config.setMandatory(branch.key(), payload.mandatory());
+            if (payload.issued() > storedIssued) state.setPayload(branch.key(), branch.manifest().getJSONObject("signedPayload").toString());
+            if (payload.mandatory() > state.getMandatory(branch.key())) state.setMandatory(branch.key(), payload.mandatory());
         }
-        config.save();
+        state.save();
         return verified;
     }
 }

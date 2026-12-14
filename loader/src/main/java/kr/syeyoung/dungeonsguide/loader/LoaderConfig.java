@@ -24,7 +24,6 @@ import com.electronwill.nightconfig.toml.TomlFormat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 
 public class LoaderConfig {
     private final FileConfig config;
@@ -65,22 +64,6 @@ public class LoaderConfig {
 
     public void setRemoteVersion(String remoteVersion) {
         config.set("remoteVersion", remoteVersion);
-    }
-
-    public String getBranchPayload(String branch) {
-        return config.get(List.of("branches", branch, "payload"));
-    }
-
-    public void setBranchPayload(String branch, String payload) {
-        config.set(List.of("branches", branch, "payload"), payload);
-    }
-
-    public int getMandatory(String branch) {
-        return config.getIntOrElse(List.of("branches", branch, "mandatory"), 0);
-    }
-
-    public void setMandatory(String branch, int mandatory) {
-        config.set(List.of("branches", branch, "mandatory"), mandatory);
     }
 
     public void save() {

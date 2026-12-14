@@ -19,7 +19,6 @@
 package kr.syeyoung.dungeonsguide.loader.branch;
 
 import kr.syeyoung.dungeonsguide.loader.ApiClient;
-import kr.syeyoung.dungeonsguide.loader.LoaderConfig;
 import kr.syeyoung.dungeonsguide.loader.LoaderMeta;
 import kr.syeyoung.dungeonsguide.loader.auth.AuthManager;
 import kr.syeyoung.dungeonsguide.loader.exceptions.NoVersionFoundException;
@@ -104,9 +103,9 @@ public class UpdateRetrieverUtil {
 
     public record VersionInfo(UpdateBranch branch, Update update) {}
 
-    public static VersionInfo getIds(String branch, String version, LoaderConfig config) throws IOException, NoVersionFoundException {
+    public static VersionInfo getIds(String branch, String version, BranchState state) throws IOException, NoVersionFoundException {
         List<UpdateBranch> branches = getUpdateBranches().stream().filter(a -> "mod".equals(a.manifest().optString("kind"))).toList();
-        Map<String, BranchPayload> payloads = BranchPayload.verifyAll(branches, config);
+        Map<String, BranchPayload> payloads = BranchPayload.verifyAll(branches, state);
 
         String key = branch;
         if (branch.equals("$default")) {

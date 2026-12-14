@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.loader;
 
 import kr.syeyoung.dungeonsguide.loader.auth.AuthManager;
+import kr.syeyoung.dungeonsguide.loader.branch.BranchState;
 import kr.syeyoung.dungeonsguide.loader.branch.UpdateRetrieverUtil;
 import kr.syeyoung.dungeonsguide.loader.exceptions.DungeonsGuideLoadingException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.MandatoryVersionException;
@@ -57,11 +58,13 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
 
         Path extractDir = FabricLoader.getInstance().getGameDir().resolve(".dungeonsguide");
         LoaderConfig config;
+        BranchState state;
         try {
             config = LoaderConfig.load(FabricLoader.getInstance().getConfigDir().resolve("dungeonsguide").resolve("loader.toml"));
             config.save();
+            state = BranchState.load(extractDir.resolve("branches.toml"));
         } catch (IOException | RuntimeException e) {
-            logger.error("Failed to read loader.toml", e);
+            logger.error("Failed to read loader.toml or branches.toml", e);
             return;
         }
 
@@ -78,19 +81,19 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
                 } else if ("local".equals(loaderName) || ("auto".equals(loaderName) && FabricEntrypoint.class.getResource(LocalSource.CLASS) != null)) {
                     source = new LocalSource();
                 } else if ("jar".equals(loaderName) || ("auto".equals(loaderName) && FabricEntrypoint.class.getResource(JarSource.BUNDLED) != null)) {
-                    source = new JarSource(extractDir, config);
+                    source = new JarSource(extractDir, state);
                 } else if ("remote".equals(loaderName) || "auto".equals(loaderName)) {
                     String branch = System.getProperty("branch", config.getRemoteBranch());
                     String version = System.getProperty("version", config.getRemoteVersion());
                     UpdateRetrieverUtil.VersionInfo versionInfo;
                     try {
-                        versionInfo = UpdateRetrieverUtil.getIds(branch, version, config);
+                        versionInfo = UpdateRetrieverUtil.getIds(branch, version, state);
                     } catch (IOException e) {
                         throw new NoVersionFoundException(branch, version, "IO err", e);
                     } catch (RuntimeException e) {
                         throw new DungeonsGuideLoadingException("remote:" + branch + "/" + version, e);
                     }
-                    source = new RemoteSource(versionInfo.branch(), versionInfo.update(), extractDir, config);
+                    source = new RemoteSource(versionInfo.branch(), versionInfo.update(), extractDir, state);
                 } else {
                     throw new NoSuitableLoaderFoundException(System.getProperty("dg.loader"), config.getModsource());
                 }
@@ -109,7 +112,7 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
 
             if (choose) {
                 try (ChooserWindow chooser = new ChooserWindow()) {
-                    source = chooser.choose(extractDir, config);
+                    source = chooser.choose(extractDir, config, state);
                 } catch (IOException e) {
                     throw new DungeonsGuideLoadingException("The version chooser failed", e);
                 }

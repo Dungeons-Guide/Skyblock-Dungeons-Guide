@@ -18,8 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.loader.source;
 
-import kr.syeyoung.dungeonsguide.loader.LoaderConfig;
 import kr.syeyoung.dungeonsguide.loader.LoaderMeta;
+import kr.syeyoung.dungeonsguide.loader.branch.BranchState;
 import kr.syeyoung.dungeonsguide.loader.branch.Update;
 import kr.syeyoung.dungeonsguide.loader.branch.UpdateBranch;
 import kr.syeyoung.dungeonsguide.loader.branch.UpdateRetrieverUtil;
@@ -46,7 +46,7 @@ public class RemoteSource implements IDGSource {
     private final Update update;
     private final Path jar;
 
-    public RemoteSource(UpdateBranch branch, Update update, Path extractDir, LoaderConfig config) throws DungeonsGuideLoadingException {
+    public RemoteSource(UpdateBranch branch, Update update, Path extractDir, BranchState state) throws DungeonsGuideLoadingException {
         this.branch = branch;
         this.update = update;
         this.jar = extractDir.resolve("remote").resolve((branch.key() + "-" + update.name()).replaceAll("[^A-Za-z0-9._-]", "_") + ".jar");
@@ -85,7 +85,7 @@ public class RemoteSource implements IDGSource {
                     break;
                 }
             }
-            if (jarMandatory < config.getMandatory(branch.key())) throw new MandatoryVersionException(branch.key(), config.getMandatory(branch.key()), jarMandatory);
+            if (jarMandatory < state.getMandatory(branch.key())) throw new MandatoryVersionException(branch.key(), state.getMandatory(branch.key()), jarMandatory);
 
             Files.createDirectories(jar.getParent());
             Files.write(jar, mod);
