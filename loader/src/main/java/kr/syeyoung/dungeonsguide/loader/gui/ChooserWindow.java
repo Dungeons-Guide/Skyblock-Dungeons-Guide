@@ -36,8 +36,13 @@ import org.apache.logging.log4j.Logger;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
 
+import javax.imageio.ImageIO;
 import javax.swing.*;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.ExecutionException;
+import java.lang.reflect.InvocationTargetException;
 import javax.swing.event.HyperlinkEvent;
+import javax.swing.text.html.HTMLEditorKit;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -52,6 +57,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 public class ChooserWindow implements AutoCloseable {
@@ -73,6 +79,7 @@ public class ChooserWindow implements AutoCloseable {
     private static final Color LIST_BACKGROUND = new Color(0x000000);
     private static final Color INFO_BACKGROUND = new Color(0x222222);
     private static final Color REASON = new Color(0xFFAAAA);
+    private static final Set<String> LINK_HOSTS = Set.of("discord.gg", "discord.com", "github.com", "modrinth.com");
     private static final Color ACTION_BACKGROUND = new Color(0x22, 0x22, 0x22, 0xCC);
 
     private final ForkedJvm jvm;
@@ -217,7 +224,7 @@ public class ChooserWindow implements AutoCloseable {
         jvm.close();
     }
 
-    public static void main(String[] args) throws IOException, ClassNotFoundException {
+    public static void main(String[] args) throws IOException, ClassNotFoundException, InterruptedException, ExecutionException, InvocationTargetException {
         ObjectOutputStream out = new ObjectOutputStream(System.out);
         out.flush();
         System.setOut(System.err);
@@ -232,228 +239,9 @@ public class ChooserWindow implements AutoCloseable {
                 }
             }
         };
-        Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
-        Font header = font.deriveFont(32f);
-        UIManager.put("Label.font", font);
-        UIManager.put("Panel.font", font);
-        UIManager.put("Label.foreground", Color.WHITE);
-
-        JFrame frame = new JFrame("Dungeons Guide");
-        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-        JPanel root = (JPanel) frame.getContentPane();
-        root.setBackground(BACKGROUND);
-        root.setForeground(Color.WHITE);
-        root.setFont(font);
-
-        CardLayout listCards = new CardLayout();
-        JPanel list = new JPanel(listCards);
-        list.setBackground(LIST_BACKGROUND);
-        list.setPreferredSize(new Dimension(1, 1));
-
-        CardLayout branchCards = new CardLayout();
-        JPanel branchContent = new JPanel(branchCards);
-        branchContent.setOpaque(false);
-        JPanel branchLoading = new JPanel(new GridBagLayout());
-        branchLoading.setOpaque(false);
-        branchLoading.add(new JLabel("Loading..."));
-        branchContent.add(new Padding(new Insets(0, 20, 0, 20), branchLoading), "loading");
-        JPanel branchList = new JPanel(new GridBagLayout());
-        branchList.setOpaque(false);
-        ScrollablePanel branchScroll = new ScrollablePanel(new Padding(new Insets(0, 20, 0, 20), branchList));
-        branchContent.add(branchScroll, "loaded");
-        RoundButton branchReload = new RoundButton("Reload", () -> {
-            branchCards.show(branchContent, "loading");
-            send.accept(new Reload());
-        });
-        branchReload.setPreferredSize(new Dimension(1, 40));
-        JPanel branchView = new JPanel(new BorderLayout());
-        branchView.setOpaque(false);
-        branchView.add(new Padding(new Insets(20, 20, 10, 20), new JLabel("Available Versions")), BorderLayout.NORTH);
-        branchView.add(branchContent, BorderLayout.CENTER);
-        branchView.add(new Padding(new Insets(10, 20, 20, 20), branchReload), BorderLayout.SOUTH);
-        list.add(branchView, "branch");
-
-        CardLayout versionCards = new CardLayout();
-        JPanel versionContent = new JPanel(versionCards);
-        versionContent.setOpaque(false);
-        JPanel versionLoading = new JPanel(new GridBagLayout());
-        versionLoading.setOpaque(false);
-        versionLoading.add(new JLabel("Loading..."));
-        versionContent.add(new Padding(new Insets(0, 20, 0, 20), versionLoading), "loading");
-        JPanel versionList = new JPanel(new GridBagLayout());
-        versionList.setOpaque(false);
-        ScrollablePanel versionScroll = new ScrollablePanel(new Padding(new Insets(0, 20, 0, 20), versionList));
-        versionContent.add(versionScroll, "loaded");
-        RoundButton versionReload = new RoundButton("Reload", () -> {
-            versionCards.show(versionContent, "loading");
-            send.accept(new Reload());
-        });
-        versionReload.setPreferredSize(new Dimension(1, 40));
-        RoundButton goBack = new RoundButton("Go Back", () -> {
-            listCards.show(list, "branch");
-            send.accept(new Back());
-        });
-        goBack.setPreferredSize(new Dimension(100, 22));
-        JLabel versionsTitle = new JLabel("", SwingConstants.CENTER);
-        JPanel goBackRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        goBackRow.setOpaque(false);
-        goBackRow.add(goBack);
-        JPanel versionTop = new JPanel(new BorderLayout());
-        versionTop.setOpaque(false);
-        versionTop.add(new Padding(new Insets(10, 10, 0, 20), goBackRow), BorderLayout.NORTH);
-        versionTop.add(new Padding(new Insets(10, 20, 10, 20), versionsTitle), BorderLayout.SOUTH);
-        JPanel versionView = new JPanel(new BorderLayout());
-        versionView.setOpaque(false);
-        versionView.add(versionTop, BorderLayout.NORTH);
-        versionView.add(versionContent, BorderLayout.CENTER);
-        versionView.add(new Padding(new Insets(10, 20, 20, 20), versionReload), BorderLayout.SOUTH);
-        list.add(versionView, "version");
-
-        JLabel version = new JLabel();
-        JEditorPane updateLog = new JEditorPane("text/html", "");
-        updateLog.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true);
-        updateLog.setFont(font);
-        updateLog.setForeground(Color.WHITE);
-        updateLog.setEditable(false);
-        updateLog.setOpaque(false);
-        updateLog.getAccessibleContext().setAccessibleName("Update log");
-        updateLog.addHyperlinkListener(e -> {
-            if (e.getEventType() != HyperlinkEvent.EventType.ACTIVATED) return;
-            try {
-                Desktop.getDesktop().browse(e.getURL().toURI());
-            } catch (Exception ex) {
-                throw new IllegalStateException("Failed to open " + e.getURL(), ex);
-            }
-        });
-        JLabel versionInfoTitle = new JLabel("Version Info");
-        versionInfoTitle.setFont(header);
-        JPanel versionInfoLine = new JPanel();
-        versionInfoLine.setBackground(Color.WHITE);
-        versionInfoLine.setPreferredSize(new Dimension(1, 2));
-        JLabel updateLogTitle = new JLabel("Update log");
-        updateLogTitle.setFont(header);
-        JPanel updateLogLine = new JPanel();
-        updateLogLine.setBackground(Color.WHITE);
-        updateLogLine.setPreferredSize(new Dimension(1, 2));
-
-        JPanel details = new JPanel(new GridBagLayout());
-        details.setOpaque(false);
-        GridBagConstraints detail = new GridBagConstraints();
-        detail.gridx = 0;
-        detail.weightx = 1;
-        detail.fill = GridBagConstraints.HORIZONTAL;
-        details.add(versionInfoTitle, detail);
-        detail.insets = new Insets(10, 0, 10, 0);
-        details.add(versionInfoLine, detail);
-        detail.insets = new Insets(0, 0, 20, 0);
-        details.add(version, detail);
-        detail.insets = new Insets(0, 0, 0, 0);
-        details.add(updateLogTitle, detail);
-        detail.insets = new Insets(10, 0, 10, 0);
-        details.add(updateLogLine, detail);
-        detail.insets = new Insets(0, 0, 50, 0);
-        details.add(updateLog, detail);
-        ScrollablePanel detailsScroll = new ScrollablePanel(new Padding(new Insets(20, 20, 20, 20), details));
-
-        CardLayout actionCards = new CardLayout();
-        JPanel actions = new JPanel(actionCards);
-        actions.setOpaque(false);
-        SimpleToggleButton makeDefault = new SimpleToggleButton("Make this version default", true);
-        makeDefault.setPreferredSize(new Dimension(80, 30));
-        RoundButton load = new RoundButton("Load", () -> send.accept(new Load(makeDefault.isSelected())));
-        load.setPreferredSize(new Dimension(80, 30));
-        JPanel loadable = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        loadable.setOpaque(false);
-        JLabel makeDefaultLabel = new JLabel("Make this version default");
-        makeDefaultLabel.setLabelFor(makeDefault);
-        loadable.add(makeDefaultLabel);
-        loadable.add(makeDefault);
-        loadable.add(load);
-        Text reason = new Text("", SwingConstants.LEFT, 400);
-        reason.setForeground(REASON);
-        JPanel notLoadable = new JPanel(new BorderLayout());
-        notLoadable.setOpaque(false);
-        notLoadable.add(reason, BorderLayout.CENTER);
-        actions.add(loadable, "loadable");
-        actions.add(notLoadable, "notloadable");
-        JPanel actionBox = new JPanel(new BorderLayout()) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                g.setColor(ACTION_BACKGROUND);
-                g.fillRect(0, 0, getWidth(), getHeight());
-            }
-        };
-        actionBox.setOpaque(false);
-        actionBox.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
-        actionBox.add(actions, BorderLayout.CENTER);
-
-        JPanel shown = new JPanel(null) {
-            @Override
-            public void doLayout() {
-                Dimension size = actionBox.getPreferredSize();
-                actionBox.setBounds(getWidth() - size.width - 16, getHeight() - size.height - 16, size.width, size.height);
-                detailsScroll.setBounds(0, 0, getWidth(), getHeight());
-            }
-
-            @Override
-            public boolean isOptimizedDrawingEnabled() {
-                return false;
-            }
-        };
-        shown.setOpaque(false);
-        shown.add(actionBox);
-        shown.add(detailsScroll);
-
-        CardLayout infoCards = new CardLayout();
-        JPanel info = new JPanel(infoCards);
-        info.setBackground(INFO_BACKGROUND);
-        info.setPreferredSize(new Dimension(1, 1));
-        JPanel hidden = new JPanel();
-        hidden.setOpaque(false);
-        info.add(hidden, "hide");
-        info.add(shown, "show");
-
-        JPanel row = new JPanel(new GridBagLayout());
-        row.setOpaque(false);
-        GridBagConstraints cell = new GridBagConstraints();
-        cell.fill = GridBagConstraints.BOTH;
-        cell.weighty = 1;
-        cell.weightx = 1;
-        row.add(list, cell);
-        cell.weightx = 2;
-        row.add(info, cell);
-
-        RoundButton playWithout = new RoundButton("Play without Dungeons Guide", () -> send.accept(new Exit()));
-        playWithout.setPreferredSize(new Dimension(400, 40));
-
-        JPanel column = new JPanel(new GridBagLayout());
-        column.setOpaque(false);
-        GridBagConstraints constraints = new GridBagConstraints();
-        constraints.gridx = 0;
-        constraints.weightx = 1;
-        constraints.fill = GridBagConstraints.BOTH;
-        constraints.insets = new Insets(20, 0, 20, 0);
-        column.add(new JLabel("Please choose a version to load", SwingConstants.CENTER), constraints);
-        constraints.weighty = 1;
-        constraints.insets = new Insets(0, 0, 0, 0);
-        column.add(new ConstrainedBox(1200, Integer.MAX_VALUE, new Padding(new Insets(0, 20, 0, 20), row)), constraints);
-        constraints.weighty = 0;
-        constraints.fill = GridBagConstraints.NONE;
-        constraints.insets = new Insets(30, 0, 20, 0);
-        column.add(playWithout, constraints);
-        root.add(new ConstrainedBox(Integer.MAX_VALUE, 900, column));
-
-        frame.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent e) {
-                send.accept(new Exit());
-            }
-        });
-        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-        frame.setSize(Math.min(1300, screen.width * 9 / 10), Math.min(1000, screen.height * 9 / 10));
-        frame.setLocationRelativeTo(null);
-        frame.setVisible(true);
-        frame.toFront();
+        FutureTask<View> created = new FutureTask<>(() -> new View(send));
+        EventQueue.invokeAndWait(created);
+        View view = created.get();
 
         while (true) {
             ToWindow message;
@@ -464,7 +252,7 @@ public class ChooserWindow implements AutoCloseable {
             }
             switch (message) {
                 case Branches branches -> EventQueue.invokeLater(() -> {
-                    branchList.removeAll();
+                    view.branchList.removeAll();
                     GridBagConstraints branchRow = new GridBagConstraints();
                     branchRow.gridx = 0;
                     branchRow.weightx = 1;
@@ -474,23 +262,23 @@ public class ChooserWindow implements AutoCloseable {
                         int index = i;
                         RoundButton branchButton = new RoundButton(branches.labels().get(i), () -> send.accept(new SelectBranch(index)));
                         branchButton.setPreferredSize(new Dimension(1, 30));
-                        branchList.add(branchButton, branchRow);
+                        view.branchList.add(branchButton, branchRow);
                     }
-                    if (branches.remoteError() != null) branchList.add(new Text(branches.remoteError(), SwingConstants.CENTER, Integer.MAX_VALUE), branchRow);
-                    if (branches.labels().isEmpty() && branches.remoteError() == null) branchList.add(new JLabel("Seems Empty", SwingConstants.CENTER), branchRow);
-                    branchCards.show(branchContent, "loaded");
-                    branchScroll.getVerticalScrollBar().setValue(0);
-                    if (branchList.getComponentCount() > 0) branchList.getComponent(0).requestFocusInWindow();
-                    branchList.revalidate();
-                    branchList.repaint();
+                    if (branches.remoteError() != null) view.branchList.add(new Text(branches.remoteError(), SwingConstants.CENTER, Integer.MAX_VALUE), branchRow);
+                    if (branches.labels().isEmpty() && branches.remoteError() == null) view.branchList.add(new JLabel("Seems Empty", SwingConstants.CENTER), branchRow);
+                    view.branchCards.show(view.branchContent, "loaded");
+                    view.branchScroll.getVerticalScrollBar().setValue(0);
+                    if (view.branchList.getComponentCount() > 0) view.branchList.getComponent(0).requestFocusInWindow();
+                    view.branchList.revalidate();
+                    view.branchList.repaint();
                 });
                 case VersionsLoading loading -> EventQueue.invokeLater(() -> {
-                    versionsTitle.setText("Versions (" + loading.branch() + ")");
-                    versionCards.show(versionContent, "loading");
-                    listCards.show(list, "version");
+                    view.versionsTitle.setText("Versions (" + loading.branch() + ")");
+                    view.versionCards.show(view.versionContent, "loading");
+                    view.listCards.show(view.list, "version");
                 });
                 case Versions versions -> EventQueue.invokeLater(() -> {
-                    versionList.removeAll();
+                    view.versionList.removeAll();
                     GridBagConstraints versionRow = new GridBagConstraints();
                     versionRow.gridx = 0;
                     versionRow.weightx = 1;
@@ -500,30 +288,286 @@ public class ChooserWindow implements AutoCloseable {
                         int index = i;
                         RoundButton versionButton = new RoundButton(versions.labels().get(i), () -> send.accept(new SelectVersion(index)));
                         versionButton.setPreferredSize(new Dimension(1, 30));
-                        versionList.add(versionButton, versionRow);
+                        view.versionList.add(versionButton, versionRow);
                     }
-                    if (versions.remoteError() != null) versionList.add(new Text(versions.remoteError(), SwingConstants.CENTER, Integer.MAX_VALUE), versionRow);
-                    if (versions.labels().isEmpty() && versions.remoteError() == null) versionList.add(new JLabel("Seems Empty", SwingConstants.CENTER), versionRow);
-                    versionCards.show(versionContent, "loaded");
-                    versionScroll.getVerticalScrollBar().setValue(0);
-                    if (versionList.getComponentCount() > 0) versionList.getComponent(0).requestFocusInWindow();
-                    versionList.revalidate();
-                    versionList.repaint();
+                    if (versions.remoteError() != null) view.versionList.add(new Text(versions.remoteError(), SwingConstants.CENTER, Integer.MAX_VALUE), versionRow);
+                    if (versions.labels().isEmpty() && versions.remoteError() == null) view.versionList.add(new JLabel("Seems Empty", SwingConstants.CENTER), versionRow);
+                    view.versionCards.show(view.versionContent, "loaded");
+                    view.versionScroll.getVerticalScrollBar().setValue(0);
+                    if (view.versionList.getComponentCount() > 0) view.versionList.getComponent(0).requestFocusInWindow();
+                    view.versionList.revalidate();
+                    view.versionList.repaint();
                 });
                 case Info versionInfo -> EventQueue.invokeLater(() -> {
-                    version.setText("Version: " + versionInfo.version());
-                    updateLog.setText(versionInfo.updateLog());
-                    makeDefault.setSelected(versionInfo.makeDefault());
-                    reason.setText(versionInfo.notLoadableReason() == null ? "" : versionInfo.notLoadableReason());
-                    actionCards.show(actions, versionInfo.notLoadableReason() == null ? "loadable" : "notloadable");
-                    infoCards.show(info, "show");
-                    detailsScroll.getVerticalScrollBar().setValue(0);
-                    shown.revalidate();
-                    shown.repaint();
+                    view.version.setText("Version: " + versionInfo.version());
+                    view.updateLog.setText(versionInfo.updateLog());
+                    view.makeDefault.setSelected(versionInfo.makeDefault());
+                    view.reason.setText(versionInfo.notLoadableReason() == null ? "" : versionInfo.notLoadableReason());
+                    view.actionCards.show(view.actions, versionInfo.notLoadableReason() == null ? "loadable" : "notloadable");
+                    view.infoCards.show(view.info, "show");
+                    view.detailsScroll.getVerticalScrollBar().setValue(0);
+                    view.shown.revalidate();
+                    view.shown.repaint();
                 });
             }
         }
-        frame.dispose();
+        EventQueue.invokeAndWait(view.frame::dispose);
         System.exit(0);
+    }
+
+    private static class View {
+        private final JFrame frame;
+        private final CardLayout listCards;
+        private final JPanel list;
+        private final CardLayout branchCards;
+        private final JPanel branchContent;
+        private final JPanel branchList;
+        private final ScrollablePanel branchScroll;
+        private final CardLayout versionCards;
+        private final JPanel versionContent;
+        private final JPanel versionList;
+        private final ScrollablePanel versionScroll;
+        private final JLabel versionsTitle;
+        private final JLabel version;
+        private final JEditorPane updateLog;
+        private final ScrollablePanel detailsScroll;
+        private final CardLayout actionCards;
+        private final JPanel actions;
+        private final SimpleToggleButton makeDefault;
+        private final Text reason;
+        private final JPanel shown;
+        private final CardLayout infoCards;
+        private final JPanel info;
+
+        View(Consumer<ToGame> send) throws IOException {
+            Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+            Font header = font.deriveFont(32f);
+            UIManager.put("Label.font", font);
+            UIManager.put("Panel.font", font);
+            UIManager.put("Panel.foreground", Color.WHITE);
+            UIManager.put("Label.foreground", Color.WHITE);
+
+            frame = new JFrame("Dungeons Guide");
+            Image icon = ImageIO.read(ChooserWindow.class.getResource("/darklogo.png"));
+            if (Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) Taskbar.getTaskbar().setIconImage(icon);
+            frame.setIconImage(icon);
+            frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+            JPanel root = (JPanel) frame.getContentPane();
+            root.setBackground(BACKGROUND);
+            root.setForeground(Color.WHITE);
+            root.setFont(font);
+
+            listCards = new CardLayout();
+            list = new JPanel(listCards);
+            list.setBackground(LIST_BACKGROUND);
+            list.setPreferredSize(new Dimension(1, 1));
+
+            branchCards = new CardLayout();
+            branchContent = new JPanel(branchCards);
+            branchContent.setOpaque(false);
+            JPanel branchLoading = new JPanel(new GridBagLayout());
+            branchLoading.setOpaque(false);
+            branchLoading.add(new JLabel("Loading..."));
+            branchContent.add(new Padding(new Insets(0, 20, 0, 20), branchLoading), "loading");
+            branchList = new JPanel(new GridBagLayout());
+            branchList.setOpaque(false);
+            branchScroll = new ScrollablePanel(new Padding(new Insets(0, 20, 0, 20), branchList));
+            branchContent.add(branchScroll, "loaded");
+            RoundButton branchReload = new RoundButton("Reload", () -> {
+                branchCards.show(branchContent, "loading");
+                send.accept(new Reload());
+            });
+            branchReload.setPreferredSize(new Dimension(1, 40));
+            JPanel branchView = new JPanel(new BorderLayout());
+            branchView.setOpaque(false);
+            branchView.add(new Padding(new Insets(20, 20, 10, 20), new JLabel("Available Versions")), BorderLayout.NORTH);
+            branchView.add(branchContent, BorderLayout.CENTER);
+            branchView.add(new Padding(new Insets(10, 20, 20, 20), branchReload), BorderLayout.SOUTH);
+            list.add(branchView, "branch");
+
+            versionCards = new CardLayout();
+            versionContent = new JPanel(versionCards);
+            versionContent.setOpaque(false);
+            JPanel versionLoading = new JPanel(new GridBagLayout());
+            versionLoading.setOpaque(false);
+            versionLoading.add(new JLabel("Loading..."));
+            versionContent.add(new Padding(new Insets(0, 20, 0, 20), versionLoading), "loading");
+            versionList = new JPanel(new GridBagLayout());
+            versionList.setOpaque(false);
+            versionScroll = new ScrollablePanel(new Padding(new Insets(0, 20, 0, 20), versionList));
+            versionContent.add(versionScroll, "loaded");
+            RoundButton versionReload = new RoundButton("Reload", () -> {
+                versionCards.show(versionContent, "loading");
+                send.accept(new Reload());
+            });
+            versionReload.setPreferredSize(new Dimension(1, 40));
+            RoundButton goBack = new RoundButton("Go Back", () -> {
+                listCards.show(list, "branch");
+                send.accept(new Back());
+            });
+            goBack.setPreferredSize(new Dimension(100, 22));
+            versionsTitle = new JLabel("", SwingConstants.CENTER);
+            JPanel goBackRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+            goBackRow.setOpaque(false);
+            goBackRow.add(goBack);
+            JPanel versionTop = new JPanel(new BorderLayout());
+            versionTop.setOpaque(false);
+            versionTop.add(new Padding(new Insets(10, 10, 0, 20), goBackRow), BorderLayout.NORTH);
+            versionTop.add(new Padding(new Insets(10, 20, 10, 20), versionsTitle), BorderLayout.SOUTH);
+            JPanel versionView = new JPanel(new BorderLayout());
+            versionView.setOpaque(false);
+            versionView.add(versionTop, BorderLayout.NORTH);
+            versionView.add(versionContent, BorderLayout.CENTER);
+            versionView.add(new Padding(new Insets(10, 20, 20, 20), versionReload), BorderLayout.SOUTH);
+            list.add(versionView, "version");
+
+            version = new JLabel();
+            updateLog = new JEditorPane("text/html", "");
+            updateLog.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true);
+            ((HTMLEditorKit) updateLog.getEditorKit()).getStyleSheet().addRule("a { color: #6FA8DC; }");
+            updateLog.setFont(font);
+            updateLog.setForeground(Color.WHITE);
+            updateLog.setEditable(false);
+            updateLog.setOpaque(false);
+            updateLog.getAccessibleContext().setAccessibleName("Update log");
+            updateLog.addHyperlinkListener(e -> {
+                if (e.getEventType() != HyperlinkEvent.EventType.ACTIVATED) return;
+                if (e.getURL() == null || !e.getURL().getProtocol().equals("https") || !LINK_HOSTS.contains(e.getURL().getHost())) return;
+                try {
+                    Desktop.getDesktop().browse(e.getURL().toURI());
+                } catch (Exception ex) {
+                    throw new IllegalStateException("Failed to open " + e.getURL(), ex);
+                }
+            });
+            JLabel versionInfoTitle = new JLabel("Version Info");
+            versionInfoTitle.setFont(header);
+            JPanel versionInfoLine = new JPanel();
+            versionInfoLine.setBackground(Color.WHITE);
+            versionInfoLine.setPreferredSize(new Dimension(1, 2));
+            JLabel updateLogTitle = new JLabel("Update log");
+            updateLogTitle.setFont(header);
+            JPanel updateLogLine = new JPanel();
+            updateLogLine.setBackground(Color.WHITE);
+            updateLogLine.setPreferredSize(new Dimension(1, 2));
+
+            JPanel details = new JPanel(new GridBagLayout());
+            details.setOpaque(false);
+            GridBagConstraints detail = new GridBagConstraints();
+            detail.gridx = 0;
+            detail.weightx = 1;
+            detail.fill = GridBagConstraints.HORIZONTAL;
+            details.add(versionInfoTitle, detail);
+            detail.insets = new Insets(10, 0, 10, 0);
+            details.add(versionInfoLine, detail);
+            detail.insets = new Insets(0, 0, 20, 0);
+            details.add(version, detail);
+            detail.insets = new Insets(0, 0, 0, 0);
+            details.add(updateLogTitle, detail);
+            detail.insets = new Insets(10, 0, 10, 0);
+            details.add(updateLogLine, detail);
+            detail.insets = new Insets(0, 0, 50, 0);
+            details.add(updateLog, detail);
+            detailsScroll = new ScrollablePanel(new Padding(new Insets(20, 20, 20, 20), details));
+
+            actionCards = new CardLayout();
+            actions = new JPanel(actionCards);
+            actions.setOpaque(false);
+            makeDefault = new SimpleToggleButton("Make this version default", true);
+            makeDefault.setPreferredSize(new Dimension(80, 30));
+            RoundButton load = new RoundButton("Load", () -> send.accept(new Load(makeDefault.isSelected())));
+            load.setPreferredSize(new Dimension(80, 30));
+            JPanel loadable = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+            loadable.setOpaque(false);
+            JLabel makeDefaultLabel = new JLabel("Make this version default");
+            makeDefaultLabel.setLabelFor(makeDefault);
+            loadable.add(makeDefaultLabel);
+            loadable.add(makeDefault);
+            loadable.add(load);
+            reason = new Text("", SwingConstants.LEFT, 400);
+            reason.setForeground(REASON);
+            JPanel notLoadable = new JPanel(new BorderLayout());
+            notLoadable.setOpaque(false);
+            notLoadable.add(reason, BorderLayout.CENTER);
+            actions.add(loadable, "loadable");
+            actions.add(notLoadable, "notloadable");
+            JPanel actionBox = new JPanel(new BorderLayout()) {
+                @Override
+                protected void paintComponent(Graphics g) {
+                    g.setColor(ACTION_BACKGROUND);
+                    g.fillRect(0, 0, getWidth(), getHeight());
+                }
+            };
+            actionBox.setOpaque(false);
+            actionBox.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+            actionBox.add(actions, BorderLayout.CENTER);
+
+            shown = new JPanel(null) {
+                @Override
+                public void doLayout() {
+                    Dimension size = actionBox.getPreferredSize();
+                    actionBox.setBounds(getWidth() - size.width - 16, getHeight() - size.height - 16, size.width, size.height);
+                    detailsScroll.setBounds(0, 0, getWidth(), getHeight());
+                }
+
+                @Override
+                public boolean isOptimizedDrawingEnabled() {
+                    return false;
+                }
+            };
+            shown.setOpaque(false);
+            shown.add(actionBox);
+            shown.add(detailsScroll);
+
+            infoCards = new CardLayout();
+            info = new JPanel(infoCards);
+            info.setBackground(INFO_BACKGROUND);
+            info.setPreferredSize(new Dimension(1, 1));
+            JPanel hidden = new JPanel();
+            hidden.setOpaque(false);
+            info.add(hidden, "hide");
+            info.add(shown, "show");
+
+            JPanel row = new JPanel(new GridBagLayout());
+            row.setOpaque(false);
+            GridBagConstraints cell = new GridBagConstraints();
+            cell.fill = GridBagConstraints.BOTH;
+            cell.weighty = 1;
+            cell.weightx = 1;
+            row.add(list, cell);
+            cell.weightx = 2;
+            row.add(info, cell);
+
+            RoundButton playWithout = new RoundButton("Play without Dungeons Guide", () -> send.accept(new Exit()));
+            playWithout.setPreferredSize(new Dimension(400, 40));
+
+            JPanel column = new JPanel(new GridBagLayout());
+            column.setOpaque(false);
+            GridBagConstraints constraints = new GridBagConstraints();
+            constraints.gridx = 0;
+            constraints.weightx = 1;
+            constraints.fill = GridBagConstraints.BOTH;
+            constraints.insets = new Insets(20, 0, 20, 0);
+            column.add(new JLabel("Please choose a version to load", SwingConstants.CENTER), constraints);
+            constraints.weighty = 1;
+            constraints.insets = new Insets(0, 0, 0, 0);
+            column.add(new ConstrainedBox(1200, Integer.MAX_VALUE, new Padding(new Insets(0, 20, 0, 20), row)), constraints);
+            constraints.weighty = 0;
+            constraints.fill = GridBagConstraints.NONE;
+            constraints.insets = new Insets(30, 0, 20, 0);
+            column.add(playWithout, constraints);
+            root.add(new ConstrainedBox(Integer.MAX_VALUE, 900, column));
+
+            frame.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosing(WindowEvent e) {
+                    send.accept(new Exit());
+                }
+            });
+            Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+            frame.setSize(Math.min(1300, screen.width * 9 / 10), Math.min(1000, screen.height * 9 / 10));
+            frame.setLocationRelativeTo(null);
+            frame.setVisible(true);
+            frame.toFront();
+        }
     }
 }

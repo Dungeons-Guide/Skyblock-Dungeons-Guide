@@ -18,7 +18,10 @@
 
 package kr.syeyoung.dungeonsguide.loader.gui;
 
+import javax.imageio.ImageIO;
 import javax.swing.*;
+import java.util.concurrent.FutureTask;
+import java.lang.reflect.InvocationTargetException;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.io.EOFException;
@@ -72,7 +75,7 @@ public class SplashWindow implements AutoCloseable {
         jvm.close();
     }
 
-    public static void main(String[] args) throws IOException, ClassNotFoundException, InterruptedException {
+    public static void main(String[] args) throws IOException, ClassNotFoundException, InterruptedException, ExecutionException, InvocationTargetException {
         ObjectOutputStream out = new ObjectOutputStream(System.out);
         out.flush();
         System.setOut(System.err);
@@ -90,36 +93,9 @@ public class SplashWindow implements AutoCloseable {
         };
 
         Show show = (Show) in.readObject();
-        Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
-        UIManager.put("Label.font", font);
-        UIManager.put("Panel.font", font);
-        UIManager.put("Label.foreground", Color.WHITE);
-
-        JFrame frame = new JFrame("Dungeons Guide");
-        frame.setUndecorated(true);
-        frame.setResizable(false);
-        JPanel root = (JPanel) frame.getContentPane();
-        root.setBackground(new Color(0x111111));
-        root.setLayout(new GridLayout(0, 1));
-        root.add(new JLabel(show.text(), SwingConstants.CENTER));
-        if (show.warning() != null) {
-            JLabel warning = new JLabel(show.warning(), SwingConstants.CENTER);
-            warning.setForeground(new Color(0xFFAA00));
-            root.add(warning);
-        }
-        JLabel hint = new JLabel("Hold Shift to choose version", SwingConstants.CENTER);
-        hint.setForeground(new Color(0xAAAAAA));
-        root.add(hint);
-        frame.setSize(560, show.warning() == null ? 120 : 160);
-        frame.setLocationRelativeTo(null);
-        KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
-            if (e.getID() != KeyEvent.KEY_PRESSED || e.getKeyCode() != KeyEvent.VK_SHIFT) return false;
-            if (answered.compareAndSet(false, true)) send.accept(new Choose(true));
-            return false;
-        });
-        frame.setVisible(true);
-        frame.toFront();
-        frame.requestFocus();
+        FutureTask<View> created = new FutureTask<>(() -> new View(show, answered, send));
+        EventQueue.invokeAndWait(created);
+        View view = created.get();
 
         Thread.sleep(2000);
         if (answered.compareAndSet(false, true)) send.accept(new Choose(false));
@@ -128,7 +104,48 @@ public class SplashWindow implements AutoCloseable {
             in.readObject();
         } catch (EOFException ignored) {
         }
-        frame.dispose();
+        EventQueue.invokeAndWait(view.frame::dispose);
         System.exit(0);
+    }
+
+    private static class View {
+        private final JFrame frame;
+
+        View(Show show, AtomicBoolean answered, Consumer<ToGame> send) throws IOException {
+            Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+            UIManager.put("Label.font", font);
+            UIManager.put("Panel.font", font);
+            UIManager.put("Panel.foreground", Color.WHITE);
+            UIManager.put("Label.foreground", Color.WHITE);
+
+            frame = new JFrame("Dungeons Guide");
+            Image icon = ImageIO.read(SplashWindow.class.getResource("/darklogo.png"));
+            if (Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) Taskbar.getTaskbar().setIconImage(icon);
+            frame.setIconImage(icon);
+            frame.setUndecorated(true);
+            frame.setResizable(false);
+            JPanel root = (JPanel) frame.getContentPane();
+            root.setBackground(new Color(0x111111));
+            root.setLayout(new GridLayout(0, 1));
+            root.add(new JLabel(show.text(), SwingConstants.CENTER));
+            if (show.warning() != null) {
+                JLabel warning = new JLabel(show.warning(), SwingConstants.CENTER);
+                warning.setForeground(new Color(0xFFAA00));
+                root.add(warning);
+            }
+            JLabel hint = new JLabel("Hold Shift to choose version", SwingConstants.CENTER);
+            hint.setForeground(new Color(0xAAAAAA));
+            root.add(hint);
+            frame.setSize(560, show.warning() == null ? 120 : 160);
+            frame.setLocationRelativeTo(null);
+            KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
+                if (e.getID() != KeyEvent.KEY_PRESSED || e.getKeyCode() != KeyEvent.VK_SHIFT) return false;
+                if (answered.compareAndSet(false, true)) send.accept(new Choose(true));
+                return false;
+            });
+            frame.setVisible(true);
+            frame.toFront();
+            frame.requestFocus();
+        }
     }
 }

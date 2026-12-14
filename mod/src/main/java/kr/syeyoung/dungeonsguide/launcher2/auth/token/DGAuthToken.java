@@ -49,7 +49,7 @@ public class DGAuthToken implements AuthToken {
 
     @Override
     public Instant getExpiryInstant() {
-        return Instant.ofEpochSecond(Long.parseLong(parsed.getString("exp")));
+        return Instant.ofEpochSecond(parsed.getLong("exp"));
     }
 
     @Override

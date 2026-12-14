@@ -33,6 +33,7 @@ import net.fabricmc.loader.impl.metadata.ParseMetadataException;
 import net.fabricmc.loader.impl.metadata.VersionOverrides;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
@@ -65,7 +66,7 @@ public class JarSource implements IDGSource {
     public JarSource(Path extractDir, BranchState state) throws DungeonsGuideLoadingException {
         jar = extractDir.resolve("dungeonsguide.jar");
         byte[] mod;
-        JSONObject manifest = null;
+        String manifestText = null;
         try {
             try (InputStream in = JarSource.class.getResourceAsStream(BUNDLED)) {
                 if (in == null) throw new DungeonsGuideLoadingException(BUNDLED + " is missing from the loader jar");
@@ -78,14 +79,22 @@ public class JarSource implements IDGSource {
                 version = ModMetadataParser.parseMetadata(modJson, jar.toString(), Collections.emptyList(), new VersionOverrides(), new DependencyOverrides(FabricLoader.getInstance().getConfigDir()), false).getVersion().getFriendlyString();
             }
             try (InputStream in = JarSource.class.getResourceAsStream(MANIFEST)) {
-                if (in != null) manifest = new JSONObject(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+                if (in != null) manifestText = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             }
         } catch (IOException | ParseMetadataException e) {
             throw new DungeonsGuideLoadingException("jar:unknown", e);
         }
 
-        if (manifest == null) {
+        if (manifestText == null) {
             warning = "This bundled build is not signed";
+            return;
+        }
+        JSONObject manifest;
+        try {
+            manifest = new JSONObject(manifestText);
+        } catch (JSONException e) {
+            logger.warn("The bundled manifest.json is malformed", e);
+            warning = "This bundled build failed verification";
             return;
         }
 

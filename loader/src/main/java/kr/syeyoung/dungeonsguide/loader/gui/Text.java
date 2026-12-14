@@ -24,8 +24,12 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class Text extends JComponent {
+    private static final Pattern TOKEN = Pattern.compile("\\s+|\\S+");
+
     private final int alignment;
     private final int maxWidth;
     private String text;
@@ -66,18 +70,27 @@ public class Text extends JComponent {
         List<String> lines = new ArrayList<>();
         for (String paragraph : text.split("\n", -1)) {
             StringBuilder line = new StringBuilder();
-            for (String word : paragraph.split(" ")) {
-                String candidate = line.isEmpty() ? word : line + " " + word;
-                if (metrics.stringWidth(candidate) <= width) {
+            boolean continuation = false;
+            Matcher tokens = TOKEN.matcher(paragraph);
+            while (tokens.find()) {
+                String token = tokens.group();
+                if (continuation && line.isEmpty() && token.isBlank()) continue;
+                if (metrics.stringWidth(line + token) <= width) {
+                    line.append(token);
+                    continue;
+                }
+                if (token.isBlank()) {
+                    lines.add(line.toString());
                     line.setLength(0);
-                    line.append(candidate);
+                    continuation = true;
                     continue;
                 }
                 if (!line.isEmpty()) {
                     lines.add(line.toString());
                     line.setLength(0);
+                    continuation = true;
                 }
-                for (char c : word.toCharArray()) {
+                for (char c : token.toCharArray()) {
                     if (!line.isEmpty() && metrics.stringWidth(line.toString() + c) > width) {
                         lines.add(line.toString());
                         line.setLength(0);

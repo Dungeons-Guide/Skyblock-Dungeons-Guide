@@ -18,8 +18,13 @@
 
 package kr.syeyoung.dungeonsguide.loader.gui;
 
+import javax.imageio.ImageIO;
 import javax.swing.*;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.ExecutionException;
+import java.lang.reflect.InvocationTargetException;
 import javax.swing.event.HyperlinkEvent;
+import javax.swing.text.html.HTMLEditorKit;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -53,16 +58,11 @@ public class MandatoryUpdateWindow implements AutoCloseable {
         jvm.close();
     }
 
-    public static void main(String[] args) throws IOException, ClassNotFoundException {
+    public static void main(String[] args) throws IOException, ClassNotFoundException, InterruptedException, ExecutionException, InvocationTargetException {
         ObjectOutputStream out = new ObjectOutputStream(System.out);
         out.flush();
         System.setOut(System.err);
         ObjectInputStream in = new ObjectInputStream(System.in);
-        Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
-        UIManager.put("Label.font", font);
-        UIManager.put("Panel.font", font);
-        UIManager.put("Label.foreground", Color.WHITE);
-
         Runnable onContinue = () -> {
             synchronized (out) {
                 try {
@@ -74,59 +74,79 @@ public class MandatoryUpdateWindow implements AutoCloseable {
             }
         };
 
-        JFrame frame = new JFrame("Dungeons Guide Mandatory Update!");
-        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-        JPanel root = (JPanel) frame.getContentPane();
-        root.setBackground(BACKGROUND);
-        root.setForeground(Color.WHITE);
-        root.setFont(font);
-
-        JEditorPane message = new JEditorPane("text/html", "Your version of Dungeons Guide requires a mandatory update!<br/><br/>" +
-                "Join our discord at <a href=\"https://discord.gg/vuGsXhY5Bv\">https://discord.gg/vuGsXhY5Bv</a><br/>" +
-                "Github at <a href=\"https://github.com/Dungeons-Guide/Skyblock-Dungeons-Guide\">https://github.com/Dungeons-Guide/Skyblock-Dungeons-Guide</a>");
-        message.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true);
-        message.setFont(font);
-        message.setForeground(Color.WHITE);
-        message.setEditable(false);
-        message.setOpaque(false);
-        message.addHyperlinkListener(e -> {
-            if (e.getEventType() != HyperlinkEvent.EventType.ACTIVATED) return;
-            try {
-                Desktop.getDesktop().browse(e.getURL().toURI());
-            } catch (Exception ex) {
-                throw new IllegalStateException("Failed to open " + e.getURL(), ex);
-            }
-        });
-
-        RoundButton continueButton = new RoundButton("Continue", onContinue);
-        continueButton.setPreferredSize(new Dimension(200, 40));
-        JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        buttonRow.setOpaque(false);
-        buttonRow.add(continueButton);
-
-        JPanel column = new JPanel(new BorderLayout(0, 20));
-        column.setOpaque(false);
-        column.add(message, BorderLayout.CENTER);
-        column.add(buttonRow, BorderLayout.SOUTH);
-        root.add(new Padding(new Insets(30, 30, 20, 30), column));
-
-        frame.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent e) {
-                onContinue.run();
-            }
-        });
-        frame.setSize(760, 300);
-        frame.setResizable(false);
-        frame.setLocationRelativeTo(null);
-        frame.setVisible(true);
-        frame.toFront();
+        FutureTask<View> created = new FutureTask<>(() -> new View(onContinue));
+        EventQueue.invokeAndWait(created);
+        View view = created.get();
 
         try {
             in.readObject();
         } catch (EOFException ignored) {
         }
-        frame.dispose();
+        EventQueue.invokeAndWait(view.frame::dispose);
         System.exit(0);
+    }
+
+    private static class View {
+        private final JFrame frame;
+
+        View(Runnable onContinue) throws IOException {
+            Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+            UIManager.put("Label.font", font);
+            UIManager.put("Panel.font", font);
+            UIManager.put("Panel.foreground", Color.WHITE);
+            UIManager.put("Label.foreground", Color.WHITE);
+
+            frame = new JFrame("Dungeons Guide Mandatory Update!");
+            Image icon = ImageIO.read(MandatoryUpdateWindow.class.getResource("/darklogo.png"));
+            if (Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) Taskbar.getTaskbar().setIconImage(icon);
+            frame.setIconImage(icon);
+            frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+            JPanel root = (JPanel) frame.getContentPane();
+            root.setBackground(BACKGROUND);
+            root.setForeground(Color.WHITE);
+            root.setFont(font);
+
+            JEditorPane message = new JEditorPane("text/html", "Your version of Dungeons Guide requires a mandatory update!<br/><br/>" +
+                    "Join our discord at <a href=\"https://discord.gg/vuGsXhY5Bv\">https://discord.gg/vuGsXhY5Bv</a><br/>" +
+                    "Github at <a href=\"https://github.com/Dungeons-Guide/Skyblock-Dungeons-Guide\">https://github.com/Dungeons-Guide/Skyblock-Dungeons-Guide</a>");
+            message.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true);
+            ((HTMLEditorKit) message.getEditorKit()).getStyleSheet().addRule("a { color: #6FA8DC; }");
+            message.setFont(font);
+            message.setForeground(Color.WHITE);
+            message.setEditable(false);
+            message.setOpaque(false);
+            message.addHyperlinkListener(e -> {
+                if (e.getEventType() != HyperlinkEvent.EventType.ACTIVATED) return;
+                try {
+                    Desktop.getDesktop().browse(e.getURL().toURI());
+                } catch (Exception ex) {
+                    throw new IllegalStateException("Failed to open " + e.getURL(), ex);
+                }
+            });
+
+            RoundButton continueButton = new RoundButton("Continue", onContinue);
+            continueButton.setPreferredSize(new Dimension(200, 40));
+            JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.CENTER));
+            buttonRow.setOpaque(false);
+            buttonRow.add(continueButton);
+
+            JPanel column = new JPanel(new BorderLayout(0, 20));
+            column.setOpaque(false);
+            column.add(message, BorderLayout.CENTER);
+            column.add(buttonRow, BorderLayout.SOUTH);
+            root.add(new Padding(new Insets(30, 30, 20, 30), column));
+
+            frame.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosing(WindowEvent e) {
+                    onContinue.run();
+                }
+            });
+            frame.setSize(760, 300);
+            frame.setResizable(false);
+            frame.setLocationRelativeTo(null);
+            frame.setVisible(true);
+            frame.toFront();
+        }
     }
 }

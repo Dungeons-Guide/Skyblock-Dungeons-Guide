@@ -93,7 +93,12 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
                     } catch (RuntimeException e) {
                         throw new DungeonsGuideLoadingException("remote:" + branch + "/" + version, e);
                     }
-                    source = new RemoteSource(versionInfo.branch(), versionInfo.update(), extractDir, state);
+                    if (versionInfo.branch().canDownload()) {
+                        source = new RemoteSource(versionInfo.branch(), versionInfo.update(), extractDir, state);
+                    } else {
+                        logger.info("No download access to {}, opening the chooser", versionInfo.branch().key());
+                        choose = true;
+                    }
                 } else {
                     throw new NoSuitableLoaderFoundException(System.getProperty("dg.loader"), config.getModsource());
                 }

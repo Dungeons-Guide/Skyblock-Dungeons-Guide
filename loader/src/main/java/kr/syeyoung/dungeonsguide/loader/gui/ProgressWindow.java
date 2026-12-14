@@ -18,7 +18,11 @@
 
 package kr.syeyoung.dungeonsguide.loader.gui;
 
+import javax.imageio.ImageIO;
 import javax.swing.*;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.ExecutionException;
+import java.lang.reflect.InvocationTargetException;
 import java.awt.*;
 import java.io.EOFException;
 import java.io.IOException;
@@ -51,22 +55,12 @@ public class ProgressWindow implements AutoCloseable {
         jvm.close();
     }
 
-    public static void main(String[] args) throws IOException, ClassNotFoundException {
+    public static void main(String[] args) throws IOException, ClassNotFoundException, InterruptedException, ExecutionException, InvocationTargetException {
         System.setOut(System.err);
         ObjectInputStream in = new ObjectInputStream(System.in);
-        Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
-        UIManager.put("Label.font", font);
-        UIManager.put("Panel.font", font);
-        UIManager.put("Label.foreground", Color.WHITE);
-
-        JFrame frame = new JFrame("Dungeons Guide");
-        frame.setUndecorated(true);
-        frame.setResizable(false);
-        JPanel root = (JPanel) frame.getContentPane();
-        root.setBackground(BACKGROUND);
-        JPanel bars = new JPanel(new GridLayout(0, 1, 0, 20));
-        bars.setOpaque(false);
-        root.add(new Padding(new Insets(20, 20, 20, 20), bars));
+        FutureTask<View> created = new FutureTask<>(View::new);
+        EventQueue.invokeAndWait(created);
+        View view = created.get();
 
         while (true) {
             ToWindow message;
@@ -77,7 +71,7 @@ public class ProgressWindow implements AutoCloseable {
             }
             switch (message) {
                 case Bars update -> EventQueue.invokeLater(() -> {
-                    bars.removeAll();
+                    view.bars.removeAll();
                     for (Bar bar : update.bars()) {
                         JPanel row = new JPanel(new GridLayout(3, 1, 0, 4));
                         row.setOpaque(false);
@@ -92,17 +86,42 @@ public class ProgressWindow implements AutoCloseable {
                                 g.fillRect(0, 0, bar.steps() == 0 ? 0 : getWidth() * bar.step() / bar.steps(), getHeight());
                             }
                         });
-                        bars.add(row);
+                        view.bars.add(row);
                     }
-                    frame.setSize(640, 40 + update.bars().size() * 120);
-                    frame.setLocationRelativeTo(null);
-                    bars.revalidate();
-                    bars.repaint();
-                    frame.setVisible(true);
+                    view.frame.setSize(640, 40 + update.bars().size() * 120);
+                    view.frame.setLocationRelativeTo(null);
+                    view.bars.revalidate();
+                    view.bars.repaint();
+                    view.frame.setVisible(true);
                 });
             }
         }
-        frame.dispose();
+        EventQueue.invokeAndWait(view.frame::dispose);
         System.exit(0);
+    }
+
+    private static class View {
+        private final JFrame frame;
+        private final JPanel bars;
+
+        View() throws IOException {
+            Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+            UIManager.put("Label.font", font);
+            UIManager.put("Panel.font", font);
+            UIManager.put("Panel.foreground", Color.WHITE);
+            UIManager.put("Label.foreground", Color.WHITE);
+
+            frame = new JFrame("Dungeons Guide");
+            Image icon = ImageIO.read(ProgressWindow.class.getResource("/darklogo.png"));
+            if (Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) Taskbar.getTaskbar().setIconImage(icon);
+            frame.setIconImage(icon);
+            frame.setUndecorated(true);
+            frame.setResizable(false);
+            JPanel root = (JPanel) frame.getContentPane();
+            root.setBackground(BACKGROUND);
+            bars = new JPanel(new GridLayout(0, 1, 0, 20));
+            bars.setOpaque(false);
+            root.add(new Padding(new Insets(20, 20, 20, 20), bars));
+        }
     }
 }

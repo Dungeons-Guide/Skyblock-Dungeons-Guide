@@ -28,6 +28,7 @@ import net.fabricmc.loader.impl.ModContainerImpl;
 import net.fabricmc.loader.impl.discovery.ModCandidateImpl;
 import net.fabricmc.loader.impl.launch.FabricLauncherBase;
 import net.fabricmc.loader.impl.lib.classtweaker.api.ClassTweakerReader;
+import net.fabricmc.loader.impl.lib.classtweaker.reader.ClassTweakerFormatException;
 import net.fabricmc.loader.impl.metadata.DependencyOverrides;
 import net.fabricmc.loader.impl.metadata.EntrypointMetadata;
 import net.fabricmc.loader.impl.metadata.LoaderModMetadata;
@@ -109,7 +110,7 @@ public class ChainLoader {
                     ClassTweakerReader.create(FabricLoaderImpl.INSTANCE.getClassTweaker()).read(reader, FabricLauncherBase.getLauncher().getMappingConfiguration().getRuntimeNamespace());
                 }
             }
-        } catch (IOException | ParseMetadataException e) {
+        } catch (IOException | ParseMetadataException | ClassTweakerFormatException e) {
             throw new DungeonsGuideLoadingException(source.sourceName() + ":" + source.version(), e);
         }
 

@@ -59,6 +59,10 @@ public class ForkedJvm implements AutoCloseable {
 
         List<String> cmd = new ArrayList<>();
         cmd.add(Paths.get(System.getProperty("java.home")).resolve("bin").resolve("java").toAbsolutePath().toString());
+        if (System.getProperty("os.name").startsWith("Mac")) {
+            cmd.add("-Xdock:name=Dungeons Guide");
+            cmd.add("-Dapple.awt.application.name=Dungeons Guide");
+        }
         cmd.add("-cp");
         cmd.add(classPath.stream().map(path -> path.toAbsolutePath().toString()).collect(Collectors.joining(File.pathSeparator)));
         cmd.add(main.getName());
