@@ -62,6 +62,7 @@ public class JarSource implements IDGSource {
     private final String version;
     @Getter
     private final String warning;
+    private final String branch;
 
     public JarSource(Path extractDir, BranchState state) throws DungeonsGuideLoadingException {
         jar = extractDir.resolve("dungeonsguide.jar");
@@ -87,6 +88,7 @@ public class JarSource implements IDGSource {
 
         if (manifestText == null) {
             warning = "This bundled build is not signed";
+            branch = null;
             return;
         }
         JSONObject manifest;
@@ -95,6 +97,7 @@ public class JarSource implements IDGSource {
         } catch (JSONException e) {
             logger.warn("The bundled manifest.json is malformed", e);
             warning = "This bundled build failed verification";
+            branch = null;
             return;
         }
 
@@ -109,7 +112,7 @@ public class JarSource implements IDGSource {
         }
         warning = verificationWarning;
 
-        String branch = manifest.optString("branch", null);
+        branch = manifest.optString("branch", null);
         if (branch == null) return;
         try {
             BranchPayload.verifyAll(UpdateRetrieverUtil.getUpdateBranches().stream().filter(a -> a.key().equals(branch)).toList(), state);
@@ -146,5 +149,10 @@ public class JarSource implements IDGSource {
     @Override
     public String version() {
         return version;
+    }
+
+    @Override
+    public String branch() {
+        return branch;
     }
 }

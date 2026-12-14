@@ -18,28 +18,50 @@
 
 package kr.syeyoung.dungeonsguide.mod;
 
-import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 public class WidgetUpdateLog extends AnnotatedImportOnlyWidget {
+    private static final Logger logger = LogManager.getLogger("OutdatedVersionWarning");
+
     @Bind(variableName = "updatelog")
     public final BindableAttribute<String> updateLog = new BindableAttribute<>(String.class);
     @Bind(variableName = "version")
     public final BindableAttribute<String> version = new BindableAttribute<>(String.class);
 
-    @Bind(variableName = "disabled")
-    public final BindableAttribute<Boolean> disabled = new BindableAttribute<>(Boolean.class, false);
+    @Bind(variableName = "relaunch")
+    public final BindableAttribute<String> relaunch = new BindableAttribute<>(String.class);
+    @Bind(variableName = "modrinth")
+    public final BindableAttribute<String> modrinth = new BindableAttribute<>(String.class);
+    @Bind(variableName = "github")
+    public final BindableAttribute<String> github = new BindableAttribute<>(String.class);
 
-    public WidgetUpdateLog(String version, String updateLog, boolean autoupdate) {
+    private final String modrinthLink;
+    private final String githubLink;
+
+    public WidgetUpdateLog(String version, String updateLog, boolean relaunch, String modrinthLink, String githubLink) {
         super(Identifier.parse("dungeonsguide:gui/update.gui"));
         this.version.setValue(version);
         this.updateLog.setValue(updateLog);
-        this.disabled.setValue(!autoupdate);
+        this.relaunch.setValue(relaunch ? "show" : "hide");
+        this.modrinth.setValue(modrinthLink != null ? "show" : "hide");
+        this.github.setValue(githubLink != null ? "show" : "hide");
+        this.modrinthLink = modrinthLink;
+        this.githubLink = githubLink;
     }
 
     @On(functionName = "continue")
@@ -47,8 +69,31 @@ public class WidgetUpdateLog extends AnnotatedImportOnlyWidget {
         Minecraft.getInstance().gui.setScreen(null);
     }
 
-    @On(functionName = "unload")
-    public void unload() {
-        Main.getMain().unloadWithoutStacktraceReference();
+    @On(functionName = "relaunch")
+    public void relaunch() {
+        List<String> command = new ArrayList<>();
+        command.add(ProcessHandle.current().info().command().orElseThrow());
+        command.addAll(ManagementFactory.getRuntimeMXBean().getInputArguments());
+        command.add("-cp");
+        command.add(System.getProperty("java.class.path"));
+        command.add(System.getProperty("sun.java.command").split(" ")[0]);
+        command.addAll(Arrays.asList(FabricLoader.getInstance().getLaunchArguments(false)));
+        try {
+            new ProcessBuilder(command).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        } catch (IOException e) {
+            logger.error("Failed to relaunch Minecraft", e);
+            return;
+        }
+        Minecraft.getInstance().stop();
+    }
+
+    @On(functionName = "modrinth")
+    public void openModrinth() {
+        Util.getPlatform().openUri(modrinthLink);
+    }
+
+    @On(functionName = "github")
+    public void openGithub() {
+        Util.getPlatform().openUri(githubLink);
     }
 }

@@ -2,8 +2,8 @@ package kr.syeyoung.dungeonsguide.mod.features.impl.secret.pfrequest.remotereq;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
 import kr.syeyoung.dungeonsguide.launcher2.Main;
-import kr.syeyoung.dungeonsguide.launcher2.auth.AuthManager;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.VersionInfo;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.precalculation.*;

@@ -51,10 +51,30 @@
                     </flexible>
                     <size width="0" height="15"/>
                     <row mainAlign="CENTER">
-                                <size width="200" height="20">
-                                    <RoundButton text="Unload DG and load new version" bind:disabled="disabled" on:click="unload"/>
-                                </size>
-                                <size width="10" height="0"/>
+                        <SelectiveContainer bind:visible="relaunch">
+                            <size width="0" height="0" slot="hide"/>
+                            <size width="210" height="20" slot="show">
+                                <padding right="10">
+                                    <RoundButton text="Relaunch with new version" on:click="relaunch"/>
+                                </padding>
+                            </size>
+                        </SelectiveContainer>
+                        <SelectiveContainer bind:visible="modrinth">
+                            <size width="0" height="0" slot="hide"/>
+                            <size width="130" height="20" slot="show">
+                                <padding right="10">
+                                    <RoundButton text="Open Modrinth" on:click="modrinth"/>
+                                </padding>
+                            </size>
+                        </SelectiveContainer>
+                        <SelectiveContainer bind:visible="github">
+                            <size width="0" height="0" slot="hide"/>
+                            <size width="120" height="20" slot="show">
+                                <padding right="10">
+                                    <RoundButton text="Open GitHub" on:click="github"/>
+                                </padding>
+                            </size>
+                        </SelectiveContainer>
                         <size width="80" height="20">
                             <RoundButton text="Continue" on:click="continue"/>
                         </size>

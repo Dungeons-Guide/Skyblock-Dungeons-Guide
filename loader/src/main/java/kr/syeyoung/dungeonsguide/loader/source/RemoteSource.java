@@ -31,6 +31,7 @@ import kr.syeyoung.dungeonsguide.loader.exceptions.MandatoryVersionException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.NoVersionFoundException;
 import kr.syeyoung.dungeonsguide.loader.util.ProgressStateHolder;
 
+import lombok.Getter;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.json.JSONObject;
@@ -53,6 +54,7 @@ public class RemoteSource implements IDGSource {
     private static final Logger logger = LogManager.getLogger("DungeonsGuideLoader");
 
     private final UpdateBranch branch;
+    @Getter
     private final Update update;
     private final Path jar;
 
@@ -149,5 +151,10 @@ public class RemoteSource implements IDGSource {
     @Override
     public String version() {
         return branch.name() + "/" + update.name();
+    }
+
+    @Override
+    public String branch() {
+        return branch.key();
     }
 }

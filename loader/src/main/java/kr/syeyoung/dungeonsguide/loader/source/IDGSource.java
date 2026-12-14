@@ -24,4 +24,5 @@ public interface IDGSource {
     Path obtainJar();
     String sourceName();
     String version();
+    String branch();
 }

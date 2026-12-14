@@ -18,122 +18,110 @@
 
 package kr.syeyoung.dungeonsguide.mod;
 
-import kr.syeyoung.dungeonsguide.launcher2.Main;
-import kr.syeyoung.dungeonsguide.launcher2.branch.Update;
-import kr.syeyoung.dungeonsguide.launcher2.branch.UpdateBranch;
-import kr.syeyoung.dungeonsguide.launcher2.branch.UpdateRetrieverUtil;
+import kr.syeyoung.dungeonsguide.launcher.LoaderInfo;
+import kr.syeyoung.dungeonsguide.launcher.branch.Update;
+import kr.syeyoung.dungeonsguide.launcher.branch.UpdateBranch;
+import kr.syeyoung.dungeonsguide.launcher.branch.UpdateRetrieverUtil;
+import kr.syeyoung.dungeonsguide.launcher.branch.VersionManifest;
 import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
-import kr.syeyoung.dungeonsguide.launcher2.loader.*;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.Scaler;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.json.JSONException;
 
-import javax.swing.*;
+import java.net.URI;
+import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.Properties;
 
 public class VersionInfo {
     public static final String VERSION;
     public static final int MANDATORY_VERSION;
+    public static final String BRANCH;
 
     static {
         int MANDATORY_VERSION1;
         String VERSION1;
+        String BRANCH1;
         try {
             Properties properties = new Properties();
             properties.load(VersionInfo.class.getResourceAsStream("/versionMeta.properties"));
             VERSION1 = properties.getProperty("VERSION");
             MANDATORY_VERSION1 = Integer.parseInt(properties.getProperty("MANDATORY_VERSION", "0"));
+            BRANCH1 = properties.getProperty("BRANCH", "release");
         } catch (Exception e) {
             FeatureCollectDiagnostics.queueSendLogAsync(e);
             VERSION1 = "unknown";
             MANDATORY_VERSION1 = 0;
+            BRANCH1 = "release";
             e.printStackTrace();
         }
         MANDATORY_VERSION = MANDATORY_VERSION1;
         VERSION = VERSION1;
+        BRANCH = BRANCH1;
     }
-
-    public static IDGLoader getCurrentLoader() {
-        return Main.getMain().getCurrentLoader();
-    }
-
-    public static String getLoaderInfo() {
-        return getCurrentLoader().loaderName();
-    }
-
 
     private static final Logger logger = LogManager.getLogger("OutdatedVersionWarning");
-    // TODO: port the update alarm to the v3 updates API; needs the loader to tell the mod which source, branch and version loaded it
+    private static final int PAGE_SIZE = 20;
+
     public static void checkAndOpen() {
         try {
-            if (VersionInfo.getCurrentLoader() instanceof DevEnvLoader) return;
+            LoaderInfo loaderInfo = LoaderInfo.current();
+            if (loaderInfo == null && FabricLoader.getInstance().isDevelopmentEnvironment()) return;
 
-            if (VersionInfo.getCurrentLoader() instanceof RemoteLoader) {
-                RemoteLoader loader = (RemoteLoader) VersionInfo.getCurrentLoader();
-                Update latestUpdate = UpdateRetrieverUtil.getLatestUpdates(loader.getBranchId(), 0).get(0);
-                if (latestUpdate.getId() == loader.getUpdateId()) return;
+            String branch = loaderInfo != null && loaderInfo.branch() != null ? loaderInfo.branch() : BRANCH;
+            boolean remote = loaderInfo != null && loaderInfo.source().equals("remote");
+            String running = remote ? loaderInfo.version() : VERSION;
+            String minecraft = FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString();
 
-                Scaler scaler = new Scaler();
-                scaler.scale.setValue((double) Minecraft.getInstance().getWindow().getGuiScale());
-                scaler.child.setValue(new WidgetUpdateLog(
-                        latestUpdate.getName(), latestUpdate.getUpdateLog(), true
-                ));
-                GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(scaler));
+            UpdateBranch updateBranch = UpdateRetrieverUtil.getUpdateBranches().stream().filter(a -> a.key().equals(branch)).findFirst().orElse(null);
+            if (updateBranch == null) {
+                logger.error("Update branch {} not found", branch);
+                return;
+            }
 
-                logger.info("Update Required!!");
-            } else if (VersionInfo.getCurrentLoader() instanceof JarLoader || VersionInfo.getCurrentLoader() instanceof LocalLoader) {
-                List<UpdateBranch> availableBranches = UpdateRetrieverUtil.getUpdateBranches();
-                UpdateBranch requiredUpdateBranch = availableBranches.stream().filter(a ->
-                        Optional.ofNullable(a.getMetadata())
-                                .filter(b -> b.has("additionalMeta"))
-                                .map(b -> b.getJSONObject("additionalMeta"))
-                                .filter(b -> b.has("type"))
-                                .map(b -> b.getString("type"))
-                                .filter(b -> b.equals("update-alarm-github"))
-                                .isPresent()).findFirst().orElse(null);
-                boolean autoupdate = availableBranches.stream().anyMatch(a ->
-                        Optional.ofNullable(a.getMetadata())
-                                .filter(b -> b.has("additionalMeta"))
-                                .map(b -> b.getJSONObject("additionalMeta"))
-                                .filter(b -> b.has("type"))
-                                .map(b -> b.getString("type"))
-                                .filter(b -> b.equals("mod")).isPresent());
-                if (requiredUpdateBranch == null) {
-                    logger.error("No update branch found: ???");
+            Update latest = null;
+            VersionManifest manifest = null;
+            Instant before = null;
+            while (latest == null) {
+                List<Update> updates = UpdateRetrieverUtil.getVersions(branch, PAGE_SIZE, before);
+                if (updates.isEmpty()) {
+                    logger.info("No fabric build for Minecraft {} on {}", minecraft, branch);
                     return;
                 }
-                Update latestUpdate = UpdateRetrieverUtil.getLatestUpdates(requiredUpdateBranch.getId(), 0).get(0);
-
-                if (latestUpdate.getMetadata().optInt("mandatory_version",0 ) > (VersionInfo.MANDATORY_VERSION)) {
-                    JOptionPane.showMessageDialog(null,
-                            new MessageWithLink("Your version of Dungeons Guide requires a mandatory update!<br/><br/>" +
-                                    "Join our discord at <a href=\"https://discord.gg/vuGsXhY5Bv\">https://discord.gg/vuGsXhY5Bv</a><br/>" +
-                                    "Github at <a href=\"https://github.com/Dungeons-Guide/Skyblock-Dungeons-Guide\">https://github.com/Dungeons-Guide/Skyblock-Dungeons-Guide</a>")
-                            , "Dungeons Guide Mandatory Update!", JOptionPane.WARNING_MESSAGE);
-                    System.exit(9999);
+                for (Update update : updates) {
+                    try {
+                        VersionManifest candidate = VersionManifest.of(update.manifest());
+                        if (candidate.findJar("fabric", minecraft) == null) continue;
+                        latest = update;
+                        manifest = candidate;
+                        break;
+                    } catch (JSONException e) {
+                        logger.warn("Skipping {}/{} with an unreadable manifest", branch, update.name(), e);
+                    }
                 }
-
-                if (latestUpdate.getName().equals(VersionInfo.VERSION)) return;
-                logger.info("Update Required!!");
-
-                Scaler scaler = new Scaler();
-                scaler.scale.setValue((double) Minecraft.getInstance().getWindow().getGuiScale());
-                scaler.child.setValue(new WidgetUpdateLog(
-                        latestUpdate.getName(), latestUpdate.getUpdateLog(), autoupdate
-                ));
-                GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(scaler));
-            } else {
-                logger.error("Failed to check version: Unknown Loader: " + VersionInfo.getLoaderInfo() + " / " + VersionInfo.getCurrentLoader().getClass().getName());
+                before = updates.get(updates.size() - 1).releasedAt();
             }
+            if (latest.name().equals(running)) return;
+            logger.info("Update Required!!");
+
+            boolean relaunch = remote && updateBranch.canDownload();
+            URI modrinth = relaunch || !manifest.links().containsKey("modrinth") ? null : URI.create(manifest.links().get("modrinth"));
+            URI github = relaunch || !manifest.links().containsKey("github") ? null : URI.create(manifest.links().get("github"));
+            if (modrinth != null && !("https".equals(modrinth.getScheme()) && "modrinth.com".equals(modrinth.getHost()) && modrinth.getPath() != null && modrinth.getPath().startsWith("/mod/"))) modrinth = null;
+            if (github != null && !("https".equals(github.getScheme()) && "github.com".equals(github.getHost()) && github.getPath() != null && github.getPath().startsWith("/Dungeons-Guide/"))) github = null;
+
+            Scaler scaler = new Scaler();
+            scaler.scale.setValue((double) Minecraft.getInstance().getWindow().getGuiScale());
+            scaler.child.setValue(new WidgetUpdateLog(latest.name(), manifest.changelog(), relaunch, modrinth == null ? null : modrinth.toString(), github == null ? null : github.toString()));
+            GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(scaler));
         } catch (Exception e) {
             FeatureCollectDiagnostics.queueSendLogAsync(e);
-            logger.error("Error while checking for updates: ",e);
+            logger.error("Error while checking for updates: ", e);
         }
     }
-
 }

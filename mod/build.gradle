@@ -99,9 +99,12 @@ loom {
 ext.genOutputDir = layout.buildDirectory.dir("generated-resources").get().asFile
 task generateVersionInfo {
     ext.outputFile = file("$genOutputDir/versionMeta.properties")
+    def branch = project.findProperty("dgBranch") ?: "release"
+    inputs.property "version", project.version
+    inputs.property "branch", branch
     outputs.file(outputFile)
     doLast {
-        outputFile.text = "VERSION=${project.version}\nMANDATORY_VERSION=0"
+        outputFile.text = "VERSION=${project.version}\nMANDATORY_VERSION=0\nBRANCH=${branch}"
     }
 }
 sourceSets.main.output.dir genOutputDir, builtBy: generateVersionInfo

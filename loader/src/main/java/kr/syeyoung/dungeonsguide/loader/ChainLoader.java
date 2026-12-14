@@ -20,6 +20,7 @@ package kr.syeyoung.dungeonsguide.loader;
 
 import kr.syeyoung.dungeonsguide.loader.exceptions.DungeonsGuideLoadingException;
 import kr.syeyoung.dungeonsguide.loader.source.IDGSource;
+import kr.syeyoung.dungeonsguide.loader.source.RemoteSource;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
@@ -38,16 +39,20 @@ import net.fabricmc.loader.impl.metadata.ParseMetadataException;
 import net.fabricmc.loader.impl.metadata.VersionOverrides;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.json.JSONException;
+import org.json.JSONObject;
 import org.spongepowered.asm.mixin.FabricUtil;
 import org.spongepowered.asm.mixin.Mixins;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfig;
 import org.spongepowered.asm.mixin.transformer.Config;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
@@ -77,7 +82,14 @@ public class ChainLoader {
 
         try (FileSystem fs = Files.isDirectory(jar) ? null : FileSystems.newFileSystem(jar)) {
             Path root = fs == null ? jar : fs.getPath("/");
-            try (InputStream in = Files.newInputStream(root.resolve("fabric.mod.json"))) {
+            JSONObject modJson = new JSONObject(Files.readString(root.resolve("fabric.mod.json")));
+            JSONObject custom = modJson.optJSONObject("custom") == null ? new JSONObject() : modJson.getJSONObject("custom");
+            custom.put("dungeonsguide:loader", new JSONObject()
+                    .put("source", source.sourceName())
+                    .putOpt("branch", source.branch())
+                    .put("version", source instanceof RemoteSource remote ? remote.getUpdate().name() : source.version()));
+            modJson.put("custom", custom);
+            try (InputStream in = new ByteArrayInputStream(modJson.toString().getBytes(StandardCharsets.UTF_8))) {
                 metadata = ModMetadataParser.parseMetadata(in, jar.toString(), Collections.emptyList(), new VersionOverrides(), new DependencyOverrides(FabricLoader.getInstance().getConfigDir()), FabricLoader.getInstance().isDevelopmentEnvironment());
             }
 
@@ -110,7 +122,7 @@ public class ChainLoader {
                     ClassTweakerReader.create(FabricLoaderImpl.INSTANCE.getClassTweaker()).read(reader, FabricLauncherBase.getLauncher().getMappingConfiguration().getRuntimeNamespace());
                 }
             }
-        } catch (IOException | ParseMetadataException | ClassTweakerFormatException e) {
+        } catch (IOException | ParseMetadataException | ClassTweakerFormatException | JSONException e) {
             throw new DungeonsGuideLoadingException(source.sourceName() + ":" + source.version(), e);
         }
 

@@ -25,8 +25,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.yggdrasil.ProfileResult;
-import kr.syeyoung.dungeonsguide.launcher2.Main;
-import kr.syeyoung.dungeonsguide.launcher2.auth.AuthManager;
+import kr.syeyoung.dungeonsguide.launcher.ApiClient;
+import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
 import kr.syeyoung.dungeonsguide.launcher2.auth.DgAuthUtil;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.VersionInfo;
@@ -289,11 +289,11 @@ public class ApiFetcher {
         String dgAPIToken = AuthManager.getInstance().getWorkingTokenOrThrow();
 
         System.out.println("Fetching player profiles");
-        JsonObject json = getJsonWithAuth(Main.DOMAIN+"/skyblock/player/v2/"+uid, dgAPIToken);
+        JsonObject json = getJsonWithAuth(ApiClient.DOMAIN + "/v3/skyblock/players/" + uid + "/profiles", dgAPIToken);
 
 
         System.out.println("Downloaded data from api");
-        JsonArray profiles = json.getAsJsonArray("profiles");
+        JsonArray profiles = json.getAsJsonObject("profiles").getAsJsonArray("profiles");
         String dashTrimmed = uid.replace("-", "");
 
 

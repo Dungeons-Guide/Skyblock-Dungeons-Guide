@@ -62,4 +62,9 @@ public class LocalSource implements IDGSource {
     public String version() {
         return "unknown";
     }
+
+    @Override
+    public String branch() {
+        return null;
+    }
 }
