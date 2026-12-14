@@ -42,27 +42,32 @@ public class VersionInfo {
     public static final String VERSION;
     public static final int MANDATORY_VERSION;
     public static final String BRANCH;
+    public static final String SENTRY_DSN;
 
     static {
         int MANDATORY_VERSION1;
         String VERSION1;
         String BRANCH1;
+        String SENTRY_DSN1;
         try {
             Properties properties = new Properties();
             properties.load(VersionInfo.class.getResourceAsStream("/versionMeta.properties"));
             VERSION1 = properties.getProperty("VERSION");
             MANDATORY_VERSION1 = Integer.parseInt(properties.getProperty("MANDATORY_VERSION", "0"));
             BRANCH1 = properties.getProperty("BRANCH", "release");
+            SENTRY_DSN1 = properties.getProperty("SENTRY_DSN", "");
         } catch (Exception e) {
             FeatureCollectDiagnostics.queueSendLogAsync(e);
             VERSION1 = "unknown";
             MANDATORY_VERSION1 = 0;
             BRANCH1 = "release";
+            SENTRY_DSN1 = "";
             e.printStackTrace();
         }
         MANDATORY_VERSION = MANDATORY_VERSION1;
         VERSION = VERSION1;
         BRANCH = BRANCH1;
+        SENTRY_DSN = SENTRY_DSN1;
     }
 
     private static final Logger logger = LogManager.getLogger("OutdatedVersionWarning");

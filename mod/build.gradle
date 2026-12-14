@@ -59,6 +59,7 @@ dependencies {
     bundled 'com.fasterxml.jackson.dataformat:jackson-dataformat-cbor:2.18.1'
     bundled "org.json:json:20240303" // used to be provided via loader
     bundled "com.google.protobuf:protobuf-java:4.36.2"
+    bundled "io.sentry:sentry:8.67.0"
 
     compileOnly "org.projectlombok:lombok:1.18.48"
     annotationProcessor "org.projectlombok:lombok:1.18.48"
@@ -107,11 +108,13 @@ ext.genOutputDir = layout.buildDirectory.dir("generated-resources").get().asFile
 task generateVersionInfo {
     ext.outputFile = file("$genOutputDir/versionMeta.properties")
     def branch = project.findProperty("dgBranch") ?: "release"
+    def sentryDsn = project.findProperty("sentryDsn") ?: System.getenv("SENTRY_DSN") ?: ""
     inputs.property "version", project.version
     inputs.property "branch", branch
+    inputs.property "sentryDsn", sentryDsn
     outputs.file(outputFile)
     doLast {
-        outputFile.text = "VERSION=${project.version}\nMANDATORY_VERSION=0\nBRANCH=${branch}"
+        outputFile.text = "VERSION=${project.version}\nMANDATORY_VERSION=0\nBRANCH=${branch}\nSENTRY_DSN=${sentryDsn}"
     }
 }
 sourceSets.main.output.dir genOutputDir, builtBy: generateVersionInfo

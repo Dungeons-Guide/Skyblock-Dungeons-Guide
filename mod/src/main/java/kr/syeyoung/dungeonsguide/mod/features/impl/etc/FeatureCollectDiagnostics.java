@@ -21,9 +21,9 @@ package kr.syeyoung.dungeonsguide.mod.features.impl.etc;
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.google.gson.JsonObject;
-import kr.syeyoung.dungeonsguide.launcher2.LetsEncrypt;
-import kr.syeyoung.dungeonsguide.launcher2.Main;
-import kr.syeyoung.dungeonsguide.launcher2.auth.AuthManager;
+import io.sentry.Sentry;
+import kr.syeyoung.dungeonsguide.launcher.LoaderInfo;
+import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
 import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.VersionInfo;
@@ -35,15 +35,12 @@ import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.Scaler;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
-import javax.net.ssl.HttpsURLConnection;
-import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
@@ -101,41 +98,35 @@ public class FeatureCollectDiagnostics extends SimpleFeature {
                     .setNameFormat("DG-Error-Reporter-%d").build());
 
     public static void queueSendLogAsync(Throwable t) {
-        executorService.execute(() -> {
-            try {
-                FeatureRegistry.COLLECT_ERRORS.sendLogActually(t);
-            } catch (Exception ignored) {ignored.printStackTrace();}
-        });
+        executorService.execute(() -> FeatureRegistry.COLLECT_ERRORS.sendLogActually(t));
     }
 
-    private void sendLogActually(Throwable t) throws IOException {
+    /** Sentry project dg-mod through api.dungeons.guide/v3/telemetry; off when the build has no SENTRY_DSN. */
+    private void sendLogActually(Throwable t) {
         if (!isEnabled()) return;
-        String token = AuthManager.getInstance().getWorkingTokenOrThrow(); // this require privacy policy.
+        if (VersionInfo.SENTRY_DSN.isEmpty()) return;
+        if (!ConsentManager.getInstance().hasAccepted(ConsentManager.PRIVACY, ConsentManager.PRIVACY_VERSION)) return;
 
         StringWriter sw = new StringWriter();
-        PrintWriter pw = new PrintWriter(sw);
-
-        t.printStackTrace(pw);
-
+        t.printStackTrace(new PrintWriter(sw));
         String trace = sw.toString();
-
         if (lastSent.getOrDefault(trace, 0L) + 60*1000 > System.currentTimeMillis()) { // don't send same thing for 1m
             return;
         }
         lastSent.put(trace, System.currentTimeMillis());
 
-        HttpsURLConnection urlConnection = (HttpsURLConnection) new URL(Main.DOMAIN+"/logging/stacktrace").openConnection();
-        urlConnection.setRequestMethod("POST");
-        urlConnection.setDoOutput(true);
-        urlConnection.setDoInput(true);
-        urlConnection.setSSLSocketFactory(LetsEncrypt.LETS_ENCRYPT);
-        urlConnection.setRequestProperty("User-Agent", "DungeonsGuide/"+ VersionInfo.VERSION);
-        urlConnection.setConnectTimeout(10000);
-        urlConnection.setReadTimeout(10000);
-        urlConnection.setRequestProperty("Authorization", "Bearer "+token);
-        urlConnection.getOutputStream().write(trace.getBytes(StandardCharsets.UTF_8));
-        int code = urlConnection.getResponseCode(); // make sure to send req actually
+        if (!Sentry.isEnabled()) {
+            LoaderInfo loaderInfo = LoaderInfo.current();
+            Sentry.init(options -> {
+                options.setDsn(VersionInfo.SENTRY_DSN);
+                options.setRelease("dungeonsguide@" + VersionInfo.VERSION);
+                options.setEnvironment(loaderInfo != null && loaderInfo.branch() != null ? loaderInfo.branch() : VersionInfo.BRANCH);
+                options.setSendDefaultPii(false);
+                options.setEnableUncaughtExceptionHandler(false);
+                options.setTag("minecraft", FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString());
+                options.setTag("source", loaderInfo != null ? loaderInfo.source() : "mods");
+            });
+        }
+        Sentry.captureException(t);
     }
-
-
 }
