@@ -36,6 +36,30 @@ dependencies {
     modOnlyDev(project(path: ":mod", configuration: "unmappedMod"))
 }
 
+def bundledManifest = layout.buildDirectory.file("bundle/manifest.json")
+
+task signBundledMod {
+    group = "build"
+    dependsOn ":mod:build"
+    outputs.file bundledManifest
+    doLast {
+        def dgPki = project.findProperty("dgPki") ?: System.getenv("DG_PKI")
+        if (dgPki == null) throw new GradleException("Signing the bundled mod needs dg-pki: set the dgPki property or DG_PKI")
+        File modJar = configurations.modOnly.files[0]
+        def process = new ProcessBuilder(dgPki.toString(), "sign-json", modJar.absolutePath).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        def output = process.inputStream.text
+        if (process.waitFor() != 0) throw new GradleException("dg-pki sign-json failed for " + modJar)
+        def manifest = [
+                branch   : project.findProperty("dgBranch") ?: "release",
+                sha256   : modJar.bytes.digest("SHA-256"),
+                signature: new groovy.json.JsonSlurper().parseText(output.trim())
+        ]
+        File manifestFile = bundledManifest.get().asFile
+        manifestFile.parentFile.mkdirs()
+        manifestFile.text = groovy.json.JsonOutput.toJson(manifest)
+    }
+}
+
 task standaloneJar(type: Zip) {
     group = "build"
 
@@ -46,6 +70,12 @@ task standaloneJar(type: Zip) {
     from(configurations.modOnly.files) {
         into "META-INF/dungeonsguide"
         rename ".+\\.jar", "dungeonsguide.jar"
+    }
+    if (project.findProperty("dg.dosign") == "true") {
+        dependsOn signBundledMod
+        from(bundledManifest) {
+            into "META-INF/dungeonsguide"
+        }
     }
     doLast {
         println(archiveFile.get().asFile)

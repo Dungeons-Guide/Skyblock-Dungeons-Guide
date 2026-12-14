@@ -19,207 +19,79 @@
 package kr.syeyoung.dungeonsguide.loader.auth;
 
 import com.mojang.authlib.exceptions.AuthenticationException;
-import com.mojang.authlib.minecraft.MinecraftSessionService;
 import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
-import kr.syeyoung.dungeonsguide.loader.FabricEntrypoint;
-import kr.syeyoung.dungeonsguide.loader.LetsEncrypt;
-import kr.syeyoung.dungeonsguide.loader.LoaderMeta;
-import kr.syeyoung.dungeonsguide.loader.auth.token.AuthToken;
+import kr.syeyoung.dungeonsguide.loader.ApiClient;
 import kr.syeyoung.dungeonsguide.loader.auth.token.DGAuthToken;
-import kr.syeyoung.dungeonsguide.loader.auth.token.PrivacyPolicyRequiredToken;
 import kr.syeyoung.dungeonsguide.loader.exceptions.http.AuthServerException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.http.ResponseParsingException;
-import org.apache.commons.codec.binary.Base64;
-import org.apache.commons.io.IOUtils;
+import org.json.JSONException;
 import org.json.JSONObject;
 
-import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
-import javax.crypto.IllegalBlockSizeException;
-import javax.crypto.NoSuchPaddingException;
-import javax.net.ssl.HttpsURLConnection;
+import javax.crypto.KDF;
+import javax.crypto.KEM;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.HKDFParameterSpec;
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigInteger;
-import java.net.HttpURLConnection;
-import java.net.Proxy;
-import java.net.URL;
-import java.security.InvalidKeyException;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.PublicKey;
-import java.security.SecureRandom;
-import java.security.spec.InvalidKeySpecException;
 import java.security.spec.X509EncodedKeySpec;
+import java.time.Instant;
+import java.util.Base64;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 public class DgAuthUtil {
-    private static final SecureRandom random = new SecureRandom();
     private DgAuthUtil(){}
 
-    /**
-     *
-     * @param connection
-     * @param data
-     * @return
-     * @param <T>
-     * @throws IOException when stuff wrong
-     * @throws ResponseParsingException failed to parse generic response
-     * @throws AuthServerException auth server returned FAILURE
-     */
-    private static <T> T getResponse(HttpURLConnection connection, Class<T> data) throws IOException {
-        connection.getResponseCode();
-        InputStream toRead = connection.getErrorStream();
-        if (toRead == null)
-            toRead = connection.getInputStream();
-        String payload = IOUtils.readLines(toRead).stream().collect(Collectors.joining("\n"));
-
+    private static JSONObject post(String path, JSONObject body) throws IOException {
+        ApiClient.Response response = ApiClient.post(path, body, null);
+        JSONObject json;
         try {
-            JSONObject json = new JSONObject(payload);
-            DGResponse<T> response = new DGResponse<>(
-                    connection.getResponseCode(),
-                    json.getString("status"),
-                    json.isNull("data") ? null:(T) json.get("data"),
-                    json.isNull("errorMessage") ?null: json.getString("errorMessage"),
-                    json.isNull("qrCode") ? null:  json.getString("qrCode")
-            );
-
-            if (!"Success".equals(response.getStatus())) {
-                throw new AuthServerException(response);
-            }
-
-            return (T) response.getData();
-        } catch (AuthServerException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new ResponseParsingException(payload, e);
-        } finally {
-            toRead.close();
+            json = new JSONObject(response.body());
+        } catch (JSONException e) {
+            throw new ResponseParsingException(response.body(), e);
         }
+        if (response.code() >= 400) throw new AuthServerException(response.code(), json.optString("error"), response.body());
+        return json;
     }
 
-    public static String requestAuth(UUID profileId, String username) throws IOException {
+    public record Challenge(String challenge, String serverId, PublicKey publicKey) {}
 
-        HttpsURLConnection connection = (HttpsURLConnection) new URL(FabricEntrypoint.DOMAIN + "/auth/v2/requestAuth").openConnection();
-        connection.setSSLSocketFactory(LetsEncrypt.LETS_ENCRYPT);
-        connection.setRequestProperty("User-Agent", "DungeonsGuideLoader/"+ LoaderMeta.LOADER_VERSION);
-        connection.setRequestProperty("Content-Type", "application/json");
-        connection.setConnectTimeout(1000);
-        connection.setReadTimeout(3000);
-        connection.setRequestMethod("POST");
-        connection.setDoInput(true);
-        connection.setDoOutput(true);
+    public record Session(byte[] secret, byte[] encapsulation) {}
 
-        connection.getOutputStream().write(("{\"uuid\":\""+profileId.toString()+"\",\"nickname\":\""+username+"\"}").getBytes());
-
-        return getResponse(connection, String.class);
+    public static Challenge requestAuth(UUID profileId, String username) throws IOException, GeneralSecurityException {
+        JSONObject challenge = post("/v3/auth/challenge", new JSONObject().put("uuid", profileId.toString()).put("name", username));
+        PublicKey publicKey = KeyFactory.getInstance("ML-KEM").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(challenge.getString("publicKey"))));
+        return new Challenge(challenge.getString("challenge"), challenge.getString("serverId"), publicKey);
     }
 
-    public static byte[] checkSessionAuthenticityAndReturnEncryptedSecret(String tempToken, UUID profileId, String accessToken) throws NoSuchAlgorithmException, AuthenticationException, NoSuchPaddingException, InvalidKeySpecException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException {
+    public static Session checkSessionAuthenticityAndReturnEncapsulation(Challenge challenge, YggdrasilAuthenticationService authenticationService, UUID profileId, String accessToken) throws GeneralSecurityException, AuthenticationException {
+        KEM.Encapsulated encapsulated = KEM.getInstance("ML-KEM").newEncapsulator(challenge.publicKey()).encapsulate();
+        byte[] secret = encapsulated.key().getEncoded();
 
-        byte[] sharedSecret = new byte[16];
-        byte[] result;
-        byte[] publicKey;
-        try {
-            JSONObject d = getJwtPayload(tempToken);
-            random.nextBytes(sharedSecret);
-            publicKey = Base64.decodeBase64(d.getString("publicKey"));
+        MessageDigest digest = MessageDigest.getInstance("SHA-1");
+        digest.update(challenge.serverId().getBytes(StandardCharsets.ISO_8859_1));
+        digest.update(secret);
+        digest.update(challenge.publicKey().getEncoded());
 
-            Cipher cipher = Cipher.getInstance("RSA");
-            cipher.init(Cipher.ENCRYPT_MODE, getPublicKey(publicKey));
-            result = cipher.doFinal(sharedSecret);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to parse publicKey, generate shared secret, then encrypt it.", e);
-        }
-
-        String hash = calculateServerHash(sharedSecret, publicKey);
-
-        MinecraftSessionService yggdrasilMinecraftSessionService = new YggdrasilAuthenticationService(Proxy.NO_PROXY).createMinecraftSessionService();
-        yggdrasilMinecraftSessionService.joinServer(profileId, accessToken, hash);
-
-        return result;
+        authenticationService.createMinecraftSessionService().joinServer(profileId, accessToken, new BigInteger(digest.digest()).toString(16));
+        return new Session(secret, encapsulated.encapsulation());
     }
 
-    /**
-     *
-     * @param tempToken
-     * @param encSecret
-     * @return
-     * @throws IOException when io error happens
-     * @throws ResponseParsingException when fails to parse exception
-     * @throws AuthServerException when auth server throws error
-     */
-    public static AuthToken verifyAuth(String tempToken, byte[] encSecret) throws IOException {
-        HttpsURLConnection urlConnection = (HttpsURLConnection) new URL(FabricEntrypoint.DOMAIN + "/auth/v2/authenticate").openConnection();
-        urlConnection.setSSLSocketFactory(LetsEncrypt.LETS_ENCRYPT);
-        urlConnection.setRequestMethod("POST");
-        urlConnection.setRequestProperty("User-Agent", "DungeonsGuideLoader/"+ LoaderMeta.LOADER_VERSION);
-        urlConnection.setRequestProperty("Content-Type", "application/json");
-        urlConnection.setConnectTimeout(1000);
-        urlConnection.setReadTimeout(3000);
-        urlConnection.setDoInput(true);
-        urlConnection.setDoOutput(true);
-
-        urlConnection.getOutputStream().write(("{\"jwt\":\""+tempToken+"\",\"sharedSecret\":\""+Base64.encodeBase64String(encSecret)+"\"}").getBytes());
-
-        JSONObject data = getResponse(urlConnection, JSONObject.class);
-        try {
-            if (data.getString("result").equals("TOS_PRIVACY_POLICY_ACCEPT_REQUIRED")) {
-                return new PrivacyPolicyRequiredToken(data.getString("jwt"));
-            } else if (data.getString("result").equals("SUCCESSFUL")) {
-                return new DGAuthToken(data.getString("jwt"));
-            } else {
-                throw new UnsupportedOperationException("Unknown auth result");
-            }
-        } catch (Exception e) {
-            throw new ResponseParsingException(data.toString(), e);
-        }
-    }
-
-    public static AuthToken acceptNewPrivacyPolicy(String tempToken, long version) throws IOException {
-        HttpsURLConnection urlConnection = (HttpsURLConnection) new URL(FabricEntrypoint.DOMAIN + "/auth/v2/acceptPrivacyPolicy").openConnection();
-        urlConnection.setSSLSocketFactory(LetsEncrypt.LETS_ENCRYPT);
-        urlConnection.setRequestMethod("POST");
-        urlConnection.setRequestProperty("User-Agent", "DungeonsGuideLoader/"+ LoaderMeta.LOADER_VERSION);
-        urlConnection.setRequestProperty("Content-Type", "application/json");
-        urlConnection.setConnectTimeout(1000);
-        urlConnection.setReadTimeout(3000);
-        urlConnection.setDoInput(true);
-        urlConnection.setDoOutput(true);
-
-        urlConnection.getOutputStream().write(("{\"jwt\": \""+tempToken+"\", \"version\": "+version+"}").getBytes());
-
-        JSONObject data = getResponse(urlConnection, JSONObject.class);
-        try {
-            if (data.getString("result").equals("TOS_PRIVACY_POLICY_ACCEPT_REQUIRED")) {
-                return new PrivacyPolicyRequiredToken(data.getString("jwt"));
-            } else if (data.getString("result").equals("SUCCESSFUL")) {
-                return new DGAuthToken(data.getString("jwt"));
-            } else {
-                throw new UnsupportedOperationException("Unknown auth result");
-            }
-        } catch (Exception e) {
-            throw new ResponseParsingException(data.toString(), e);
-        }
-    }
-    public static JSONObject getJwtPayload(String jwt) {
-        String midPart = jwt.split("\\.")[1].replace("+", "-").replace("/", "_");
-        String base64Decode = new String(Base64.decodeBase64(midPart)); // padding
-        return new JSONObject(base64Decode);
-    }
-
-    public static String calculateServerHash(byte[] a, byte[] b) throws NoSuchAlgorithmException {
-        MessageDigest c = MessageDigest.getInstance("SHA-1");
-        c.update("".getBytes());
-        c.update(a);
-        c.update(b);
-        byte[] d = c.digest();
-        return new BigInteger(d).toString(16);
-    }
-
-    public static PublicKey getPublicKey(byte[] bytes) throws NoSuchAlgorithmException, InvalidKeySpecException {
-        return KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(bytes));
+    public static DGAuthToken verifyAuth(Challenge challenge, Session session) throws IOException, GeneralSecurityException {
+        JSONObject response = post("/v3/auth/login", new JSONObject().put("challenge", challenge.challenge()).put("encapsulation", Base64.getEncoder().encodeToString(session.encapsulation())));
+        byte[] challengeBytes = challenge.challenge().getBytes(StandardCharsets.UTF_8);
+        SecretKey key = KDF.getInstance("HKDF-SHA256").deriveKey("AES", HKDFParameterSpec.ofExtract().addIKM(session.secret()).addSalt(challengeBytes)
+                .thenExpand("dg-v3-login-response".getBytes(StandardCharsets.UTF_8), 32));
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, Base64.getDecoder().decode(response.getString("nonce"))));
+        cipher.updateAAD(challengeBytes);
+        JSONObject token = new JSONObject(new String(cipher.doFinal(Base64.getDecoder().decode(response.getString("ciphertext"))), StandardCharsets.UTF_8));
+        return new DGAuthToken(token.getString("token"), Instant.parse(token.getString("expiresAt")));
     }
 }

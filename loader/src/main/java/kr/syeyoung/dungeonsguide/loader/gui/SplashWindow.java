@@ -36,16 +36,16 @@ import java.util.function.Consumer;
 
 public class SplashWindow implements AutoCloseable {
     private sealed interface ToWindow extends Serializable {}
-    private record Show(String text) implements ToWindow {}
+    private record Show(String text, String warning) implements ToWindow {}
 
     private sealed interface ToGame extends Serializable {}
     private record Choose(boolean choose) implements ToGame {}
 
     private final ForkedJvm jvm;
 
-    public SplashWindow(String text) throws IOException {
+    public SplashWindow(String text, String warning) throws IOException {
         jvm = new ForkedJvm(SplashWindow.class);
-        jvm.send(new Show(text));
+        jvm.send(new Show(text, warning));
     }
 
     public boolean waitForChoose(long timeoutMillis) throws IOException {
@@ -99,12 +99,17 @@ public class SplashWindow implements AutoCloseable {
         frame.setResizable(false);
         JPanel root = (JPanel) frame.getContentPane();
         root.setBackground(new Color(0x111111));
-        root.setLayout(new GridLayout(2, 1));
+        root.setLayout(new GridLayout(0, 1));
         root.add(new JLabel(show.text(), SwingConstants.CENTER));
+        if (show.warning() != null) {
+            JLabel warning = new JLabel(show.warning(), SwingConstants.CENTER);
+            warning.setForeground(new Color(0xFFAA00));
+            root.add(warning);
+        }
         JLabel hint = new JLabel("Hold Shift to choose version", SwingConstants.CENTER);
         hint.setForeground(new Color(0xAAAAAA));
         root.add(hint);
-        frame.setSize(560, 120);
+        frame.setSize(560, show.warning() == null ? 120 : 160);
         frame.setLocationRelativeTo(null);
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
             if (e.getID() != KeyEvent.KEY_PRESSED || e.getKeyCode() != KeyEvent.VK_SHIFT) return false;

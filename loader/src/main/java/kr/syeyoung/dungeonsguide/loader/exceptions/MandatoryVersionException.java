@@ -1,6 +1,6 @@
 /*
  * Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
- * Copyright (C) 2022  cyoung06 (syeyoung)
+ * Copyright (C) 2026  cyoung06 (syeyoung)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published
@@ -16,17 +16,20 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package kr.syeyoung.dungeonsguide.loader.auth;
+package kr.syeyoung.dungeonsguide.loader.exceptions;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 
-@Data
-@AllArgsConstructor
-public class DGResponse<T> {
-    private final int responseCode;
-    private final String status;
-    private final T data;
-    private final String errorMessage;
-    private final String qrCode;
+@Getter
+public class MandatoryVersionException extends DungeonsGuideLoadingException {
+    private final String branch;
+    private final int required;
+    private final int current;
+
+    public MandatoryVersionException(String branch, int required, int current) {
+        super("Branch " + branch + " requires mandatory version " + required + " but this build is " + current);
+        this.branch = branch;
+        this.required = required;
+        this.current = current;
+    }
 }

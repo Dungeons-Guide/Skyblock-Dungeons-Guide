@@ -18,251 +18,124 @@
 
 package kr.syeyoung.dungeonsguide.loader.branch;
 
-import kr.syeyoung.dungeonsguide.loader.LetsEncrypt;
+import kr.syeyoung.dungeonsguide.loader.ApiClient;
+import kr.syeyoung.dungeonsguide.loader.LoaderConfig;
 import kr.syeyoung.dungeonsguide.loader.LoaderMeta;
-import kr.syeyoung.dungeonsguide.loader.FabricEntrypoint;
 import kr.syeyoung.dungeonsguide.loader.auth.AuthManager;
-import kr.syeyoung.dungeonsguide.loader.exceptions.AssetNotFoundException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.NoVersionFoundException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.http.ResponseParsingException;
-import lombok.Builder;
-import lombok.Data;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.apache.commons.io.IOUtils;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
-import javax.net.ssl.HttpsURLConnection;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 
 public class UpdateRetrieverUtil {
     private static final Logger logger = LogManager.getLogger("DungeonsGuideLoader");
-
-    private static String getResponse(HttpURLConnection connection) throws IOException {
-        connection.getResponseCode();
-        InputStream toRead = connection.getErrorStream();
-        if (toRead == null)
-            toRead = connection.getInputStream();
-        return IOUtils.readLines(toRead).stream().collect(Collectors.joining("\n"));
-    }
+    private static final Duration DEFAULT_MARGIN = Duration.ofDays(3);
 
     public static List<UpdateBranch> getUpdateBranches() throws IOException {
-        HttpsURLConnection connection = (HttpsURLConnection) new URL(FabricEntrypoint.DOMAIN + "/updates/").openConnection();
-        connection.setSSLSocketFactory(LetsEncrypt.LETS_ENCRYPT);
-        connection.setRequestProperty("User-Agent", "DungeonsGuideLoader/"+ LoaderMeta.LOADER_VERSION);
-        connection.setRequestProperty("Authorization", "Bearer "+ AuthManager.getInstance().getWorkingTokenOrThrow());
-        connection.setRequestMethod("GET");
-        connection.setConnectTimeout(1000);
-        connection.setReadTimeout(3000);
-        connection.setDoInput(true);
-        connection.setDoOutput(true);
-
-        String payload = getResponse(connection);
+        String payload = ApiClient.get("/v3/updates/branches", AuthManager.getInstance().getWorkingTokenOrNull());
         try {
             JSONArray jsonArray = new JSONArray(payload);
             List<UpdateBranch> branches = new ArrayList<>();
-            for (Object a_ : jsonArray) {
-                JSONObject a = (JSONObject) a_;
-                UpdateBranch updateBranch = new UpdateBranch();
-                updateBranch.setId(a.getLong("id"));
-                updateBranch.setName(a.getString("name"));
-                updateBranch.setMetadata(JSONObject.NULL.equals(a.get("metadata")) ? new JSONObject() : a.getJSONObject("metadata"));
-                if (JSONObject.NULL.equals(a.get("metadata") )) {
-                    logger.warn("Update Branch has null metadata: {}", a_);
-                }
-                branches.add(updateBranch);
-            }
+            for (int i = 0; i < jsonArray.length(); i++)
+                branches.add(UpdateBranch.of(jsonArray.getJSONObject(i)));
             return branches;
-        } catch (Exception e) {
+        } catch (JSONException e) {
             throw new ResponseParsingException(payload, e);
         }
     }
 
-    public static List<Update> getLatestUpdates(long branchId, int page) throws IOException {
-        HttpsURLConnection connection = (HttpsURLConnection) new URL(FabricEntrypoint.DOMAIN + "/updates/"+branchId+"/?page="+page).openConnection();
-        connection.setSSLSocketFactory(LetsEncrypt.LETS_ENCRYPT);
-        connection.setRequestProperty("User-Agent", "DungeonsGuideLoader/"+ LoaderMeta.LOADER_VERSION);
-        connection.setRequestMethod("GET");
-        connection.setConnectTimeout(1000);
-        connection.setReadTimeout(3000);
-        connection.setRequestProperty("Authorization", "Bearer "+ AuthManager.getInstance().getWorkingTokenOrThrow());
-        connection.setDoInput(true);
-        connection.setDoOutput(true);
-
-        String payload = getResponse(connection);
+    public static List<Update> getVersions(String branch, int limit, Instant before) throws IOException {
+        String payload = ApiClient.get("/v3/updates/branches/" + ApiClient.encode(branch) + "/versions?limit=" + limit + (before == null ? "" : "&before=" + ApiClient.encode(before.toString())), AuthManager.getInstance().getWorkingTokenOrNull());
         try {
             JSONArray jsonArray = new JSONArray(payload);
             List<Update> updates = new ArrayList<>();
-            for (Object o_ : jsonArray) {
-                JSONObject a = (JSONObject) o_;
-
-                Update update = new Update();
-                update.setId(a.getLong("id"));
-                update.setBranchId(a.getLong("branchId"));
-                update.setName(a.getString("versionName"));
-                update.setUpdateLog(a.getString("updateLog"));
-                update.setMetadata(a.getJSONObject("metadata"));
-                update.setAssets(a.getJSONObject("assets").getJSONArray("assets")
-                        .toList().stream().map(b -> (HashMap) b)
-                        .map(b -> {
-                            Update.Asset asset = new Update.Asset();
-                            asset.setName((String) b.get("name"));
-                            asset.setAssetId(UUID.fromString((String) b.get("assetId")));
-                            asset.setSize((Integer) b.get("size"));
-                            asset.setObjectId((String) b.get("objectId"));
-                            return asset;
-                        }).collect(Collectors.toList()));
-                update.setReleaseDate(Instant.parse(a.getString("releaseDate")));
-                updates.add(update);
-            }
+            for (int i = 0; i < jsonArray.length(); i++)
+                updates.add(Update.of(jsonArray.getJSONObject(i)));
             return updates;
-        } catch (Exception e) {
+        } catch (JSONException | DateTimeParseException e) {
             throw new ResponseParsingException(payload, e);
         }
     }
 
-    public static Update getUpdate(long branchId, long updateId) throws IOException {
-        HttpsURLConnection connection = (HttpsURLConnection) new URL(FabricEntrypoint.DOMAIN + "/updates/"+branchId+"/"+updateId).openConnection();
-        connection.setSSLSocketFactory(LetsEncrypt.LETS_ENCRYPT);
-        connection.setRequestProperty("User-Agent", "DungeonsGuideLoader/"+ LoaderMeta.LOADER_VERSION);
-        connection.setRequestProperty("Authorization", "Bearer "+ AuthManager.getInstance().getWorkingTokenOrThrow());
-        connection.setRequestMethod("GET");
-        connection.setConnectTimeout(1000);
-        connection.setReadTimeout(3000);
-        connection.setDoInput(true);
-        connection.setDoOutput(true);
-
-        String payload = getResponse(connection);
+    public static Update getUpdate(String branch, String name) throws IOException {
+        String payload = ApiClient.get("/v3/updates/branches/" + ApiClient.encode(branch) + "/versions/" + ApiClient.encode(name), AuthManager.getInstance().getWorkingTokenOrNull());
         try {
-            JSONObject a = new JSONObject(payload);
-
-            Update update = new Update();
-            update.setId(a.getLong("id"));
-            update.setBranchId(a.getLong("branchId"));
-            update.setName(a.getString("versionName"));
-            update.setUpdateLog(a.getString("updateLog"));
-            update.setMetadata(a.getJSONObject("metadata"));
-            update.setAssets(a.getJSONObject("assets").getJSONArray("assets")
-                    .toList().stream().map(b -> (HashMap) b)
-                    .map(b -> {
-                        Update.Asset asset = new Update.Asset();
-                        asset.setName((String) b.get("name"));
-                        asset.setAssetId(UUID.fromString((String) b.get("assetId")));
-                        asset.setSize((Integer) b.get("size"));
-                        asset.setObjectId((String) b.get("objectId"));
-                        return asset;
-                    }).collect(Collectors.toList()));
-            update.setReleaseDate(Instant.parse(a.getString("releaseDate")));
-            return update;
-        } catch (Exception e) {
+            return Update.of(new JSONObject(payload));
+        } catch (JSONException | DateTimeParseException e) {
             throw new ResponseParsingException(payload, e);
         }
     }
 
-    public static InputStream downloadFile(Update update, String assetName) throws IOException {
-        Update.Asset asset = update.getAssets().stream().filter(a -> a.getName().equals(assetName))
-                .findFirst().orElseThrow(() -> new AssetNotFoundException(update.getBranchId()+"", update.getId()+"("+update.getName()+")", assetName));
-
-
-        try {
-            HttpsURLConnection connection = (HttpsURLConnection) new URL(FabricEntrypoint.DOMAIN + "/updates/" + update.getBranchId() + "/" + update.getId() + "/" + asset.getAssetId()).openConnection();
-            connection.setSSLSocketFactory(LetsEncrypt.LETS_ENCRYPT);
-            connection.setRequestProperty("User-Agent", "DungeonsGuideLoader/"+ LoaderMeta.LOADER_VERSION);
-            connection.setRequestMethod("GET");
-            connection.setRequestProperty("Authorization", "Bearer " + AuthManager.getInstance().getWorkingTokenOrThrow());
-            connection.setDoInput(true);
-            connection.setConnectTimeout(1000);
-            connection.setReadTimeout(3000);
-            connection.setDoOutput(true);
-
-            String payload = getResponse(connection);
-            String url, method;
-            try {
-                JSONObject result = new JSONObject(payload);
-                url = result.getString("url");
-                method = result.getString("method");
-            } catch (Exception e) {
-                throw new ResponseParsingException(payload, e);
-            }
-            try {
-                connection = (HttpsURLConnection) new URL(url).openConnection();
-                connection.setSSLSocketFactory(LetsEncrypt.LETS_ENCRYPT);
-                connection.setRequestProperty("User-Agent", "DungeonsGuideLoader/"+ LoaderMeta.LOADER_VERSION);
-                connection.setConnectTimeout(1000);
-                connection.setReadTimeout(5000);
-                connection.setRequestMethod(method);
-                return connection.getInputStream();
-            } catch (IOException e) {
-                throw new RuntimeException("Error occurred while downloading update asset from "+method+" "+url, e);
-            }
-        } catch (IOException e) {
-            throw new RuntimeException("Error occurred while downloading update asset "+update+"/"+assetName, e);
+    public static InputStream downloadFile(String branch, String version, String assetName) throws IOException {
+        HttpURLConnection connection = ApiClient.open("/v3/updates/branches/" + ApiClient.encode(branch) + "/versions/" + ApiClient.encode(version) + "/assets/" + ApiClient.encode(assetName), AuthManager.getInstance().getWorkingTokenOrNull());
+        connection.setInstanceFollowRedirects(false);
+        if (connection.getResponseCode() != HttpURLConnection.HTTP_MOVED_TEMP) {
+            ApiClient.Response response = ApiClient.read(connection);
+            throw new IOException("HTTP " + response.code() + " from " + connection.getURL() + ": " + response.body());
         }
+        String location = connection.getHeaderField("Location");
+        if (location == null) throw new IOException("No download location for " + branch + "/" + version + "/" + assetName);
+
+        HttpURLConnection download = (HttpURLConnection) URI.create(location).toURL().openConnection();
+        download.setRequestProperty("User-Agent", "DungeonsGuideLoader/" + LoaderMeta.LOADER_VERSION);
+        download.setConnectTimeout(3000);
+        download.setReadTimeout(10000);
+        if (download.getResponseCode() >= 400) {
+            ApiClient.Response response = ApiClient.read(download);
+            throw new IOException("HTTP " + response.code() + " from " + download.getURL() + ": " + response.body());
+        }
+        return download.getInputStream();
     }
 
-    @Data @Builder
-    public static class VersionInfo {
-        String friendlyBranchName = "";
-        long branchId;
-        String friendlyVersionName = "";
-        long updateId;
-    }
-    public static VersionInfo getIds(String branch, String version) throws IOException, NoVersionFoundException {
-        try {
-            long branchId = -1, updateId = -1;
-            UpdateBranch branch1 = null;
-            List<UpdateBranch> branches = UpdateRetrieverUtil.getUpdateBranches();
-            for (UpdateBranch updateBranch : branches) {
-                if (updateBranch.getName().equals(branch) || (branch.equals("$default") &&
-                        Optional.ofNullable(updateBranch.getMetadata())
-                                .map(a -> a.isNull("additionalMeta") ? null : a.getJSONObject("additionalMeta"))
-                                .map(a -> a.isNull("defaultMod") ? null : a.getBoolean("defaultMod")).orElse(false))) {
-                    branchId = updateBranch.getId();
-                    branch1 = updateBranch;
-                    break;
+    public record VersionInfo(UpdateBranch branch, Update update) {}
+
+    public static VersionInfo getIds(String branch, String version, LoaderConfig config) throws IOException, NoVersionFoundException {
+        List<UpdateBranch> branches = getUpdateBranches().stream().filter(a -> "mod".equals(a.manifest().optString("kind"))).toList();
+        Map<String, BranchPayload> payloads = BranchPayload.verifyAll(branches, config);
+
+        String key = branch;
+        if (branch.equals("$default")) {
+            List<BranchPayload> defaults = payloads.values().stream().filter(BranchPayload::isDefault).toList();
+            long cutoff = Instant.now().minus(DEFAULT_MARGIN).getEpochSecond();
+            List<BranchPayload> counted = (defaults.size() == 1 ? defaults : defaults.stream().filter(a -> a.issued() <= cutoff).toList())
+                    .stream().sorted(Comparator.comparingLong(BranchPayload::issued).reversed()).toList();
+            if (counted.isEmpty()) throw new NoVersionFoundException(branch, version, "No default branch");
+            if (counted.size() > 1 && counted.get(0).issued() == counted.get(1).issued())
+                throw new NoVersionFoundException(branch, version, "More than one default branch issued at " + counted.get(0).issued());
+            key = counted.get(0).branch();
+        }
+        String targetKey = key;
+        UpdateBranch target = branches.stream().filter(a -> a.key().equals(targetKey)).findFirst()
+                .orElseThrow(() -> new NoVersionFoundException(branch, version, "No such branch: " + targetKey));
+
+        if (!version.equals("latest")) return new VersionInfo(target, getUpdate(target.key(), version));
+        Instant before = null;
+        while (true) {
+            List<Update> updates = getVersions(target.key(), 20, before);
+            if (updates.isEmpty()) throw new NoVersionFoundException(branch, version, "No " + LoaderMeta.PLATFORM + " build for Minecraft " + LoaderMeta.MINECRAFT);
+            for (Update update : updates) {
+                try {
+                    if (VersionManifest.of(update.manifest()).findJar(LoaderMeta.PLATFORM, LoaderMeta.MINECRAFT) != null) return new VersionInfo(target, update);
+                } catch (JSONException e) {
+                    logger.warn("Skipping {}/{} with an unreadable manifest", target.key(), update.name(), e);
                 }
             }
-            if (branchId == -1) {
-                throw new NoVersionFoundException(branch, version,
-                        branches.stream()
-                                .map(a -> a.getName() +
-                                        Optional.ofNullable(a.getMetadata()).map(b -> b.getJSONObject("additionalMeta")).map(b -> b.toString()).orElse(""))
-                                .collect(Collectors.joining(", "))
-                );
-            }
-
-            Update target = null;
-            int page = 0;
-            while (updateId == -1) {
-                List<Update> updateList = UpdateRetrieverUtil.getLatestUpdates(branchId, page++);
-                if (updateList == null || updateList.isEmpty()) {
-                    throw new NoVersionFoundException(branch, version, "Unable to find version / branchId: " + branchId);
-                }
-                for (Update update : updateList) {
-                    if (update.getName().equals(version) || version.equals("latest")) { // if latest, get the first one.
-                        updateId = update.getId();
-                        target = update;
-                        break;
-                    }
-                }
-            }
-
-
-            return VersionInfo.builder()
-                    .branchId(branchId)
-                    .updateId(updateId)
-                    .friendlyBranchName(branch1.getName())
-                    .friendlyVersionName(target.getName())
-                    .build();
-        } catch (Exception e) {
-            throw new NoVersionFoundException(branch, version, "Exception occurred", e);
+            before = updates.get(updates.size() - 1).releasedAt();
         }
     }
 }

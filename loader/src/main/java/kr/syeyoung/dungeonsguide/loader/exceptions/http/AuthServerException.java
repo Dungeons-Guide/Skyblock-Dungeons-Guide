@@ -18,23 +18,24 @@
 
 package kr.syeyoung.dungeonsguide.loader.exceptions.http;
 
-import kr.syeyoung.dungeonsguide.loader.auth.DGResponse;
 import kr.syeyoung.dungeonsguide.loader.exceptions.auth.AuthenticationUnavailableException;
+import lombok.Getter;
 
+@Getter
 public class AuthServerException extends AuthenticationUnavailableException {
-    private DGResponse response;
+    private final int responseCode;
+    private final String error;
+    private final String payload;
 
-    public AuthServerException(DGResponse response) {
-        super(response.getErrorMessage());
-        this.response = response;
-    }
-
-    public String getQRCode() {
-        return response.getQrCode() == null ? null : response.getQrCode();
+    public AuthServerException(int responseCode, String error, String payload) {
+        super(error);
+        this.responseCode = responseCode;
+        this.error = error;
+        this.payload = payload;
     }
 
     @Override
     public String toString() {
-        return super.toString()+"\n Server ResponseCode: "+response.getResponseCode()+"\n"+response.toString();
+        return super.toString()+"\n Server ResponseCode: "+responseCode+"\n"+payload;
     }
 }

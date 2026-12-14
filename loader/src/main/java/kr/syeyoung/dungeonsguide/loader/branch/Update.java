@@ -18,29 +18,39 @@
 
 package kr.syeyoung.dungeonsguide.loader.branch;
 
-import lombok.Data;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
-@Data
-public class Update {
-    private long id;
-    private long branchId;
-    private String name;
-    private String updateLog;
-    private JSONObject metadata;
-    private Instant releaseDate;
-    private List<Asset> assets = new ArrayList<>();
+public record Update(String name, JSONObject manifest, Instant releasedAt, List<Asset> assets) {
+    public Update {
+        assets = List.copyOf(assets);
+    }
 
-    @Data
-    public static class Asset {
-        private String name;
-        private long size;
-        private String objectId;
-        private UUID assetId;
+    public record Asset(String name, long size, String sha256, Signature signature) {
+        public static Asset of(JSONObject json) {
+            return new Asset(json.getString("name"), json.getLong("size"), json.getString("sha256"), json.isNull("signature") ? null : Signature.of(json.getJSONObject("signature")));
+        }
+    }
+
+    public record Signature(String policy, String signature, String certificateChain) {
+        public static Signature of(JSONObject json) {
+            return new Signature(json.getString("policy"), json.getString("signature"), json.getString("certificateChain"));
+        }
+    }
+
+    public static Update of(JSONObject json) {
+        List<Asset> assets = new ArrayList<>();
+        JSONArray array = json.getJSONArray("assets");
+        for (int i = 0; i < array.length(); i++)
+            assets.add(Asset.of(array.getJSONObject(i)));
+        return new Update(
+                json.getString("name"),
+                json.optJSONObject("manifest") == null ? new JSONObject() : json.getJSONObject("manifest"),
+                Instant.parse(json.getString("releasedAt")),
+                assets);
     }
 }

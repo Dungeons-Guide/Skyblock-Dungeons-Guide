@@ -24,7 +24,6 @@ import kr.syeyoung.dungeonsguide.loader.auth.source.IAuthSource;
 import kr.syeyoung.dungeonsguide.loader.auth.token.*;
 import kr.syeyoung.dungeonsguide.loader.exceptions.auth.AuthFailedException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.auth.AuthenticationUnavailableException;
-import kr.syeyoung.dungeonsguide.loader.exceptions.auth.PrivacyPolicyRequiredException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -61,7 +60,6 @@ public class AuthManager {
         if (token instanceof DGAuthToken) return token.getToken();
         else if (token instanceof FailedAuthToken) throw new AuthFailedException(((FailedAuthToken) token).getException());
         else if (token instanceof NullToken) throw new AuthenticationUnavailableException("Null Token");
-        else if (token instanceof PrivacyPolicyRequiredToken) throw new PrivacyPolicyRequiredException();
         throw new IllegalStateException("weird token: "+token);
     }
 
@@ -72,26 +70,12 @@ public class AuthManager {
         try {
             IAuthSource source = authSourceProvider.provide();
             logger.info("Authenticating {} from {}", source.username(), source.sourceName());
-            String token = DgAuthUtil.requestAuth(source.profileId(), source.username());
-            byte[] encSecret = DgAuthUtil.checkSessionAuthenticityAndReturnEncryptedSecret(token, source.profileId(), source.accessToken());
-            currentToken = DgAuthUtil.verifyAuth(token, encSecret);
-            // TODO: privacy policy window
-            if (currentToken instanceof PrivacyPolicyRequiredToken)
-                logger.warn("Privacy Policy acceptance required");
+            DgAuthUtil.Challenge challenge = DgAuthUtil.requestAuth(source.profileId(), source.username());
+            DgAuthUtil.Session session = DgAuthUtil.checkSessionAuthenticityAndReturnEncapsulation(challenge, source.authenticationService(), source.profileId(), source.accessToken());
+            currentToken = DgAuthUtil.verifyAuth(challenge, session);
         } catch (Exception e) {
             currentToken = new FailedAuthToken(e);
             logger.error("Auth failed with message {}", String.valueOf(Throwables.getRootCause(e)), e);
-        }
-    }
-
-    public void acceptPrivacyPolicy(long version) {
-        AuthToken token = currentToken;
-        if (!(token instanceof PrivacyPolicyRequiredToken)) return;
-        try {
-            currentToken = DgAuthUtil.acceptNewPrivacyPolicy(token.getToken(), version);
-        } catch (Exception e) {
-            currentToken = new FailedAuthToken(e);
-            logger.error("Accepting the Privacy Policy failed with message {}", String.valueOf(Throwables.getRootCause(e)), e);
         }
     }
 }

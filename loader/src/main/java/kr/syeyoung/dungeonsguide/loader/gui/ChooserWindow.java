@@ -20,9 +20,11 @@ package kr.syeyoung.dungeonsguide.loader.gui;
 
 import kr.syeyoung.dungeonsguide.loader.LoaderConfig;
 import kr.syeyoung.dungeonsguide.loader.LoaderMeta;
+import kr.syeyoung.dungeonsguide.loader.branch.BranchPayload;
 import kr.syeyoung.dungeonsguide.loader.branch.Update;
 import kr.syeyoung.dungeonsguide.loader.branch.UpdateBranch;
 import kr.syeyoung.dungeonsguide.loader.branch.UpdateRetrieverUtil;
+import kr.syeyoung.dungeonsguide.loader.branch.VersionManifest;
 import kr.syeyoung.dungeonsguide.loader.exceptions.DungeonsGuideLoadingException;
 import kr.syeyoung.dungeonsguide.loader.source.IDGSource;
 import kr.syeyoung.dungeonsguide.loader.source.JarSource;
@@ -30,8 +32,11 @@ import kr.syeyoung.dungeonsguide.loader.source.LocalSource;
 import kr.syeyoung.dungeonsguide.loader.source.RemoteSource;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
 
 import javax.swing.*;
+import javax.swing.event.HyperlinkEvent;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -42,9 +47,9 @@ import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Consumer;
 
 public class ChooserWindow implements AutoCloseable {
@@ -76,6 +81,8 @@ public class ChooserWindow implements AutoCloseable {
 
     public IDGSource choose(Path extractDir, LoaderConfig config) throws IOException, DungeonsGuideLoadingException {
         Logger logger = LogManager.getLogger("DungeonsGuideLoader");
+        Parser markdown = Parser.builder().build();
+        HtmlRenderer html = HtmlRenderer.builder().escapeHtml(true).build();
         List<Object> branches = new ArrayList<>();
         List<Update> versions = new ArrayList<>();
         UpdateBranch shownBranch = null;
@@ -92,36 +99,41 @@ public class ChooserWindow implements AutoCloseable {
                 if (ChooserWindow.class.getResource(JarSource.BUNDLED) != null) branches.add("Jar");
                 String remoteError = null;
                 try {
-                    for (UpdateBranch branch : UpdateRetrieverUtil.getUpdateBranches()) {
-                        String type = Optional.ofNullable(branch.getMetadata())
-                                .filter(a -> a.has("additionalMeta"))
-                                .map(a -> a.getJSONObject("additionalMeta"))
-                                .filter(a -> a.has("type"))
-                                .map(a -> a.getString("type")).orElse("");
-                        // TODO: temporary, "mod" (1.8.9) branches listed for testing the chooser
-                        if (!type.equals("fabric_mod") && !type.equals("mod")) continue;
-                        branches.add(branch);
-                    }
+                    List<UpdateBranch> remote = UpdateRetrieverUtil.getUpdateBranches().stream().filter(a -> "mod".equals(a.manifest().optString("kind"))).toList();
+                    BranchPayload.verifyAll(remote, config);
+                    branches.addAll(remote);
                 } catch (Exception e) {
                     logger.warn("Failed to get the remote branches", e);
                     remoteError = "Remote Error\n\n" + e.getClass().getName() + ": " + e.getMessage();
                 }
-                jvm.send(new Branches(branches.stream().map(branch -> branch instanceof UpdateBranch updateBranch ? "Remote: " + updateBranch.getName() : (String) branch).toList(), remoteError));
+                jvm.send(new Branches(branches.stream().map(branch -> branch instanceof UpdateBranch updateBranch ? "Remote: " + updateBranch.name() : (String) branch).toList(), remoteError));
                 reloadBranches = false;
             }
             if (reloadVersions) {
                 versions.clear();
                 String remoteError = null;
                 try {
-                    versions.addAll(UpdateRetrieverUtil.getLatestUpdates(shownBranch.getId(), 0));
+                    Instant before = null;
+                    while (versions.size() < 20) {
+                        List<Update> page = UpdateRetrieverUtil.getVersions(shownBranch.key(), 20, before);
+                        if (page.isEmpty()) break;
+                        for (Update update : page) {
+                            try {
+                                if (VersionManifest.of(update.manifest()).findJar(LoaderMeta.PLATFORM, LoaderMeta.MINECRAFT) != null) versions.add(update);
+                            } catch (RuntimeException e) {
+                                logger.warn("Skipping {}/{}", shownBranch.key(), update.name(), e);
+                            }
+                        }
+                        before = page.get(page.size() - 1).releasedAt();
+                    }
                 } catch (Exception e) {
-                    logger.warn("Failed to get the versions of {}", shownBranch.getName(), e);
+                    logger.warn("Failed to get the versions of {}", shownBranch.key(), e);
                     remoteError = "Remote Error";
                 }
                 List<String> labels = new ArrayList<>();
                 if (!versions.isEmpty()) labels.add("Latest");
                 for (Update update : versions)
-                    labels.add(update.getName());
+                    labels.add(update.name());
                 jvm.send(new Versions(labels, remoteError));
                 reloadVersions = false;
             }
@@ -133,7 +145,7 @@ public class ChooserWindow implements AutoCloseable {
                         shownBranch = updateBranch;
                         versionsShown = true;
                         reloadVersions = true;
-                        jvm.send(new VersionsLoading(updateBranch.getName()));
+                        jvm.send(new VersionsLoading(updateBranch.name()));
                         continue;
                     }
                     selected = branch;
@@ -144,12 +156,13 @@ public class ChooserWindow implements AutoCloseable {
                     Update update = versions.get(selectedLatest ? 0 : select.index() - 1);
                     selected = update;
                     selectedBranch = shownBranch;
-                    int reqVersion = update.getMetadata().has("loaderVersion") ? update.getMetadata().getInt("loaderVersion") : 0;
-                    jvm.send(new Info(
-                            (selectedLatest ? "Latest :: " : "") + selectedBranch.getName() + "/" + update.getName() + " (" + selectedBranch.getId() + "/" + update.getId() + ")",
-                            update.getUpdateLog(),
-                            selectedLatest,
-                            reqVersion > LoaderMeta.LOADER_VERSION ? "This version of Dungeons Guide requires loader version: " + reqVersion + " But current loader version: " + LoaderMeta.LOADER_VERSION : null));
+                    VersionManifest manifest = VersionManifest.of(update.manifest());
+                    String reason = null;
+                    if (manifest.loaderVersion() > LoaderMeta.LOADER_VERSION)
+                        reason = "This version of Dungeons Guide requires loader version: " + manifest.loaderVersion() + " But current loader version: " + LoaderMeta.LOADER_VERSION;
+                    else if (!selectedBranch.canDownload())
+                        reason = "You don't have download access to " + selectedBranch.name();
+                    jvm.send(new Info((selectedLatest ? "Latest :: " : "") + selectedBranch.name() + "/" + update.name(), html.render(markdown.parse(manifest.changelog())), selectedLatest, reason));
                 }
                 case Back ignored -> versionsShown = false;
                 case Reload ignored -> {
@@ -158,14 +171,14 @@ public class ChooserWindow implements AutoCloseable {
                 }
                 case Load load -> {
                     IDGSource source;
-                    if (selected instanceof Update update) source = new RemoteSource(selectedBranch.getName(), update.getBranchId(), update.getId(), extractDir);
+                    if (selected instanceof Update update) source = new RemoteSource(selectedBranch, update, extractDir, config);
                     else if ("Local".equals(selected)) source = new LocalSource();
-                    else source = new JarSource(extractDir);
+                    else source = new JarSource(extractDir, config);
                     if (load.makeDefault()) {
                         config.setModsource(source.sourceName());
                         if (selected instanceof Update update) {
-                            config.setRemoteBranch(selectedBranch.getName());
-                            config.setRemoteVersion(selectedLatest ? "latest" : update.getName());
+                            config.setRemoteBranch(selectedBranch.key());
+                            config.setRemoteVersion(selectedLatest ? "latest" : update.name());
                         }
                         config.save();
                     }
@@ -275,7 +288,20 @@ public class ChooserWindow implements AutoCloseable {
         list.add(versionView, "version");
 
         JLabel version = new JLabel();
-        Text updateLog = new Text("", SwingConstants.LEFT, Integer.MAX_VALUE);
+        JEditorPane updateLog = new JEditorPane("text/html", "");
+        updateLog.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true);
+        updateLog.setFont(font);
+        updateLog.setForeground(Color.WHITE);
+        updateLog.setEditable(false);
+        updateLog.setOpaque(false);
+        updateLog.addHyperlinkListener(e -> {
+            if (e.getEventType() != HyperlinkEvent.EventType.ACTIVATED) return;
+            try {
+                Desktop.getDesktop().browse(e.getURL().toURI());
+            } catch (Exception ex) {
+                throw new IllegalStateException("Failed to open " + e.getURL(), ex);
+            }
+        });
         JLabel versionInfoTitle = new JLabel("Version Info");
         versionInfoTitle.setFont(header);
         JPanel versionInfoLine = new JPanel();

@@ -18,6 +18,10 @@
 
 package kr.syeyoung.dungeonsguide.loader;
 
+import net.fabricmc.loader.api.FabricLoader;
+
 public class LoaderMeta {
     public static final int LOADER_VERSION = 8;
+    public static final String PLATFORM = "fabric";
+    public static final String MINECRAFT = FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString();
 }

@@ -18,41 +18,110 @@
 
 package kr.syeyoung.dungeonsguide.loader.source;
 
+import kr.syeyoung.dungeonsguide.loader.LoaderConfig;
+import kr.syeyoung.dungeonsguide.loader.branch.BranchPayload;
+import kr.syeyoung.dungeonsguide.loader.branch.Update;
+import kr.syeyoung.dungeonsguide.loader.branch.UpdateRetrieverUtil;
 import kr.syeyoung.dungeonsguide.loader.exceptions.DungeonsGuideLoadingException;
+import kr.syeyoung.dungeonsguide.loader.exceptions.InvalidSignatureException;
+import kr.syeyoung.dungeonsguide.loader.exceptions.MandatoryVersionException;
+import lombok.Getter;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.impl.metadata.DependencyOverrides;
 import net.fabricmc.loader.impl.metadata.ModMetadataParser;
 import net.fabricmc.loader.impl.metadata.ParseMetadataException;
 import net.fabricmc.loader.impl.metadata.VersionOverrides;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Collections;
+import java.util.HexFormat;
+import java.util.Properties;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 public class JarSource implements IDGSource {
     public static final String BUNDLED = "/META-INF/dungeonsguide/dungeonsguide.jar";
+    public static final String MANIFEST = "/META-INF/dungeonsguide/manifest.json";
+
+    private static final Logger logger = LogManager.getLogger("DungeonsGuideLoader");
 
     private final Path jar;
     private final String version;
+    @Getter
+    private final String warning;
 
-    public JarSource(Path extractDir) throws DungeonsGuideLoadingException {
+    public JarSource(Path extractDir, LoaderConfig config) throws DungeonsGuideLoadingException {
         jar = extractDir.resolve("dungeonsguide.jar");
-        try (InputStream in = JarSource.class.getResourceAsStream(BUNDLED)) {
-            if (in == null) throw new DungeonsGuideLoadingException(BUNDLED + " is missing from the loader jar");
+        byte[] mod;
+        JSONObject manifest = null;
+        try {
+            try (InputStream in = JarSource.class.getResourceAsStream(BUNDLED)) {
+                if (in == null) throw new DungeonsGuideLoadingException(BUNDLED + " is missing from the loader jar");
+                mod = in.readAllBytes();
+            }
             Files.createDirectories(extractDir);
-            Files.copy(in, jar, StandardCopyOption.REPLACE_EXISTING);
+            Files.write(jar, mod);
             try (FileSystem fs = FileSystems.newFileSystem(jar);
                  InputStream modJson = Files.newInputStream(fs.getPath("fabric.mod.json"))) {
                 version = ModMetadataParser.parseMetadata(modJson, jar.toString(), Collections.emptyList(), new VersionOverrides(), new DependencyOverrides(FabricLoader.getInstance().getConfigDir()), false).getVersion().getFriendlyString();
             }
+            try (InputStream in = JarSource.class.getResourceAsStream(MANIFEST)) {
+                if (in != null) manifest = new JSONObject(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            }
         } catch (IOException | ParseMetadataException e) {
             throw new DungeonsGuideLoadingException("jar:unknown", e);
         }
+
+        if (manifest == null) {
+            warning = "This bundled build is not signed";
+            return;
+        }
+
+        String verificationWarning = null;
+        try {
+            if (!HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(mod)).equalsIgnoreCase(manifest.getString("sha256")))
+                throw new InvalidSignatureException("The bundled build does not match its sha256");
+            SignatureValidator.getInstance().validate(mod, Update.Signature.of(manifest.getJSONObject("signature")), SignatureValidator.Usage.RELEASE);
+        } catch (RuntimeException | NoSuchAlgorithmException e) {
+            logger.warn("The bundled build failed verification", e);
+            verificationWarning = "This bundled build failed verification";
+        }
+        warning = verificationWarning;
+
+        String branch = manifest.optString("branch", null);
+        if (branch == null) return;
+        try {
+            BranchPayload.verifyAll(UpdateRetrieverUtil.getUpdateBranches().stream().filter(a -> a.key().equals(branch)).toList(), config);
+        } catch (IOException | RuntimeException e) {
+            logger.warn("Failed to refresh the mandatory version of {}, using the stored one", branch, e);
+        }
+
+        int jarMandatory = 0;
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(mod))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                if (!entry.getName().equals("versionMeta.properties")) continue;
+                Properties properties = new Properties();
+                properties.load(zip);
+                jarMandatory = Integer.parseInt(properties.getProperty("MANDATORY_VERSION", "0"));
+                break;
+            }
+        } catch (IOException | NumberFormatException e) {
+            throw new DungeonsGuideLoadingException("jar:" + version, e);
+        }
+        if (jarMandatory < config.getMandatory(branch)) throw new MandatoryVersionException(branch, config.getMandatory(branch), jarMandatory);
     }
 
     @Override

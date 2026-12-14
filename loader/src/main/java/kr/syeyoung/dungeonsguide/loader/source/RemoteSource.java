@@ -18,58 +18,79 @@
 
 package kr.syeyoung.dungeonsguide.loader.source;
 
+import kr.syeyoung.dungeonsguide.loader.LoaderConfig;
 import kr.syeyoung.dungeonsguide.loader.LoaderMeta;
 import kr.syeyoung.dungeonsguide.loader.branch.Update;
+import kr.syeyoung.dungeonsguide.loader.branch.UpdateBranch;
 import kr.syeyoung.dungeonsguide.loader.branch.UpdateRetrieverUtil;
+import kr.syeyoung.dungeonsguide.loader.branch.VersionManifest;
+import kr.syeyoung.dungeonsguide.loader.exceptions.AssetNotFoundException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.DungeonsGuideLoadingException;
+import kr.syeyoung.dungeonsguide.loader.exceptions.InvalidSignatureException;
+import kr.syeyoung.dungeonsguide.loader.exceptions.MandatoryVersionException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.NoVersionFoundException;
 import kr.syeyoung.dungeonsguide.loader.util.ProgressStateHolder;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.Properties;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 public class RemoteSource implements IDGSource {
-    private final String friendlyBranchName;
-    private final long branchId;
-    private final long updateId;
-    private String friendlyVersionName = "";
+    private final UpdateBranch branch;
+    private final Update update;
     private final Path jar;
 
-    public RemoteSource(String friendlyBranchName, long branchId, long updateId, Path extractDir) throws DungeonsGuideLoadingException {
-        this.friendlyBranchName = friendlyBranchName;
-        this.branchId = branchId;
-        this.updateId = updateId;
-        this.jar = extractDir.resolve("remote").resolve(branchId + "-" + updateId + ".jar");
+    public RemoteSource(UpdateBranch branch, Update update, Path extractDir, LoaderConfig config) throws DungeonsGuideLoadingException {
+        this.branch = branch;
+        this.update = update;
+        this.jar = extractDir.resolve("remote").resolve((branch.key() + "-" + update.name()).replaceAll("[^A-Za-z0-9._-]", "_") + ".jar");
 
         ProgressStateHolder.pushProgress("Loading - Remote Loader", 3);
         try {
-            Update target;
-            try {
-                target = UpdateRetrieverUtil.getUpdate(branchId, updateId);
-                ProgressStateHolder.step("Getting Update Meta");
-                friendlyVersionName = target.getName();
-                if (target.getMetadata().has("loaderVersion") && target.getMetadata().getInt("loaderVersion") > LoaderMeta.LOADER_VERSION) {
-                    throw new DungeonsGuideLoadingException("This version of Dungeons Guide requires loader version: " + target.getMetadata().getInt("loaderVersion") +" But current loader version: "+ LoaderMeta.LOADER_VERSION);
-                }
-            } catch (Exception e) {
-                throw new NoVersionFoundException(friendlyBranchName, friendlyVersionName, branchId+"@"+updateId, e);
-            }
+            VersionManifest manifest = VersionManifest.of(update.manifest());
+            ProgressStateHolder.step("Getting Update Meta");
+            if (manifest.loaderVersion() > LoaderMeta.LOADER_VERSION)
+                throw new DungeonsGuideLoadingException("This version of Dungeons Guide requires loader version: " + manifest.loaderVersion() + " But current loader version: " + LoaderMeta.LOADER_VERSION);
+            if (!branch.canDownload()) throw new DungeonsGuideLoadingException("You don't have download access to " + branch.name());
+            VersionManifest.Jar jarEntry = manifest.findJar(LoaderMeta.PLATFORM, LoaderMeta.MINECRAFT);
+            if (jarEntry == null) throw new NoVersionFoundException(branch.key(), update.name(), "No " + LoaderMeta.PLATFORM + " build for Minecraft " + LoaderMeta.MINECRAFT);
+            Update.Asset asset = update.assets().stream().filter(a -> a.name().equals(jarEntry.jar())).findFirst()
+                    .orElseThrow(() -> new AssetNotFoundException(branch.key(), update.name(), jarEntry.jar()));
+            if (asset.signature() == null) throw new InvalidSignatureException(asset.name() + " is not signed");
 
             byte[] mod;
             ProgressStateHolder.step("Downloading Mod");
-            try (InputStream in = UpdateRetrieverUtil.downloadFile(target, "mod.jar")) {
+            try (InputStream in = UpdateRetrieverUtil.downloadFile(branch.key(), update.name(), asset.name())) {
                 mod = in.readAllBytes();
             }
-            byte[] signature;
-            ProgressStateHolder.step("Downloading Signature");
-            try (InputStream in = UpdateRetrieverUtil.downloadFile(target, "mod.jar.asc")) {
-                signature = in.readAllBytes();
+            ProgressStateHolder.step("Verifying Signature");
+            if (!HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(mod)).equalsIgnoreCase(asset.sha256()))
+                throw new InvalidSignatureException(asset.name() + " does not match its sha256");
+            SignatureValidator.getInstance().validate(mod, asset.signature(), SignatureValidator.Usage.RELEASE);
+
+            int jarMandatory = 0;
+            try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(mod))) {
+                ZipEntry entry;
+                while ((entry = zip.getNextEntry()) != null) {
+                    if (!entry.getName().equals("versionMeta.properties")) continue;
+                    Properties properties = new Properties();
+                    properties.load(zip);
+                    jarMandatory = Integer.parseInt(properties.getProperty("MANDATORY_VERSION", "0"));
+                    break;
+                }
             }
-            SignatureValidator.validateVersion1Signature(target, mod, signature);
+            if (jarMandatory < config.getMandatory(branch.key())) throw new MandatoryVersionException(branch.key(), config.getMandatory(branch.key()), jarMandatory);
 
             Files.createDirectories(jar.getParent());
             Files.write(jar, mod);
+        } catch (DungeonsGuideLoadingException e) {
+            throw e;
         } catch (Throwable e) {
             throw new DungeonsGuideLoadingException(sourceName() + ":" + version(), e);
         } finally {
@@ -89,6 +110,6 @@ public class RemoteSource implements IDGSource {
 
     @Override
     public String version() {
-        return friendlyBranchName+"("+branchId+")@"+friendlyVersionName+"("+updateId+")";
+        return branch.name() + "/" + update.name();
     }
 }

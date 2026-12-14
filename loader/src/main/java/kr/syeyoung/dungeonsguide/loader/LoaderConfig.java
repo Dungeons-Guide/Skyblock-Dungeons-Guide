@@ -18,47 +18,72 @@
 
 package kr.syeyoung.dungeonsguide.loader;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import lombok.Getter;
-import lombok.Setter;
+import com.electronwill.nightconfig.core.file.FileConfig;
+import com.electronwill.nightconfig.toml.TomlFormat;
 
 import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 public class LoaderConfig {
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private final FileConfig config;
 
-    @Getter @Setter
-    private String modsource = "auto";
-    @Getter @Setter
-    private String remoteBranch = "$default";
-    @Getter @Setter
-    private String remoteVersion = "latest";
-
-    private transient Path file;
-
-    public static LoaderConfig load(Path file) throws IOException {
-        if (!Files.exists(file)) {
-            LoaderConfig config = new LoaderConfig();
-            config.file = file;
-            return config;
-        }
-        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            LoaderConfig config = GSON.fromJson(reader, LoaderConfig.class);
-            config.file = file;
-            return config;
-        }
+    private LoaderConfig(FileConfig config) {
+        this.config = config;
     }
 
-    public void save() throws IOException {
+    public static LoaderConfig load(Path file) throws IOException {
         Files.createDirectories(file.getParent());
-        try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-            GSON.toJson(this, writer);
-        }
+        FileConfig config = FileConfig.builder(file, TomlFormat.instance()).sync().preserveInsertionOrder().build();
+        config.load();
+        config.add("modsource", "auto");
+        config.add("remoteBranch", "$default");
+        config.add("remoteVersion", "latest");
+        return new LoaderConfig(config);
+    }
+
+    public String getModsource() {
+        return config.get("modsource");
+    }
+
+    public void setModsource(String modsource) {
+        config.set("modsource", modsource);
+    }
+
+    public String getRemoteBranch() {
+        return config.get("remoteBranch");
+    }
+
+    public void setRemoteBranch(String remoteBranch) {
+        config.set("remoteBranch", remoteBranch);
+    }
+
+    public String getRemoteVersion() {
+        return config.get("remoteVersion");
+    }
+
+    public void setRemoteVersion(String remoteVersion) {
+        config.set("remoteVersion", remoteVersion);
+    }
+
+    public String getBranchPayload(String branch) {
+        return config.get(List.of("branches", branch, "payload"));
+    }
+
+    public void setBranchPayload(String branch, String payload) {
+        config.set(List.of("branches", branch, "payload"), payload);
+    }
+
+    public int getMandatory(String branch) {
+        return config.getIntOrElse(List.of("branches", branch, "mandatory"), 0);
+    }
+
+    public void setMandatory(String branch, int mandatory) {
+        config.set(List.of("branches", branch, "mandatory"), mandatory);
+    }
+
+    public void save() {
+        config.save();
     }
 }

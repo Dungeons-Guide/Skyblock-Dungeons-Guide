@@ -46,7 +46,8 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:0.19.5"
 
     bundled "org.json:json:20240303"
-    bundled "org.bouncycastle:bcpg-jdk15on:1.70"
+    bundled "com.electronwill.night-config:toml:3.9.0"
+    bundled "org.commonmark:commonmark:0.33.0"
 
     compileOnly "me.djtheredstoner:DevAuth-fabric:1.2.2"
     compileOnly "me.djtheredstoner:DevAuth-common:1.2.2"

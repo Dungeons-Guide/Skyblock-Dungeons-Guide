@@ -18,20 +18,12 @@
 
 package kr.syeyoung.dungeonsguide.loader.exceptions;
 
-import kr.syeyoung.dungeonsguide.loader.branch.Update;
-import lombok.Getter;
-
-@Getter
 public class InvalidSignatureException extends RuntimeException {
-    private Update update;
-
-    public InvalidSignatureException(Update update, String message) {
+    public InvalidSignatureException(String message) {
         super(message);
-        this.update = update;
     }
 
-    public InvalidSignatureException(Update update, Throwable t) {
+    public InvalidSignatureException(Throwable t) {
         super(t);
-        this.update = update;
     }
 }

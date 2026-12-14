@@ -18,11 +18,14 @@
 
 package kr.syeyoung.dungeonsguide.loader.auth.source;
 
+import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
+
 import java.util.UUID;
 
 public interface IAuthSource {
     UUID profileId();
     String username();
     String accessToken();
+    YggdrasilAuthenticationService authenticationService();
     String sourceName();
 }

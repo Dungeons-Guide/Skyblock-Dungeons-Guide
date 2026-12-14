@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.loader.auth.source;
 
+import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
 import me.djtheredstoner.devauth.fabric.FabricBootstrap;
 
 import java.util.UUID;
@@ -42,6 +43,11 @@ public class DevAuthAuthSource implements IAuthSource {
     @Override
     public String accessToken() {
         return processed.accessToken();
+    }
+
+    @Override
+    public YggdrasilAuthenticationService authenticationService() {
+        return processed.authenticationService();
     }
 
     @Override

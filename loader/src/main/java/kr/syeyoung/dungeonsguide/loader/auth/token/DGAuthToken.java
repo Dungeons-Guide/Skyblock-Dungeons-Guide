@@ -18,18 +18,15 @@
 
 package kr.syeyoung.dungeonsguide.loader.auth.token;
 
-import kr.syeyoung.dungeonsguide.loader.auth.DgAuthUtil;
-import org.json.JSONObject;
-
 import java.time.Instant;
 
 public class DGAuthToken implements AuthToken {
-    private String token;
-    private JSONObject parsed;
+    private final String token;
+    private final Instant expiresAt;
 
-    public DGAuthToken(String token) {
+    public DGAuthToken(String token, Instant expiresAt) {
         this.token = token;
-        this.parsed = DgAuthUtil.getJwtPayload(token);
+        this.expiresAt = expiresAt;
     }
 
     @Override
@@ -49,22 +46,7 @@ public class DGAuthToken implements AuthToken {
 
     @Override
     public Instant getExpiryInstant() {
-        return Instant.ofEpochSecond(Long.parseLong(parsed.getString("exp")));
-    }
-
-    @Override
-    public String getUID() {
-        return parsed.getString("userid");
-    }
-
-    @Override
-    public String getUUID() {
-        return parsed.getString("uuid");
-    }
-
-    @Override
-    public String getUsername() {
-        return parsed.getString("nickname");
+        return expiresAt;
     }
 
     @Override

@@ -21,10 +21,12 @@ package kr.syeyoung.dungeonsguide.loader;
 import kr.syeyoung.dungeonsguide.loader.auth.AuthManager;
 import kr.syeyoung.dungeonsguide.loader.branch.UpdateRetrieverUtil;
 import kr.syeyoung.dungeonsguide.loader.exceptions.DungeonsGuideLoadingException;
+import kr.syeyoung.dungeonsguide.loader.exceptions.MandatoryVersionException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.NoSuitableLoaderFoundException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.NoVersionFoundException;
 import kr.syeyoung.dungeonsguide.loader.gui.ChooserWindow;
 import kr.syeyoung.dungeonsguide.loader.gui.ErrorWindow;
+import kr.syeyoung.dungeonsguide.loader.gui.MandatoryUpdateWindow;
 import kr.syeyoung.dungeonsguide.loader.gui.SplashWindow;
 import kr.syeyoung.dungeonsguide.loader.source.IDGSource;
 import kr.syeyoung.dungeonsguide.loader.source.JarSource;
@@ -35,15 +37,12 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.security.Security;
 
 public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializer {
-    public static final String POLICY = "https://v2.dungeons.guide/privacyPolicy.gui";
-    public static final String DOMAIN = "https://v2.dungeons.guide/api";
+    public static final String DOMAIN = "https://api.dungeons.guide";
 
     private static final Logger logger = LogManager.getLogger("DungeonsGuideLoader");
 
@@ -59,14 +58,13 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
         Path extractDir = FabricLoader.getInstance().getGameDir().resolve(".dungeonsguide");
         LoaderConfig config;
         try {
-            config = LoaderConfig.load(FabricLoader.getInstance().getConfigDir().resolve("dungeonsguide").resolve("loader.json"));
+            config = LoaderConfig.load(FabricLoader.getInstance().getConfigDir().resolve("dungeonsguide").resolve("loader.toml"));
             config.save();
-        } catch (IOException e) {
-            logger.error("Failed to read loader.json", e);
+        } catch (IOException | RuntimeException e) {
+            logger.error("Failed to read loader.toml", e);
             return;
         }
 
-        Security.addProvider(new BouncyCastleProvider());
         AuthManager.getInstance().init();
 
         ChainLoader loader = new ChainLoader(extractDir);
@@ -80,16 +78,19 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
                 } else if ("local".equals(loaderName) || ("auto".equals(loaderName) && FabricEntrypoint.class.getResource(LocalSource.CLASS) != null)) {
                     source = new LocalSource();
                 } else if ("jar".equals(loaderName) || ("auto".equals(loaderName) && FabricEntrypoint.class.getResource(JarSource.BUNDLED) != null)) {
-                    source = new JarSource(extractDir);
+                    source = new JarSource(extractDir, config);
                 } else if ("remote".equals(loaderName) || "auto".equals(loaderName)) {
                     String branch = System.getProperty("branch", config.getRemoteBranch());
                     String version = System.getProperty("version", config.getRemoteVersion());
+                    UpdateRetrieverUtil.VersionInfo versionInfo;
                     try {
-                        UpdateRetrieverUtil.VersionInfo versionInfo = UpdateRetrieverUtil.getIds(branch, version);
-                        source = new RemoteSource(versionInfo.getFriendlyBranchName(), versionInfo.getBranchId(), versionInfo.getUpdateId(), extractDir);
+                        versionInfo = UpdateRetrieverUtil.getIds(branch, version, config);
                     } catch (IOException e) {
                         throw new NoVersionFoundException(branch, version, "IO err", e);
+                    } catch (RuntimeException e) {
+                        throw new DungeonsGuideLoadingException("remote:" + branch + "/" + version, e);
                     }
+                    source = new RemoteSource(versionInfo.branch(), versionInfo.update(), extractDir, config);
                 } else {
                     throw new NoSuitableLoaderFoundException(System.getProperty("dg.loader"), config.getModsource());
                 }
@@ -99,7 +100,7 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
             }
 
             if (!choose) {
-                try (SplashWindow splash = new SplashWindow("Loading Dungeons Guide " + source.sourceName() + ":" + source.version())) {
+                try (SplashWindow splash = new SplashWindow("Loading Dungeons Guide " + source.sourceName() + ":" + source.version(), source instanceof JarSource jarSource ? jarSource.getWarning() : null)) {
                     choose = splash.waitForChoose(10000);
                 } catch (IOException e) {
                     logger.warn("Failed to show the splash", e);
@@ -117,6 +118,13 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
 
             loader.load(source);
             chainLoader = loader;
+        } catch (MandatoryVersionException e) {
+            logger.error("Dungeons Guide needs a mandatory update", e);
+            try (MandatoryUpdateWindow window = new MandatoryUpdateWindow()) {
+                window.waitForContinue();
+            } catch (IOException e2) {
+                logger.error("Failed to show the mandatory update window", e2);
+            }
         } catch (DungeonsGuideLoadingException e) {
             logger.error("Failed to load Dungeons Guide", e);
             try (ErrorWindow error = new ErrorWindow(e)) {

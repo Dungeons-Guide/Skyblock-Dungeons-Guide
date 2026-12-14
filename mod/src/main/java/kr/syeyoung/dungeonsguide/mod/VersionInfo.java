@@ -68,6 +68,7 @@ public class VersionInfo {
 
 
     private static final Logger logger = LogManager.getLogger("OutdatedVersionWarning");
+    // TODO: port the update alarm to the v3 updates API; needs the loader to tell the mod which source, branch and version loaded it
     public static void checkAndOpen() {
         try {
             if (VersionInfo.getCurrentLoader() instanceof DevEnvLoader) return;

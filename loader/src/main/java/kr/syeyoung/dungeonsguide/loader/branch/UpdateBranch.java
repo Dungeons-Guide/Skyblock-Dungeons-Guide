@@ -18,12 +18,16 @@
 
 package kr.syeyoung.dungeonsguide.loader.branch;
 
-import lombok.Data;
 import org.json.JSONObject;
 
-@Data
-public class UpdateBranch {
-    private Long id;
-    private String name;
-    private JSONObject metadata;
+public record UpdateBranch(String key, String name, boolean restricted, boolean downloadRestricted, boolean canDownload, JSONObject manifest) {
+    public static UpdateBranch of(JSONObject json) {
+        return new UpdateBranch(
+                json.getString("key"),
+                json.getString("name"),
+                json.optBoolean("restricted"),
+                json.optBoolean("downloadRestricted"),
+                json.optBoolean("canDownload"),
+                json.optJSONObject("manifest") == null ? new JSONObject() : json.getJSONObject("manifest"));
+    }
 }
