@@ -30,4 +30,14 @@ public record UpdateBranch(String key, String name, boolean restricted, boolean 
                 json.optBoolean("canDownload"),
                 json.optJSONObject("manifest") == null ? new JSONObject() : json.getJSONObject("manifest"));
     }
+
+    public JSONObject toJson() {
+        return new JSONObject()
+                .put("key", key)
+                .put("name", name)
+                .put("restricted", restricted)
+                .put("downloadRestricted", downloadRestricted)
+                .put("canDownload", canDownload)
+                .put("manifest", manifest);
+    }
 }

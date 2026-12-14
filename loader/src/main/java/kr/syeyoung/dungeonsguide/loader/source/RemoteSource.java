@@ -31,17 +31,27 @@ import kr.syeyoung.dungeonsguide.loader.exceptions.MandatoryVersionException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.NoVersionFoundException;
 import kr.syeyoung.dungeonsguide.loader.util.ProgressStateHolder;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Properties;
 import java.util.zip.ZipEntry;
+import java.util.stream.Stream;
 import java.util.zip.ZipInputStream;
 
 public class RemoteSource implements IDGSource {
+    private static final Logger logger = LogManager.getLogger("DungeonsGuideLoader");
+
     private final UpdateBranch branch;
     private final Update update;
     private final Path jar;
@@ -94,6 +104,9 @@ public class RemoteSource implements IDGSource {
                 Files.createDirectories(jar.getParent());
                 Files.write(jar, mod);
             }
+            Path sidecar = jar.resolveSibling(jar.getFileName().toString().replaceAll("\\.jar$", ".json"));
+            if (!cached || !Files.exists(sidecar))
+                Files.writeString(sidecar, new JSONObject().put("branch", branch.toJson()).put("update", update.toJson()).toString());
         } catch (DungeonsGuideLoadingException e) {
             throw e;
         } catch (Throwable e) {
@@ -101,6 +114,26 @@ public class RemoteSource implements IDGSource {
         } finally {
             ProgressStateHolder.pop();
         }
+    }
+
+    public static List<UpdateRetrieverUtil.VersionInfo> listCached(Path extractDir) {
+        Path remote = extractDir.resolve("remote");
+        if (!Files.isDirectory(remote)) return List.of();
+        List<UpdateRetrieverUtil.VersionInfo> cached = new ArrayList<>();
+        try (Stream<Path> files = Files.list(remote)) {
+            for (Path sidecar : files.filter(a -> a.getFileName().toString().endsWith(".json")).toList()) {
+                if (!Files.exists(sidecar.resolveSibling(sidecar.getFileName().toString().replaceAll("\\.json$", ".jar")))) continue;
+                try {
+                    JSONObject json = new JSONObject(Files.readString(sidecar));
+                    cached.add(new UpdateRetrieverUtil.VersionInfo(UpdateBranch.of(json.getJSONObject("branch")), Update.of(json.getJSONObject("update"))));
+                } catch (IOException | RuntimeException e) {
+                    logger.warn("Skipping the unreadable cached version {}", sidecar, e);
+                }
+            }
+        } catch (IOException e) {
+            logger.warn("Failed to list the cached versions", e);
+        }
+        return cached;
     }
 
     @Override

@@ -50,6 +50,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -106,6 +107,12 @@ public class ChooserWindow implements AutoCloseable {
                 } catch (Exception e) {
                     logger.warn("Failed to get the remote branches", e);
                     remoteError = "Remote Error\n\n" + e.getClass().getName() + ": " + e.getMessage();
+                    List<String> cachedBranches = new ArrayList<>();
+                    for (UpdateRetrieverUtil.VersionInfo cached : RemoteSource.listCached(extractDir)) {
+                        if (cachedBranches.contains(cached.branch().key())) continue;
+                        cachedBranches.add(cached.branch().key());
+                        branches.add(cached.branch());
+                    }
                 }
                 jvm.send(new Branches(branches.stream().map(branch -> branch instanceof UpdateBranch updateBranch ? "Remote: " + updateBranch.name() : (String) branch).toList(), remoteError));
                 reloadBranches = false;
@@ -130,6 +137,21 @@ public class ChooserWindow implements AutoCloseable {
                 } catch (Exception e) {
                     logger.warn("Failed to get the versions of {}", shownBranch.key(), e);
                     remoteError = "Remote Error";
+                    versions.clear();
+                    String branchKey = shownBranch.key();
+                    RemoteSource.listCached(extractDir).stream()
+                            .filter(a -> a.branch().key().equals(branchKey))
+                            .map(UpdateRetrieverUtil.VersionInfo::update)
+                            .filter(a -> {
+                                try {
+                                    return VersionManifest.of(a.manifest()).findJar(LoaderMeta.PLATFORM, LoaderMeta.MINECRAFT) != null;
+                                } catch (RuntimeException e2) {
+                                    logger.warn("Skipping the cached {}/{}", branchKey, a.name(), e2);
+                                    return false;
+                                }
+                            })
+                            .sorted(Comparator.comparing(Update::releasedAt).reversed())
+                            .forEach(versions::add);
                 }
                 List<String> labels = new ArrayList<>();
                 if (!versions.isEmpty()) labels.add("Latest");

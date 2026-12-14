@@ -34,11 +34,26 @@ public record Update(String name, JSONObject manifest, Instant releasedAt, List<
         public static Asset of(JSONObject json) {
             return new Asset(json.getString("name"), json.getLong("size"), json.getString("sha256"), json.isNull("signature") ? null : Signature.of(json.getJSONObject("signature")));
         }
+
+        public JSONObject toJson() {
+            return new JSONObject()
+                    .put("name", name)
+                    .put("size", size)
+                    .put("sha256", sha256)
+                    .put("signature", signature == null ? JSONObject.NULL : signature.toJson());
+        }
     }
 
     public record Signature(String policy, String signature, String certificateChain) {
         public static Signature of(JSONObject json) {
             return new Signature(json.getString("policy"), json.getString("signature"), json.getString("certificateChain"));
+        }
+
+        public JSONObject toJson() {
+            return new JSONObject()
+                    .put("policy", policy)
+                    .put("signature", signature)
+                    .put("certificateChain", certificateChain);
         }
     }
 
@@ -52,5 +67,16 @@ public record Update(String name, JSONObject manifest, Instant releasedAt, List<
                 json.optJSONObject("manifest") == null ? new JSONObject() : json.getJSONObject("manifest"),
                 Instant.parse(json.getString("releasedAt")),
                 assets);
+    }
+
+    public JSONObject toJson() {
+        JSONArray array = new JSONArray();
+        for (Asset asset : assets)
+            array.put(asset.toJson());
+        return new JSONObject()
+                .put("name", name)
+                .put("manifest", manifest)
+                .put("releasedAt", releasedAt.toString())
+                .put("assets", array);
     }
 }
