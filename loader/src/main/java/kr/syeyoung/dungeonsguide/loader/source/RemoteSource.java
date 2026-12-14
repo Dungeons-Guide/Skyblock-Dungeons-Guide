@@ -64,10 +64,13 @@ public class RemoteSource implements IDGSource {
                     .orElseThrow(() -> new AssetNotFoundException(branch.key(), update.name(), jarEntry.jar()));
             if (asset.signature() == null) throw new InvalidSignatureException(asset.name() + " is not signed");
 
-            byte[] mod;
-            ProgressStateHolder.step("Downloading Mod");
-            try (InputStream in = UpdateRetrieverUtil.downloadFile(branch.key(), update.name(), asset.name())) {
-                mod = in.readAllBytes();
+            byte[] mod = Files.exists(jar) ? Files.readAllBytes(jar) : null;
+            boolean cached = mod != null && HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(mod)).equalsIgnoreCase(asset.sha256());
+            ProgressStateHolder.step(cached ? "Using Cached Mod" : "Downloading Mod");
+            if (!cached) {
+                try (InputStream in = UpdateRetrieverUtil.downloadFile(branch.key(), update.name(), asset.name())) {
+                    mod = in.readAllBytes();
+                }
             }
             ProgressStateHolder.step("Verifying Signature");
             if (!HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(mod)).equalsIgnoreCase(asset.sha256()))
@@ -87,8 +90,10 @@ public class RemoteSource implements IDGSource {
             }
             if (jarMandatory < state.getMandatory(branch.key())) throw new MandatoryVersionException(branch.key(), state.getMandatory(branch.key()), jarMandatory);
 
-            Files.createDirectories(jar.getParent());
-            Files.write(jar, mod);
+            if (!cached) {
+                Files.createDirectories(jar.getParent());
+                Files.write(jar, mod);
+            }
         } catch (DungeonsGuideLoadingException e) {
             throw e;
         } catch (Throwable e) {
