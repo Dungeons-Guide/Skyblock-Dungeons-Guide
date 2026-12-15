@@ -18,6 +18,8 @@
 
 package kr.syeyoung.dungeonsguide.loader;
 
+import kr.syeyoung.dungeonsguide.loader.api.LoaderSettings;
+import lombok.Getter;
 import com.electronwill.nightconfig.core.file.FileConfig;
 import com.electronwill.nightconfig.toml.TomlFormat;
 
@@ -25,7 +27,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-public class LoaderConfig {
+public class LoaderConfig implements LoaderSettings {
+    @Getter
+    private static LoaderConfig instance;
+
     private final FileConfig config;
 
     private LoaderConfig(FileConfig config) {
@@ -39,7 +44,9 @@ public class LoaderConfig {
         config.add("modsource", "auto");
         config.add("remoteBranch", "$default");
         config.add("remoteVersion", "latest");
-        return new LoaderConfig(config);
+        config.add("splash", false);
+        instance = new LoaderConfig(config);
+        return instance;
     }
 
     public String getModsource() {
@@ -66,6 +73,17 @@ public class LoaderConfig {
         config.set("remoteVersion", remoteVersion);
     }
 
+    @Override
+    public boolean isSplash() {
+        return config.get("splash") instanceof Boolean splash && splash;
+    }
+
+    @Override
+    public void setSplash(boolean splash) {
+        config.set("splash", splash);
+    }
+
+    @Override
     public void save() {
         config.save();
     }

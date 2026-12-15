@@ -73,41 +73,43 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
         ChainLoader loader = new ChainLoader(extractDir);
         try {
             IDGSource source = null;
-            boolean choose = false;
+            boolean choose = Boolean.getBoolean("dg.choose");
             String loaderName = System.getProperty("dg.loader", config.getModsource());
-            try {
-                if ("devenv".equals(loaderName)) {
-                    throw new DungeonsGuideLoadingException("devenv: dungeonsguide is not loaded by Fabric");
-                } else if ("local".equals(loaderName) || ("auto".equals(loaderName) && FabricEntrypoint.class.getResource(LocalSource.CLASS) != null)) {
-                    source = new LocalSource();
-                } else if ("jar".equals(loaderName) || ("auto".equals(loaderName) && FabricEntrypoint.class.getResource(JarSource.BUNDLED) != null)) {
-                    source = new JarSource(extractDir, state);
-                } else if ("remote".equals(loaderName) || "auto".equals(loaderName)) {
-                    String branch = System.getProperty("branch", config.getRemoteBranch());
-                    String version = System.getProperty("version", config.getRemoteVersion());
-                    UpdateRetrieverUtil.VersionInfo versionInfo;
-                    try {
-                        versionInfo = UpdateRetrieverUtil.getIds(branch, version, state);
-                    } catch (IOException e) {
-                        throw new NoVersionFoundException(branch, version, "IO err", e);
-                    } catch (RuntimeException e) {
-                        throw new DungeonsGuideLoadingException("remote:" + branch + "/" + version, e);
-                    }
-                    if (versionInfo.branch().canDownload()) {
-                        source = new RemoteSource(versionInfo.branch(), versionInfo.update(), extractDir, state);
+            if (!choose) {
+                try {
+                    if ("devenv".equals(loaderName)) {
+                        throw new DungeonsGuideLoadingException("devenv: dungeonsguide is not loaded by Fabric");
+                    } else if ("local".equals(loaderName) || ("auto".equals(loaderName) && FabricEntrypoint.class.getResource(LocalSource.CLASS) != null)) {
+                        source = new LocalSource();
+                    } else if ("jar".equals(loaderName) || ("auto".equals(loaderName) && FabricEntrypoint.class.getResource(JarSource.BUNDLED) != null)) {
+                        source = new JarSource(extractDir, state);
+                    } else if ("remote".equals(loaderName) || "auto".equals(loaderName)) {
+                        String branch = System.getProperty("branch", config.getRemoteBranch());
+                        String version = System.getProperty("version", config.getRemoteVersion());
+                        UpdateRetrieverUtil.VersionInfo versionInfo;
+                        try {
+                            versionInfo = UpdateRetrieverUtil.getIds(branch, version, state);
+                        } catch (IOException e) {
+                            throw new NoVersionFoundException(branch, version, "IO err", e);
+                        } catch (RuntimeException e) {
+                            throw new DungeonsGuideLoadingException("remote:" + branch + "/" + version, e);
+                        }
+                        if (versionInfo.branch().canDownload()) {
+                            source = new RemoteSource(versionInfo.branch(), versionInfo.update(), extractDir, state);
+                        } else {
+                            logger.info("No download access to {}, opening the chooser", versionInfo.branch().key());
+                            choose = true;
+                        }
                     } else {
-                        logger.info("No download access to {}, opening the chooser", versionInfo.branch().key());
-                        choose = true;
+                        throw new NoSuitableLoaderFoundException(System.getProperty("dg.loader"), config.getModsource());
                     }
-                } else {
-                    throw new NoSuitableLoaderFoundException(System.getProperty("dg.loader"), config.getModsource());
+                } catch (NoSuitableLoaderFoundException | NoVersionFoundException e) {
+                    logger.error("No Dungeons Guide version to load", e);
+                    choose = true;
                 }
-            } catch (NoSuitableLoaderFoundException | NoVersionFoundException e) {
-                logger.error("No Dungeons Guide version to load", e);
-                choose = true;
             }
 
-            if (!choose) {
+            if (!choose && (config.isSplash() || source instanceof JarSource jarSource && jarSource.getWarning() != null)) {
                 try (SplashWindow splash = new SplashWindow("Loading Dungeons Guide " + source.sourceName() + ":" + source.version(), source instanceof JarSource jarSource ? jarSource.getWarning() : null)) {
                     choose = splash.waitForChoose(10000);
                 } catch (IOException e) {

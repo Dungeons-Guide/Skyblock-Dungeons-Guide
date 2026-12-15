@@ -301,6 +301,7 @@ public class FeatureRegistry {
 
     public static final FeatureCollectDiagnostics COLLECT_ERRORS = register(new FeatureCollectDiagnostics());
     public static final FeaturePrivacyOnline PRIVACY_ONLINE = register(new FeaturePrivacyOnline());
+    public static final FeatureVersionSplash VERSION_SPLASH = register(new FeatureVersionSplash());
     public static final FeatureCollectDungeonRooms COLLECT_DUNGEON_ROOMS = register(new FeatureCollectDungeonRooms());
 
     // HUD

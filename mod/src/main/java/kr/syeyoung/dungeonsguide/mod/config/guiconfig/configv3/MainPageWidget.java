@@ -19,6 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3;
 
 import net.minecraft.util.Util;
+import kr.syeyoung.dungeonsguide.launcher.LoaderInfo;
 import kr.syeyoung.dungeonsguide.mod.config.guiconfig.location2.HUDLocationConfig;
 import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingPage;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
@@ -34,9 +35,16 @@ import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.data.WidgetList;
+import net.fabricmc.loader.api.FabricLoader;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
+import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -45,12 +53,17 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 
 public class MainPageWidget extends AnnotatedImportOnlyWidget {
+    private static final Logger logger = LogManager.getLogger("MainPageWidget");
 
     @Bind(variableName = "categories")
     public final BindableAttribute categories = new BindableAttribute<>(WidgetList.class);
+    @Bind(variableName = "changeVersion")
+    public final BindableAttribute<String> changeVersion = new BindableAttribute<>(String.class);
+
     public MainPageWidget() {
         super(Identifier.parse("dungeonsguide:gui/config/mainpage.gui"));
         categories.setValue(buildCategory());
+        changeVersion.setValue(LoaderInfo.current() != null ? "show" : "hide");
     }
 
 
@@ -92,6 +105,29 @@ public class MainPageWidget extends AnnotatedImportOnlyWidget {
     public void docs() {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         Util.getPlatform().openUri("https://docs.dungeons.guide/");
+    }
+
+    @On(functionName = "changeversion")
+    public void changeVersion() {
+        ModalConfirm modalMessage = new ModalConfirm("Minecraft will restart and open the Dungeons Guide version chooser.");
+        PopupMgr.getPopupMgr(getDomElement()).openPopup(new Modal(300, 200, "Change Version", modalMessage, true), (a) -> {
+            if (a != Boolean.TRUE) return;
+            List<String> command = new ArrayList<>();
+            command.add(ProcessHandle.current().info().command().orElseThrow());
+            command.addAll(ManagementFactory.getRuntimeMXBean().getInputArguments().stream().filter(arg -> !arg.startsWith("-Ddg.choose=")).toList());
+            command.add("-Ddg.choose=true");
+            command.add("-cp");
+            command.add(System.getProperty("java.class.path"));
+            command.add(System.getProperty("sun.java.command").split(" ")[0]);
+            command.addAll(Arrays.asList(FabricLoader.getInstance().getLaunchArguments(false)));
+            try {
+                new ProcessBuilder(command).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+            } catch (IOException e) {
+                logger.error("Failed to relaunch Minecraft", e);
+                return;
+            }
+            Minecraft.getInstance().stop();
+        });
     }
 
     @On(functionName = "setupwizard")

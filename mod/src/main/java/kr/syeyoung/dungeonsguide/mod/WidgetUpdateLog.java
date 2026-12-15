@@ -73,7 +73,7 @@ public class WidgetUpdateLog extends AnnotatedImportOnlyWidget {
     public void relaunch() {
         List<String> command = new ArrayList<>();
         command.add(ProcessHandle.current().info().command().orElseThrow());
-        command.addAll(ManagementFactory.getRuntimeMXBean().getInputArguments());
+        command.addAll(ManagementFactory.getRuntimeMXBean().getInputArguments().stream().filter(a -> !a.startsWith("-Ddg.choose=")).toList());
         command.add("-cp");
         command.add(System.getProperty("java.class.path"));
         command.add(System.getProperty("sun.java.command").split(" ")[0]);

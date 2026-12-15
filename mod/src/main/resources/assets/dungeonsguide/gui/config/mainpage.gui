@@ -92,6 +92,14 @@
             <size height="10"/>
             <Text text="There is go back button on top left" size="8" color="#FFFFFF00"/>
             <row mainAlign="END">
+                <SelectiveContainer bind:visible="changeVersion">
+                    <size width="0" height="0" slot="hide"/>
+                    <size width="110" height="20" slot="show">
+                        <padding right="10">
+                            <RoundButton text="Change Version" on:click="changeversion"/>
+                        </padding>
+                    </size>
+                </SelectiveContainer>
                 <size width="150" height="20">
                     <RoundButton text="First Time Setup Wizard" on:click="setupwizard"/>
                 </size>

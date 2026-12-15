@@ -61,6 +61,7 @@ dependencies {
     bundled "com.google.protobuf:protobuf-java:4.36.2"
     bundled "io.sentry:sentry:8.67.0"
 
+    compileOnly project(":loader")
     compileOnly "org.projectlombok:lombok:1.18.48"
     annotationProcessor "org.projectlombok:lombok:1.18.48"
 
