@@ -29,8 +29,7 @@ import com.google.gson.stream.JsonWriter;
 import com.mojang.authlib.properties.Property;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
-import kr.syeyoung.dungeonsguide.launcher2.Main;
-import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
+import kr.syeyoung.dungeonsguide.mod.gui.GuiDisplayer;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.config.types.AColor;
 import kr.syeyoung.dungeonsguide.mod.config.types.TCBoolean;
@@ -531,7 +530,7 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         run.setPlayer(gson.toJsonTree(roomInfo.playerTrajactory));
         run.setSchematic(createSchematic(room, chunks));
 
-        File runs = new File(Main.getConfigDir(), "runs");
+        File runs = new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "runs");
         runs.mkdirs();
         run.write(new File(runs, UUID.randomUUID() + ".dgrun"));
     }

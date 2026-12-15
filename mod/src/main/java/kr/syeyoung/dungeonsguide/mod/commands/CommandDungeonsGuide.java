@@ -23,7 +23,6 @@ import com.google.protobuf.ByteString;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ClientTickEvent;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import com.mojang.authlib.GameProfile;
-import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3.ConfigGuiScreenAdapter;
@@ -233,10 +232,5 @@ public class CommandDungeonsGuide {
     public void setPartyMax(@CommandParam(value = "max", min = 2, max = 10000) int max) {
         PartyManager.INSTANCE.setMaxParty(max);
         ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §fSuccessfully set the party max to §e" + PartyManager.INSTANCE.getMaxParty()));
-    }
-
-    @DGCommand("dg unload")
-    public void unloadCommand() {
-        Main.getMain().unloadWithoutStacktraceReference();
     }
 }

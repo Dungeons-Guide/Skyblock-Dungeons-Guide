@@ -19,7 +19,7 @@
 package kr.syeyoung.dungeonsguide.launcher.consent;
 
 import kr.syeyoung.dungeonsguide.launcher.events.ConsentChangedEvent;
-import kr.syeyoung.dungeonsguide.launcher2.FabricEventBridge;
+import kr.syeyoung.dungeonsguide.mod.events.FabricEventBridge;
 import net.minecraft.client.Minecraft;
 
 import java.util.Map;

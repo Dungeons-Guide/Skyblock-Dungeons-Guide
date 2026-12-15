@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package kr.syeyoung.dungeonsguide.launcher2.gui.screen;
+package kr.syeyoung.dungeonsguide.mod.gui;
 
 import kr.syeyoung.dungeonsguide.mod.events.impl.ScreenOpenEvent;
 import net.minecraft.client.Minecraft;

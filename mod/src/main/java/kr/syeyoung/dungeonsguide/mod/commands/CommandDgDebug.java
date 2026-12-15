@@ -41,7 +41,6 @@ import com.google.gson.stream.JsonWriter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.*;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.dunegonmechanic.DungeonMechanicData;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.mechanics.dunegonmechanic.DungeonMechanicState;
-import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.SkyblockStatus;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatRoutine;
@@ -359,7 +358,7 @@ public class CommandDgDebug {
 
     @DGCommand("dgdebug saverooms")
     public void saveRoomsCommand() {
-        DungeonRoomInfoRegistry.saveAll(new File(Main.getConfigDir(), "roomdatas"));
+        DungeonRoomInfoRegistry.saveAll(new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "roomdatas"));
         ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §fSuccessfully saved user generated roomdata"));
     }
 
@@ -426,7 +425,7 @@ public class CommandDgDebug {
     @DGCommand("dgdebug loadrooms")
     public void loadRoomsCommand() {
         try {
-            DungeonRoomInfoRegistry.loadAll(new File(Main.getConfigDir(), "roomdatas"));
+            DungeonRoomInfoRegistry.loadAll(new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "roomdatas"));
             ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §fSuccessfully loaded roomdatas"));
             return;
         } catch (BadPaddingException | InvalidKeyException | InvalidAlgorithmParameterException |
@@ -531,7 +530,7 @@ public class CommandDgDebug {
     @DGCommand("dgdebug saverun")
     public void saveRunCommand() {
         try {
-            File f = Main.getConfigDir();
+            File f = DungeonsGuide.getDungeonsGuide().getConfigDir();
             File runDir = new File(f, "dungeonruns");
             runDir.mkdirs();
 
@@ -665,13 +664,13 @@ public class CommandDgDebug {
 
     @DGCommand("dgdebug processroomcollection")
     public void processRoomCollectionCommand() {
-        File[] dirs = new File(Main.getConfigDir(), "roomcollection").listFiles(File::isDirectory);
+        File[] dirs = new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "roomcollection").listFiles(File::isDirectory);
         if (dirs == null) {
             ChatTransmitter.addToQueue(Component.literal("§eDungeons Guide §7:: §cNo roomcollection folder"));
             return;
         }
-        File out = new File(Main.getConfigDir(), "processedroomdata");
-        File legacy = new File(Main.getConfigDir(), "roomdata-legacy");
+        File out = new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "processedroomdata");
+        File legacy = new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "roomdata-legacy");
         int done = 0;
         List<String> skipped = new ArrayList<>();
         for (File dir : dirs) {
@@ -700,7 +699,7 @@ public class CommandDgDebug {
     @DGCommand("dgdebug persistroomupgrade")
     public void persistRoomUpgradeCommand() {
         try {
-            File out = new File(Main.getConfigDir(), "upgradedroomdata");
+            File out = new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "upgradedroomdata");
             for (DungeonRoomInfo dungeonRoomInfo : DungeonRoomInfoRegistry.getRegistered()) {
                 if (dungeonRoomInfo.hasSchematic()) dungeonRoomInfo.setSchematicEdited(true);
             }
@@ -736,7 +735,7 @@ public class CommandDgDebug {
             }
             capture.add("slots", slots);
 
-            File dir = new File(Main.getConfigDir(), "itemcapture");
+            File dir = new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "itemcapture");
             dir.mkdirs();
             File file = new File(dir, System.currentTimeMillis() + ".json");
             try (Writer writer = new FileWriter(file, StandardCharsets.UTF_8)) {
@@ -781,7 +780,7 @@ public class CommandDgDebug {
                 capture.add("lines", lines);
             }
 
-            File dir = new File(Main.getConfigDir(), "sidebarcapture");
+            File dir = new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "sidebarcapture");
             dir.mkdirs();
             File file = new File(dir, System.currentTimeMillis() + ".json");
             try (Writer writer = new FileWriter(file, StandardCharsets.UTF_8)) {
@@ -819,7 +818,7 @@ public class CommandDgDebug {
             }
             capture.add("entries", entries);
 
-            File dir = new File(Main.getConfigDir(), "tablistcapture");
+            File dir = new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "tablistcapture");
             dir.mkdirs();
             File file = new File(dir, System.currentTimeMillis() + ".json");
             try (Writer writer = new FileWriter(file, StandardCharsets.UTF_8)) {

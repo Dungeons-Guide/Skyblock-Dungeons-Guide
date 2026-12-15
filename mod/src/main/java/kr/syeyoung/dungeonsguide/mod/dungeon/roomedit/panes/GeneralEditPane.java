@@ -18,7 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.panes;
 
-import kr.syeyoung.dungeonsguide.launcher2.Main;
+import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.SpongeSchematic;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
@@ -141,7 +141,7 @@ public class GeneralEditPane extends AnnotatedImportOnlyWidget {
         try {
             SpongeSchematic schematic = createSchematic();
 
-            File f=new File(Main.getConfigDir(), "schematics/"+
+            File f=new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "schematics/"+
                     dungeonRoom.getDungeonRoomInfo().getName()+"-"+dungeonRoom.getDungeonRoomInfo().getUuid().toString()+"-"+ UUID.randomUUID()+".schem");
             f.getParentFile().mkdirs();
             try (OutputStream out = new GZIPOutputStream(new FileOutputStream(f))) {

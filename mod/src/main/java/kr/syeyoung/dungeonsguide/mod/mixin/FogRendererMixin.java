@@ -18,7 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.mixin;
 
-import kr.syeyoung.dungeonsguide.launcher2.FabricEventBridge;
+import kr.syeyoung.dungeonsguide.mod.events.FabricEventBridge;
 import kr.syeyoung.dungeonsguide.mod.events.impl.FogColorsEvent;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;

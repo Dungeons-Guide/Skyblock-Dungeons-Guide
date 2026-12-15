@@ -18,12 +18,12 @@
 
 package kr.syeyoung.dungeonsguide.mod.features.impl.advanced;
 
+import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
-import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ChatReceivedEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.TitleEvent;
@@ -57,7 +57,7 @@ public class FeatureChatCapture extends SimpleFeature {
 
     public void start() throws IOException {
         if (writer != null) return;
-        File dir = new File(Main.getConfigDir(), "chatcapture");
+        File dir = new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "chatcapture");
         dir.mkdirs();
         file = new File(dir, System.currentTimeMillis() + ".jsonl");
         writer = new FileWriter(file, StandardCharsets.UTF_8);

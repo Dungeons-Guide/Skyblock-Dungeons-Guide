@@ -18,7 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.mixin;
 
-import kr.syeyoung.dungeonsguide.launcher2.FabricEventBridge;
+import kr.syeyoung.dungeonsguide.mod.events.FabricEventBridge;
 import kr.syeyoung.dungeonsguide.mod.events.impl.PlayerInteractEntityEvent;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.world.InteractionHand;

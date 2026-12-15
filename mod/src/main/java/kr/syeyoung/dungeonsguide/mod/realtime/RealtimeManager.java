@@ -30,7 +30,7 @@ import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
 import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;
 import kr.syeyoung.dungeonsguide.launcher.events.ConsentChangedEvent;
 import kr.syeyoung.dungeonsguide.launcher.gui.screen.WidgetConsentOnline;
-import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
+import kr.syeyoung.dungeonsguide.mod.gui.GuiDisplayer;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.VersionInfo;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;

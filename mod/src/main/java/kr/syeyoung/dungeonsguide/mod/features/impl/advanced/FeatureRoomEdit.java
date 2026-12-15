@@ -25,7 +25,6 @@ import kr.syeyoung.dungeonsguide.mod.dungeon.data.SpongeSchematic;
 import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonServerLaunchUtils;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.OffsetPoint;
-import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.config.types.TCKeybind;
@@ -320,7 +319,7 @@ public class FeatureRoomEdit  extends SimpleFeature {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 PointerBuffer filters = stack.mallocPointer(1);
                 filters.put(stack.UTF8("*.schem")).flip();
-                chosen = TinyFileDialogs.tinyfd_openFileDialog("Choose a Schematic file", Main.getConfigDir().getAbsolutePath() + File.separator, filters, "Sponge Schematic", false);
+                chosen = TinyFileDialogs.tinyfd_openFileDialog("Choose a Schematic file", DungeonsGuide.getDungeonsGuide().getConfigDir().getAbsolutePath() + File.separator, filters, "Sponge Schematic", false);
             }
             if (chosen == null) return;
             try {
@@ -335,7 +334,7 @@ public class FeatureRoomEdit  extends SimpleFeature {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 PointerBuffer filters = stack.mallocPointer(1);
                 filters.put(stack.UTF8("*.dgrun")).flip();
-                chosen = TinyFileDialogs.tinyfd_openFileDialog("Choose a DG Run file", new File(Main.getConfigDir(), "runs").getAbsolutePath() + File.separator, filters, "DG Run", false);
+                chosen = TinyFileDialogs.tinyfd_openFileDialog("Choose a DG Run file", new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "runs").getAbsolutePath() + File.separator, filters, "DG Run", false);
             }
             if (chosen == null) return;
             try {

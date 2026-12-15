@@ -4,7 +4,6 @@ import org.lwjgl.util.tinyfd.TinyFileDialogs;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.PointerBuffer;
 import net.minecraft.util.Util;
-import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.precalculation.*;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
@@ -123,7 +122,7 @@ public class WidgetPrecalcList extends AnnotatedImportOnlyWidget {
                     if (zipEntry == null) {
                         throw new IllegalArgumentException("File is not valid pathfind preset export");
                     }
-                    File presetExtractionTarget = new File(new File(Main.getConfigDir(), "presets"), random+".json");
+                    File presetExtractionTarget = new File(new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "presets"), random+".json");
                     try (InputStream inputStream = zipFile.getInputStream(zipEntry)) {
                         preset = PathfindPreset.loadFromStream(inputStream);
                         preset.setEditable(false);
@@ -151,7 +150,7 @@ public class WidgetPrecalcList extends AnnotatedImportOnlyWidget {
                 WidgetNotificationProgress.Progress extracting = new WidgetNotificationProgress.Progress("Extracting Precalculations 0/"+targets.size(), new AtomicLong(0), new AtomicLong(targets.size()), true);
                 progress.addProgress(extracting);
 
-                File importTarget = new File(new File(Main.getConfigDir(), "precalculations"), preset.getPresetId());
+                File importTarget = new File(new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "precalculations"), preset.getPresetId());
                 if (!importTarget.exists())
                     importTarget.mkdirs();
 

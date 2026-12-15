@@ -3,7 +3,6 @@ package kr.syeyoung.dungeonsguide.mod.features.impl.secret.pfrequest.remotereq;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
-import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.VersionInfo;
 import kr.syeyoung.dungeonsguide.mod.pathfinding.precalculation.*;
@@ -182,7 +181,7 @@ public class WidgetRequestDetails extends AnnotatedImportOnlyWidget {
                 progressForTopRight.addProgress(progress);
                 List<File> toLoad = new ArrayList<>();
                 try {
-                    File targetDir = new File(Main.getConfigDir(), "precalculations/"+requestId);
+                    File targetDir = new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "precalculations/"+requestId);
                     targetDir.mkdirs();
 
                     try (ZipFile zipFile = new ZipFile(downloadTarget)) {

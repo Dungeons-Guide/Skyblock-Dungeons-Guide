@@ -23,7 +23,7 @@ import kr.syeyoung.dungeonsguide.launcher.ApiClient;
 import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
 import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
 import kr.syeyoung.dungeonsguide.launcher.gui.screen.WidgetConsentOnline;
-import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
+import kr.syeyoung.dungeonsguide.mod.gui.GuiDisplayer;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
 import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;

@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod;
 
+import kr.syeyoung.dungeonsguide.mod.events.FabricEventBridge;
 import kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3.WidgetPrivacyPage;
 import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonRoomChunkGenerator;
 import kr.syeyoung.dungeonsguide.mod.render.world.renderer.BlockHighlightFeatureRenderer;
@@ -31,8 +32,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
-import kr.syeyoung.dungeonsguide.launcher2.Main;
-import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
+import kr.syeyoung.dungeonsguide.mod.gui.GuiDisplayer;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessor;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.commands.CommandDgDebug;
@@ -75,7 +75,10 @@ import kr.syeyoung.dungeonsguide.mod.utils.TimeScoreUtil;
 import kr.syeyoung.dungeonsguide.mod.utils.cursor.GLCursors;
 import kr.syeyoung.dungeonsguide.mod.wsresource.StaticResourceCache;
 import lombok.Getter;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -95,7 +98,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class DungeonsGuide {
+public class DungeonsGuide implements ClientModInitializer {
 
     @Getter
     private static boolean firstTimeUsingDG = false;
@@ -105,7 +108,9 @@ public class DungeonsGuide {
     private SkyblockStatus skyblockStatus;
 
     @Getter
-    private File tempDir = new File(Main.getConfigDir(), "tmp");
+    private final File configDir = FabricLoader.getInstance().getConfigDir().resolve("dungeonsguide").toFile();
+    @Getter
+    private File tempDir = new File(configDir, "tmp");
 
     @Getter
     public static final ThreadGroup THREAD_GROUP = new ThreadGroup("Dungeons Guide");
@@ -150,6 +155,14 @@ public class DungeonsGuide {
 
     public DungeonsGuide(){
         instance = this;
+        configDir.mkdirs();
+    }
+
+    @Override
+    public void onInitializeClient() {
+        FabricEventBridge.register();
+        preInit();
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> init(configDir));
     }
     private static DungeonsGuide instance;
 
@@ -214,9 +227,9 @@ public class DungeonsGuide {
 
         tempDir.mkdirs();
 
-        File configFile = new File(Main.getConfigDir(), "config.json");
+        File configFile = new File(configDir, "config.json");
         if (!configFile.exists()) {
-            Main.getConfigDir().mkdirs();
+            configDir.mkdirs();
             firstTimeUsingDG = true;
         }
 

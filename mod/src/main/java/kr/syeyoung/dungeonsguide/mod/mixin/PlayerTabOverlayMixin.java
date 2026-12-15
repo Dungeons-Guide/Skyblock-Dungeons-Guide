@@ -19,7 +19,7 @@ package kr.syeyoung.dungeonsguide.mod.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import kr.syeyoung.dungeonsguide.launcher2.FabricEventBridge;
+import kr.syeyoung.dungeonsguide.mod.events.FabricEventBridge;
 import kr.syeyoung.dungeonsguide.mod.events.impl.TabListNameFormatEvent;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;

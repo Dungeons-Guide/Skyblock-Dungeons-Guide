@@ -8,7 +8,7 @@
   "environment": "client",
   "entrypoints": {
     "client": [
-      "kr.syeyoung.dungeonsguide.launcher2.FabricEntrypoint"
+      "kr.syeyoung.dungeonsguide.mod.DungeonsGuide"
     ]
   },
   "mixins": [

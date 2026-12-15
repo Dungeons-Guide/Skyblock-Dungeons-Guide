@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package kr.syeyoung.dungeonsguide.launcher2;
+package kr.syeyoung.dungeonsguide.mod.events;
 
 import java.util.function.Function;
 import net.minecraft.client.gui.GuiGraphicsExtractor;

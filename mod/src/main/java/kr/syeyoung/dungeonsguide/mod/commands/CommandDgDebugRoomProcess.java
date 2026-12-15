@@ -20,7 +20,6 @@ package kr.syeyoung.dungeonsguide.mod.commands;
 
 import com.fasterxml.jackson.dataformat.cbor.databind.CBORMapper;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
-import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.DgRun;
@@ -99,7 +98,7 @@ public class CommandDgDebugRoomProcess {
     @DGCommand("dgdebug roomprocess removedoors")
     public void removeDoors() {
         runInBackground("removedoors", () -> {
-            File fileRoot = Main.getConfigDir();
+            File fileRoot = DungeonsGuide.getDungeonsGuide().getConfigDir();
             File dir = new File(fileRoot, "grouped2");
             File outdir = new File(fileRoot, "grouped3");
             Iterator<File> fileIter = FileUtils.iterateFiles(dir, new String[] {"dgrun"}, true);
@@ -119,7 +118,7 @@ public class CommandDgDebugRoomProcess {
     @DGCommand("dgdebug roomprocess removedoors {file}")
     public void removeDoorsSchematic(@CommandParam(value = "file", stringType = CommandParam.EnumStringType.GREEDY) String file) {
         runInBackground("removedoors " + file, () -> {
-            File fileRoot = Main.getConfigDir();
+            File fileRoot = DungeonsGuide.getDungeonsGuide().getConfigDir();
             File dir = new File(fileRoot, "schematics");
             File outdir = new File(fileRoot, "schematics");
             File f = new File(dir, file);
@@ -220,7 +219,7 @@ public class CommandDgDebugRoomProcess {
     @DGCommand("dgdebug roomprocess dedupe")
     public void dedupe() {
         runInBackground("dedupe", () -> {
-            File fileRoot = Main.getConfigDir();
+            File fileRoot = DungeonsGuide.getDungeonsGuide().getConfigDir();
             File dir = new File(fileRoot, "grouped");
             File outdir = new File(fileRoot, "grouped2");
             Iterator<File> fileIter = FileUtils.iterateFiles(dir, new String[] {"dgrun"}, true);
@@ -259,7 +258,7 @@ public class CommandDgDebugRoomProcess {
     @DGCommand("dgdebug roomprocess sortunknowns")
     public void sortUnknowns() {
         runInBackground("sortunknowns", () -> {
-            File fileRoot = Main.getConfigDir();
+            File fileRoot = DungeonsGuide.getDungeonsGuide().getConfigDir();
             File dir = new File(fileRoot, "compressed");
             File outdir = new File(fileRoot, "unk_grouped");
             Iterator<File> fileIter = FileUtils.iterateFiles(dir, new String[] {"dgrun"}, true);
@@ -328,7 +327,7 @@ public class CommandDgDebugRoomProcess {
         }
 
         runInBackground("group", () -> {
-            File fileRoot = Main.getConfigDir();
+            File fileRoot = DungeonsGuide.getDungeonsGuide().getConfigDir();
             File dir = new File(fileRoot, "compressed");
             File outdir = new File(fileRoot, "grouped");
             Iterator<File> fileIter = FileUtils.iterateFiles(dir, new String[] {"dgrun"}, true);
@@ -484,7 +483,7 @@ public class CommandDgDebugRoomProcess {
     @DGCommand("dgdebug roomprocess unmarkusermade")
     public void unmarkUserMade() {
         runInBackground("unmarkusermade", () -> {
-            File fileRoot = Main.getConfigDir();
+            File fileRoot = DungeonsGuide.getDungeonsGuide().getConfigDir();
             File dir = new File(fileRoot, "processorinput");
             File outsecret = new File(fileRoot, "processoroutsecret");
             CBORMapper cborMapper = new CBORMapper();
@@ -634,7 +633,7 @@ public class CommandDgDebugRoomProcess {
     @DGCommand("dgdebug roomprocess unmatchsecrets")
     public void unmatchSecrets() {
         runInBackground("unmatchsecrets", () -> {
-            File fileroot = new File(Main.getConfigDir(), "processorinput");
+            File fileroot = new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "processorinput");
             CBORMapper cborMapper = new CBORMapper();
             for (File f : fileroot.listFiles()) {
                 if (!f.getName().endsWith(".roomdata.cbor")) {

@@ -1,7 +1,6 @@
 package kr.syeyoung.dungeonsguide.mod.fakeserver;
 
 import com.google.common.collect.Sets;
-import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.DungeonRoomInfo;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.dungeon.DungeonContext;
@@ -80,7 +79,7 @@ public class DungeonServerLaunchUtils {
 
         LevelSettings levelSettings = new LevelSettings("dungeonsguide", GameType.CREATIVE,
                 new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
-        new WorldOpenFlows(minecraft, LevelStorageSource.createDefault(Main.getConfigDir().toPath())).createFreshLevel(
+        new WorldOpenFlows(minecraft, LevelStorageSource.createDefault(DungeonsGuide.getDungeonsGuide().getConfigDir().toPath())).createFreshLevel(
                 WORLD_ID, levelSettings, new WorldOptions(0, false, false),
                 registries -> registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions().replaceOverworldGenerator(registries,
                         new DungeonRoomChunkGenerator(new FixedBiomeSource(registries.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.THE_VOID)), schematicBytes)),
@@ -89,7 +88,7 @@ public class DungeonServerLaunchUtils {
 
     public static void deleteWorld() {
         try {
-            FileUtils.deleteDirectory(new File(Main.getConfigDir(), WORLD_ID));
+            FileUtils.deleteDirectory(new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), WORLD_ID));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
