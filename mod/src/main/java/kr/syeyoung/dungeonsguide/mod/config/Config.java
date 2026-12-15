@@ -58,6 +58,7 @@ public class Config {
     }
 
     public static void cleanup() {
+        scheduleConfigSave();
         configSaver.shutdown();
         try {
             configSaver.awaitTermination(5, TimeUnit.SECONDS);
@@ -67,6 +68,7 @@ public class Config {
     }
 
     public static void scheduleConfigSave() {
+        if (configSaver.isShutdown()) return;
         configSaver.execute(() -> {
             try {
                 Config.saveConfig();

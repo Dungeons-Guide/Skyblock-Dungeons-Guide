@@ -101,6 +101,7 @@ public class RealtimeManager {
 
     @SubscribeEvent
     public void onAuthChanged(AuthChangedEvent event) {
+        if (executor.isShutdown()) return;
         executor.execute(() -> {
             retryDelay = INITIAL_RETRY_DELAY_SECONDS;
             connect();

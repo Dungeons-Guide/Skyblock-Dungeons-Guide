@@ -200,6 +200,7 @@ public class ChooserWindow implements AutoCloseable {
                     else reloadBranches = true;
                 }
                 case Load load -> {
+                    jvm.close();
                     IDGSource source;
                     if (selected instanceof Update update) source = new RemoteSource(selectedBranch, update, extractDir, state);
                     else if ("Local".equals(selected)) source = new LocalSource();
