@@ -24,7 +24,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-public record VersionManifest(int loaderVersion, Integer mandatory, String changelog, List<Jar> jars) {
+public record VersionManifest(int loaderVersion, int mandatory, String changelog, List<Jar> jars) {
     public VersionManifest {
         jars = List.copyOf(jars);
     }
@@ -48,7 +48,7 @@ public record VersionManifest(int loaderVersion, Integer mandatory, String chang
         JSONArray array = json.getJSONArray("jars");
         for (int i = 0; i < array.length(); i++)
             jars.add(Jar.of(array.getJSONObject(i)));
-        return new VersionManifest(json.getInt("loaderVersion"), json.has("mandatory") ? json.getInt("mandatory") : null, json.getString("changelog"), jars);
+        return new VersionManifest(json.getInt("loaderVersion"), json.getInt("mandatory"), json.getString("changelog"), jars);
     }
 
     public Jar findJar(String platform, String minecraft) {

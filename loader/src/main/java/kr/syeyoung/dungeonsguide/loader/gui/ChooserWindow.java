@@ -190,7 +190,7 @@ public class ChooserWindow implements AutoCloseable {
                     String reason = null;
                     if (manifest.loaderVersion() > LoaderMeta.LOADER_VERSION)
                         reason = "This version of Dungeons Guide requires loader version: " + manifest.loaderVersion() + " But current loader version: " + LoaderMeta.LOADER_VERSION;
-                    else if (manifest.mandatory() != null && manifest.mandatory() < state.getMandatory(selectedBranch.key()))
+                    else if (manifest.mandatory() < state.getMandatory(selectedBranch.key()))
                         reason = "This version of Dungeons Guide is below the required version: " + manifest.mandatory() + " But " + selectedBranch.name() + " requires: " + state.getMandatory(selectedBranch.key());
                     jvm.send(new Info((selectedLatest ? "Latest :: " : "") + selectedBranch.name() + "/" + update.name(), html.render(markdown.parse(manifest.changelog())), selectedLatest, reason));
                 }
