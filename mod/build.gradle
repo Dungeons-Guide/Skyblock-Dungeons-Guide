@@ -111,12 +111,14 @@ task generateVersionInfo {
     ext.outputFile = file("$genOutputDir/versionMeta.properties")
     def branch = project.findProperty("dgBranch") ?: "release"
     def sentryDsn = project.findProperty("sentryDsn") ?: System.getenv("SENTRY_DSN") ?: ""
+    def mandatoryVersion = project.findProperty("dg.mandatoryVersion") ?: "0"
     inputs.property "version", project.version
     inputs.property "branch", branch
     inputs.property "sentryDsn", sentryDsn
+    inputs.property "mandatoryVersion", mandatoryVersion
     outputs.file(outputFile)
     doLast {
-        outputFile.text = "VERSION=${project.version}\nMANDATORY_VERSION=0\nBRANCH=${branch}\nSENTRY_DSN=${sentryDsn}"
+        outputFile.text = "VERSION=${project.version}\nMANDATORY_VERSION=${mandatoryVersion}\nBRANCH=${branch}\nSENTRY_DSN=${sentryDsn}"
     }
 }
 sourceSets.main.output.dir genOutputDir, builtBy: generateVersionInfo

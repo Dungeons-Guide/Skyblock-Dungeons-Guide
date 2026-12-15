@@ -195,7 +195,7 @@ task publishNightly {
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                 .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(multipart.toByteArray())))
 
-        def manifest = [loaderVersion: loaderVersion, changelog: changelog, jars: [[platform: "fabric", minecraft: [minecraft], jar: modJar.name]]]
+        def manifest = [loaderVersion: loaderVersion, mandatory: (project.findProperty("dg.mandatoryVersion") ?: "0") as int, changelog: changelog, jars: [[platform: "fabric", minecraft: [minecraft], jar: modJar.name]]]
         send(java.net.http.HttpRequest.newBuilder(URI.create(versionUrl + "/manifest"))
                 .header("Content-Type", "application/json")
                 .PUT(java.net.http.HttpRequest.BodyPublishers.ofString(groovy.json.JsonOutput.toJson(manifest))))
