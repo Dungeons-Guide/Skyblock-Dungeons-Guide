@@ -42,6 +42,7 @@ import net.minecraft.client.Minecraft;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.exceptions.WebsocketNotConnectedException;
 import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.URI;
@@ -49,6 +50,7 @@ import java.nio.ByteBuffer;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -60,6 +62,7 @@ public class RealtimeManager {
     private static final long PING_INTERVAL_SECONDS = 30;
     private static final long INITIAL_RETRY_DELAY_SECONDS = 2;
     private static final long MAX_RETRY_DELAY_SECONDS = 64;
+    private static final long STABLE_CONNECTION_MILLIS = 60_000;
 
     private static RealtimeManager INSTANCE;
     public static RealtimeManager getInstance() {
@@ -90,7 +93,11 @@ public class RealtimeManager {
             BaggageHeader baggage = Sentry.getBaggage();
             if (baggage != null) event.setBaggage(baggage.getValue());
         }
-        current.send(event.setId(Long.toString(nextId.incrementAndGet())).build().toByteArray());
+        try {
+            current.send(event.setId(Long.toString(nextId.incrementAndGet())).build().toByteArray());
+        } catch (WebsocketNotConnectedException e) {
+            logger.warn("Realtime socket closed while sending, dropped {}", event.getEventCase());
+        }
     }
 
     @SubscribeEvent
@@ -117,10 +124,13 @@ public class RealtimeManager {
         if (token == null) return;
 
         WebSocketClient client = new WebSocketClient(URI.create(URL)) {
+            private volatile long openedAt;
+
             @Override
             public void onOpen(ServerHandshake handshake) {
+                if (connection != this) return;
                 logger.info("Realtime connected");
-                executor.execute(() -> retryDelay = INITIAL_RETRY_DELAY_SECONDS);
+                openedAt = System.currentTimeMillis();
                 Minecraft.getInstance().execute(() -> DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new RealtimeConnectedEvent()));
             }
 
@@ -131,6 +141,7 @@ public class RealtimeManager {
 
             @Override
             public void onMessage(ByteBuffer bytes) {
+                if (connection != this) return;
                 ServerEvent event;
                 try {
                     event = ServerEvent.parseFrom(bytes);
@@ -149,6 +160,7 @@ public class RealtimeManager {
                 executor.execute(() -> {
                     if (connection != this) return;
                     connection = null;
+                    if (openedAt != 0 && System.currentTimeMillis() - openedAt >= STABLE_CONNECTION_MILLIS) retryDelay = INITIAL_RETRY_DELAY_SECONDS;
                     scheduleConnect();
                 });
             }
@@ -174,8 +186,9 @@ public class RealtimeManager {
     }
 
     private void scheduleConnect() {
-        logger.info("Reconnecting realtime in {} s", retryDelay);
-        scheduledConnect = executor.schedule(this::connect, retryDelay, TimeUnit.SECONDS);
+        long delayMillis = retryDelay * 1000 + ThreadLocalRandom.current().nextLong(retryDelay * 1000);
+        logger.info("Reconnecting realtime in {} ms", delayMillis);
+        scheduledConnect = executor.schedule(this::connect, delayMillis, TimeUnit.MILLISECONDS);
         retryDelay = Math.min(retryDelay * 2, MAX_RETRY_DELAY_SECONDS);
     }
 
