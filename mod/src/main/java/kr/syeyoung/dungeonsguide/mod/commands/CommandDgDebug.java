@@ -369,7 +369,7 @@ public class CommandDgDebug {
         OnboardingWelcomePage onboarding = new OnboardingWelcomePage();
         Scaler scaler = new Scaler();
         scaler.child.setValue(onboarding);
-        onboarding.scale.exportTo(scaler.scale);
+        scaler.scale.exportTo(onboarding.scale);
         GuiScreenAdapter adapter = new GuiScreenAdapter(scaler, null, false);
         new Thread(DungeonsGuide.THREAD_GROUP, () -> {
             Minecraft.getInstance().execute(() -> {

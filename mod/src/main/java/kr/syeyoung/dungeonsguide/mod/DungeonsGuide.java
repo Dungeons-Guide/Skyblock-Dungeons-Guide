@@ -326,7 +326,7 @@ public class DungeonsGuide implements ClientModInitializer {
             OnboardingWelcomePage onboarding = new OnboardingWelcomePage();
             Scaler scaler = new Scaler();
             scaler.child.setValue(onboarding);
-            onboarding.scale.exportTo(scaler.scale);
+            scaler.scale.exportTo(onboarding.scale);
             GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(scaler, null, false));
         } else {
             ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {

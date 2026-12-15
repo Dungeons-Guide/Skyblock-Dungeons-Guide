@@ -140,7 +140,7 @@ public class MainPageWidget extends AnnotatedImportOnlyWidget {
                 OnboardingWelcomePage onboarding = new OnboardingWelcomePage();
                 Scaler scaler = new Scaler();
                 scaler.child.setValue(onboarding);
-                onboarding.scale.exportTo(scaler.scale);
+                scaler.scale.exportTo(onboarding.scale);
                 Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(scaler, GuiScreenAdapter.getAdapter(getDomElement()), true));
             }
         });

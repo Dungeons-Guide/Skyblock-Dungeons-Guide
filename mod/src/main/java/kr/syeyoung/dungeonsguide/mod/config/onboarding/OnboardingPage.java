@@ -111,7 +111,7 @@ public class OnboardingPage extends AnnotatedImportOnlyWidget {
         OnboardingPage page = prevPage.getValue().equals("pages/front.gui") ? new OnboardingWelcomePage(scale.getValue()) : new OnboardingPage(prevPage.getValue(), scale.getValue());
         Scaler scaler = new Scaler();
         scaler.child.setValue(page);
-        page.scale.exportTo(scaler.scale);
+        scaler.scale.exportTo(page.scale);
         Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(scaler, parent, false));
     }
 
@@ -141,7 +141,7 @@ public class OnboardingPage extends AnnotatedImportOnlyWidget {
         OnboardingPage page = nextPage.getValue().equals("pages/front.gui") ? new OnboardingWelcomePage(scale.getValue()) : new OnboardingPage(nextPage.getValue(), scale.getValue());
         Scaler scaler = new Scaler();
         scaler.child.setValue(page);
-        page.scale.exportTo(scaler.scale);
+        scaler.scale.exportTo(page.scale);
         Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(scaler, parent, false));
     }
 }
