@@ -45,6 +45,7 @@ public class LoaderConfig implements LoaderSettings {
         config.add("remoteBranch", "$default");
         config.add("remoteVersion", "latest");
         config.add("splash", false);
+        config.add("diagnostics", true);
         instance = new LoaderConfig(config);
         return instance;
     }
@@ -81,6 +82,16 @@ public class LoaderConfig implements LoaderSettings {
     @Override
     public void setSplash(boolean splash) {
         config.set("splash", splash);
+    }
+
+    @Override
+    public boolean isDiagnostics() {
+        return config.get("diagnostics") instanceof Boolean diagnostics && diagnostics;
+    }
+
+    @Override
+    public void setDiagnostics(boolean diagnostics) {
+        config.set("diagnostics", diagnostics);
     }
 
     @Override

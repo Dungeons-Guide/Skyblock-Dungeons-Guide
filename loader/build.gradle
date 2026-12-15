@@ -3,6 +3,7 @@ plugins {
     id "idea"
     id "java"
     id "dev.architectury.loom-no-remap"
+    id "com.gradleup.shadow"
 }
 
 version = "5.2.0"
@@ -48,6 +49,7 @@ dependencies {
     bundled "org.json:json:20240303"
     bundled "com.electronwill.night-config:toml:3.9.0"
     bundled "org.commonmark:commonmark:0.33.0"
+    bundled "io.sentry:sentry:8.67.0"
 
     compileOnly "me.djtheredstoner:DevAuth-fabric:1.2.2"
     compileOnly "me.djtheredstoner:DevAuth-common:1.2.2"
@@ -56,14 +58,6 @@ dependencies {
 
     localRuntime "net.fabricmc.fabric-api:fabric-api:0.161.1+26.2"
     localRuntime "me.djtheredstoner:DevAuth-fabric:1.2.2"
-}
-
-// include is not transitive, so every resolved library of `bundled` gets nested
-afterEvaluate {
-    configurations.bundled.resolvedConfiguration.resolvedArtifacts.each {
-        def id = it.moduleVersion.id
-        dependencies.add("include", "${id.group}:${id.name}:${id.version}")
-    }
 }
 
 loom {
@@ -78,6 +72,18 @@ loom {
     }
 }
 
+ext.genOutputDir = layout.buildDirectory.dir("generated-resources").get().asFile
+task generateLoaderMeta {
+    ext.outputFile = file("$genOutputDir/loaderMeta.properties")
+    def sentryDsn = project.findProperty("sentryDsn") ?: System.getenv("SENTRY_DSN") ?: ""
+    inputs.property "sentryDsn", sentryDsn
+    outputs.file(outputFile)
+    doLast {
+        outputFile.text = "SENTRY_DSN=${sentryDsn}"
+    }
+}
+sourceSets.main.output.dir genOutputDir, builtBy: generateLoaderMeta
+
 processResources {
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {
@@ -89,13 +95,29 @@ tasks.withType(JavaCompile) {
     options.encoding = "UTF-8"
 }
 
+jar {
+    archiveClassifier = "dev"
+}
+
+tasks.shadowJar {
+    archiveClassifier = ""
+    exclude "META-INF/versions/**"
+    configurations = [project.configurations.bundled]
+    mergeServiceFiles()
+
+    enableAutoRelocation = true
+    relocationPrefix = "kr.syeyoung.dungeonsguide.loader.libs"
+}
+
+tasks.assemble.dependsOn tasks.shadowJar
+
 signing {
     required(project.findProperty("dg.dosign") == "true")
     useGpgCmd()
-    sign tasks.jar
+    sign tasks.shadowJar
 }
 
 artifacts {
-    remappedMod(tasks.jar)
-    unmappedMod(tasks.jar)
+    remappedMod(tasks.shadowJar)
+    unmappedMod(tasks.shadowJar)
 }

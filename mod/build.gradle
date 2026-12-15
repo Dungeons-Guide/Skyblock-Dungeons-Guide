@@ -3,6 +3,7 @@ plugins {
     id "idea"
     id "java"
     id "dev.architectury.loom-no-remap"
+    id "com.gradleup.shadow"
     id "com.google.protobuf" version "0.10.1"
 }
 
@@ -72,15 +73,6 @@ dependencies {
 
     localRuntime project(":loader")
     localRuntime "me.djtheredstoner:DevAuth-fabric:1.2.2"
-}
-
-// include is not transitive, so every resolved library of `bundled` gets nested
-afterEvaluate {
-    configurations.bundled.resolvedConfiguration.resolvedArtifacts.each {
-        def id = it.moduleVersion.id
-        if (id.group == "org.slf4j") return // provided by minecraft
-        dependencies.add("include", "${id.group}:${id.name}:${id.version}")
-    }
 }
 
 sourceSets.main.java {
@@ -175,16 +167,32 @@ tasks.register("buildNatives", Copy) {
 }
 
 jar {
-    archiveClassifier = "mod"
+    archiveClassifier = "dev"
 }
+
+tasks.shadowJar {
+    archiveClassifier = "mod"
+    exclude "META-INF/versions/**"
+    configurations = [project.configurations.bundled]
+    mergeServiceFiles()
+
+    enableAutoRelocation = true
+    relocationPrefix = "kr.syeyoung.dungeonsguide.libs"
+
+    dependencies {
+        exclude(dependency("org.slf4j:.*")) // provided by minecraft
+    }
+}
+
+tasks.assemble.dependsOn tasks.shadowJar
 
 signing {
     required(project.findProperty("dg.dosign") == "true")
     useGpgCmd()
-    sign tasks.jar
+    sign tasks.shadowJar
 }
 
 artifacts {
-    remappedMod(tasks.jar)
-    unmappedMod(tasks.jar)
+    remappedMod(tasks.shadowJar)
+    unmappedMod(tasks.shadowJar)
 }

@@ -20,7 +20,9 @@ package kr.syeyoung.dungeonsguide.mod.features.impl.etc;
 
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
+import com.google.gson.JsonObject;
 import io.sentry.Sentry;
+import kr.syeyoung.dungeonsguide.loader.api.LoaderSettings;
 import kr.syeyoung.dungeonsguide.mod.online.update.LoaderInfo;
 import kr.syeyoung.dungeonsguide.mod.online.privacy.ConsentManager;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
@@ -49,6 +51,15 @@ public class FeatureCollectDiagnostics extends SimpleFeature {
     public void setEnabled(boolean enabled) {
         super.setEnabled(enabled);
         ConsentManager.getInstance().set(ConsentManager.DIAGNOSTICS, enabled ? ConsentManager.DIAGNOSTICS_VERSION : 0);
+        if (!FabricLoader.getInstance().isModLoaded("dungeonsguide_loader") || LoaderSettings.getInstance() == null) return;
+        LoaderSettings.getInstance().setDiagnostics(enabled);
+    }
+
+    @Override
+    public JsonObject saveConfig() {
+        if (FabricLoader.getInstance().isModLoaded("dungeonsguide_loader") && LoaderSettings.getInstance() != null)
+            LoaderSettings.getInstance().save();
+        return super.saveConfig();
     }
 
     @Override

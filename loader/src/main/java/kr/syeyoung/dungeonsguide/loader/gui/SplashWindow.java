@@ -39,7 +39,7 @@ import java.util.function.Consumer;
 
 public class SplashWindow implements AutoCloseable {
     private sealed interface ToWindow extends Serializable {}
-    private record Show(String text, String warning) implements ToWindow {}
+    private record Show(String text, String warning, boolean choosable) implements ToWindow {}
     private record Ask(long showMillis) implements ToWindow {}
 
     private sealed interface ToGame extends Serializable {}
@@ -47,9 +47,9 @@ public class SplashWindow implements AutoCloseable {
 
     private final ForkedJvm jvm;
 
-    public SplashWindow(String text, String warning) throws IOException {
+    public SplashWindow(String text, String warning, boolean choosable) throws IOException {
         jvm = new ForkedJvm(SplashWindow.class);
-        jvm.send(new Show(text, warning));
+        jvm.send(new Show(text, warning, choosable));
     }
 
     public boolean waitForChoose(long showMillis, long timeoutMillis) throws IOException {
@@ -128,23 +128,36 @@ public class SplashWindow implements AutoCloseable {
             frame.setResizable(false);
             JPanel root = (JPanel) frame.getContentPane();
             root.setBackground(new Color(0x111111));
-            root.setLayout(new GridLayout(0, 1));
-            root.add(new JLabel(show.text(), SwingConstants.CENTER));
+            root.setLayout(new BorderLayout(20, 0));
+            JLabel logo = new JLabel(new ImageIcon(icon.getScaledInstance(64, 64, Image.SCALE_SMOOTH)));
+            logo.setVerticalAlignment(SwingConstants.TOP);
+            root.add(new Padding(new Insets(20, 20, 0, 0), logo), BorderLayout.WEST);
+            JPanel lines = new JPanel(new GridLayout(0, 1));
+            lines.setOpaque(false);
+            JLabel title = new JLabel("Dungeons Guide");
+            title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+            lines.add(title);
+            lines.add(new JLabel(show.text()));
             if (show.warning() != null) {
-                JLabel warning = new JLabel(show.warning(), SwingConstants.CENTER);
+                JLabel warning = new JLabel(show.warning());
                 warning.setForeground(new Color(0xFFAA00));
-                root.add(warning);
+                lines.add(warning);
             }
-            JLabel hint = new JLabel("Hold Shift to choose version", SwingConstants.CENTER);
-            hint.setForeground(new Color(0xAAAAAA));
-            root.add(hint);
-            frame.setSize(560, show.warning() == null ? 120 : 160);
+            if (show.choosable()) {
+                JLabel hint = new JLabel("Hold Shift to choose version");
+                hint.setForeground(new Color(0xAAAAAA));
+                lines.add(hint);
+            }
+            root.add(new Padding(new Insets(15, 0, 15, 20), lines), BorderLayout.CENTER);
+            frame.setSize(560, 40 + 30 * lines.getComponentCount());
             frame.setLocationRelativeTo(null);
-            KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
-                if (e.getID() != KeyEvent.KEY_PRESSED || e.getKeyCode() != KeyEvent.VK_SHIFT) return false;
-                if (answered.compareAndSet(false, true)) send.accept(new Choose(true));
-                return false;
-            });
+            if (show.choosable()) {
+                KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
+                    if (e.getID() != KeyEvent.KEY_PRESSED || e.getKeyCode() != KeyEvent.VK_SHIFT) return false;
+                    if (answered.compareAndSet(false, true)) send.accept(new Choose(true));
+                    return false;
+                });
+            }
             frame.setVisible(true);
             frame.toFront();
             frame.requestFocus();

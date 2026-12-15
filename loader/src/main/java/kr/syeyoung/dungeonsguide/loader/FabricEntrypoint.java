@@ -33,14 +33,20 @@ import kr.syeyoung.dungeonsguide.loader.source.IDGSource;
 import kr.syeyoung.dungeonsguide.loader.source.JarSource;
 import kr.syeyoung.dungeonsguide.loader.source.LocalSource;
 import kr.syeyoung.dungeonsguide.loader.source.RemoteSource;
+import io.sentry.Sentry;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
+import net.fabricmc.loader.impl.FormattedException;
+import net.fabricmc.loader.impl.launch.FabricLauncherBase;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.nio.file.Path;
+import java.util.Properties;
 
 public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializer {
     public static final String DOMAIN = "https://api.dungeons.guide";
@@ -68,6 +74,29 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
             return;
         }
 
+        String sentryDsn = "";
+        try (InputStream in = FabricEntrypoint.class.getResourceAsStream("/loaderMeta.properties")) {
+            if (in != null) {
+                Properties meta = new Properties();
+                meta.load(in);
+                sentryDsn = meta.getProperty("SENTRY_DSN", "");
+            }
+        } catch (IOException e) {
+            logger.warn("Failed to read loaderMeta.properties", e);
+        }
+        if (config.isDiagnostics() && !sentryDsn.isEmpty()) {
+            String dsn = sentryDsn;
+            Sentry.init(options -> {
+                options.setDsn(dsn);
+                options.setRelease("dungeonsguide-loader@" + FabricLoader.getInstance().getModContainer("dungeonsguide_loader").orElseThrow().getMetadata().getVersion().getFriendlyString());
+                options.setSendDefaultPii(false);
+                options.setAttachServerName(false);
+                options.setEnableUncaughtExceptionHandler(false);
+                options.setEnableAutoSessionTracking(false);
+                options.setTag("minecraft", LoaderMeta.MINECRAFT);
+            });
+        }
+
         ChainLoader loader = new ChainLoader(extractDir);
         try {
             IDGSource source = null;
@@ -86,7 +115,7 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
                         String version = System.getProperty("version", config.getRemoteVersion());
                         SplashWindow signingIn = null;
                         try {
-                            signingIn = new SplashWindow("Signing in…", null);
+                            signingIn = new SplashWindow("Signing in…", null, true);
                         } catch (IOException e) {
                             logger.warn("Failed to show the splash", e);
                         }
@@ -129,7 +158,7 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
             }
 
             if (!choose && (config.isSplash() || source instanceof JarSource jarSource && jarSource.getWarning() != null)) {
-                try (SplashWindow splash = new SplashWindow("Loading Dungeons Guide " + source.sourceName() + ":" + source.version(), source instanceof JarSource jarSource ? jarSource.getWarning() : null)) {
+                try (SplashWindow splash = new SplashWindow("Loading Dungeons Guide " + source.sourceName() + ":" + source.version(), source instanceof JarSource jarSource ? jarSource.getWarning() : null, config.isSplash())) {
                     choose = splash.waitForChoose(2000, 10000);
                 } catch (IOException e) {
                     logger.warn("Failed to show the splash", e);
@@ -137,7 +166,7 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
             }
 
             if (choose && !AuthManager.getInstance().isInitialized()) {
-                try (SplashWindow signingIn = new SplashWindow("Signing in…", null)) {
+                try (SplashWindow signingIn = new SplashWindow("Signing in…", null, true)) {
                     AuthManager.getInstance().init();
                 } catch (IOException e) {
                     logger.warn("Failed to show the splash", e);
@@ -155,6 +184,15 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
 
             loader.load(source);
             chainLoader = loader;
+        } catch (FormattedException e) {
+            try {
+                Method handleFormattedException = FabricLauncherBase.class.getDeclaredMethod("handleFormattedException", FormattedException.class);
+                handleFormattedException.setAccessible(true);
+                handleFormattedException.invoke(null, e);
+            } catch (ReflectiveOperationException e2) {
+                e.addSuppressed(e2);
+                throw e;
+            }
         } catch (MandatoryVersionException e) {
             logger.error("Dungeons Guide needs a mandatory update", e);
             try (MandatoryUpdateWindow window = new MandatoryUpdateWindow()) {
@@ -164,6 +202,8 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
             }
         } catch (DungeonsGuideLoadingException e) {
             logger.error("Failed to load Dungeons Guide", e);
+            Sentry.captureException(e);
+            Sentry.flush(2000);
             try (ErrorWindow error = new ErrorWindow(e)) {
                 error.waitForContinue();
             } catch (IOException e2) {
@@ -179,6 +219,8 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
             chainLoader.initialize();
         } catch (DungeonsGuideLoadingException e) {
             logger.error("Failed to initialize Dungeons Guide", e);
+            Sentry.captureException(e);
+            Sentry.flush(2000);
             try (ErrorWindow error = new ErrorWindow(e)) {
                 error.waitForContinue();
             } catch (IOException e2) {

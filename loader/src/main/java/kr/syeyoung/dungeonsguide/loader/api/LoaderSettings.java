@@ -30,5 +30,9 @@ public interface LoaderSettings {
 
     void setSplash(boolean splash);
 
+    boolean isDiagnostics();
+
+    void setDiagnostics(boolean diagnostics);
+
     void save();
 }

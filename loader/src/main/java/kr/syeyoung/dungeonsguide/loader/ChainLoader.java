@@ -24,6 +24,11 @@ import kr.syeyoung.dungeonsguide.loader.source.RemoteSource;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
+import net.fabricmc.loader.api.metadata.ModDependency;
+import net.fabricmc.loader.impl.FormattedException;
+import net.fabricmc.loader.impl.util.Localization;
+import net.fabricmc.loader.impl.util.StringUtil;
 import net.fabricmc.loader.impl.FabricLoaderImpl;
 import net.fabricmc.loader.impl.ModContainerImpl;
 import net.fabricmc.loader.impl.discovery.ModCandidateImpl;
@@ -62,6 +67,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class ChainLoader {
     private static final Logger logger = LogManager.getLogger("DungeonsGuideLoader");
@@ -93,6 +99,23 @@ public class ChainLoader {
                 metadata = ModMetadataParser.parseMetadata(in, jar.toString(), Collections.emptyList(), new VersionOverrides(), new DependencyOverrides(FabricLoader.getInstance().getConfigDir()), FabricLoader.getInstance().isDevelopmentEnvironment());
             }
 
+            StringBuilder errors = new StringBuilder();
+            Method formatVersionRequirements = Class.forName("net.fabricmc.loader.impl.discovery.ResultAnalyzer").getDeclaredMethod("formatVersionRequirements", Collection.class);
+            formatVersionRequirements.setAccessible(true);
+            String mod = String.format("%s '%s' (%s)", Localization.format("resolution.type.mod"), metadata.getName(), metadata.getId());
+            for (ModDependency dependency : metadata.getDependencies()) {
+                if (dependency.getKind() != ModDependency.Kind.DEPENDS) continue;
+                Optional<ModContainer> installed = FabricLoader.getInstance().getModContainer(dependency.getModId());
+                if (installed.isPresent() && dependency.matches(installed.get().getMetadata().getVersion())) continue;
+                String requirement = (String) formatVersionRequirements.invoke(null, dependency.getVersionIntervals());
+                errors.append("\n - ").append(StringUtil.capitalize(installed.isPresent()
+                        ? Localization.format("resolution.depends.mismatch", mod, metadata.getVersion().getFriendlyString(),
+                                String.format("%s '%s' (%s)", Localization.format("resolution.type.mod"), installed.get().getMetadata().getName(), dependency.getModId()),
+                                requirement, installed.get().getMetadata().getVersion().getFriendlyString(), 1)
+                        : Localization.format("resolution.depends.missing", mod, metadata.getVersion().getFriendlyString(), dependency.getModId(), requirement)));
+            }
+            if (!errors.isEmpty()) throw FormattedException.ofLocalized("exception.incompatible", errors.toString());
+
             Files.createDirectories(extractDir.resolve("jars"));
             for (NestedJarEntry nested : metadata.getJars()) {
                 Path nestedJar = root.resolve(nested.getFile());
@@ -122,7 +145,7 @@ public class ChainLoader {
                     ClassTweakerReader.create(FabricLoaderImpl.INSTANCE.getClassTweaker()).read(reader, FabricLauncherBase.getLauncher().getMappingConfiguration().getRuntimeNamespace());
                 }
             }
-        } catch (IOException | ParseMetadataException | ClassTweakerFormatException | JSONException e) {
+        } catch (IOException | ParseMetadataException | ClassTweakerFormatException | JSONException | ReflectiveOperationException e) {
             throw new DungeonsGuideLoadingException(source.sourceName() + ":" + source.version(), e);
         }
 

@@ -98,7 +98,7 @@ tasks.build.dependsOn tasks.signStandaloneJar
 
 task releaseJars(type: Copy) {
     group = "build"
-    dependsOn ":mod:build", ":loader:build", ":mod:signJar", ":loader:signJar", tasks.signStandaloneJar, signBundledMod
+    dependsOn ":mod:build", ":loader:build", ":mod:signShadowJar", ":loader:signShadowJar", tasks.signStandaloneJar, signBundledMod
     into layout.buildDirectory.dir("release")
     from(tasks.standaloneJar)
     from(tasks.standaloneJar.archiveFile.map { it.asFile.path + ".asc" })
