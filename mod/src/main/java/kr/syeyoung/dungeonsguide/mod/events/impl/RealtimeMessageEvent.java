@@ -23,7 +23,6 @@ import kr.syeyoung.dungeonsguide.proto.ServerEvent;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-/** A frame from the realtime socket, fired on the client thread. */
 @AllArgsConstructor @Getter
 public class RealtimeMessageEvent extends DGEvent {
     private final ServerEvent message;

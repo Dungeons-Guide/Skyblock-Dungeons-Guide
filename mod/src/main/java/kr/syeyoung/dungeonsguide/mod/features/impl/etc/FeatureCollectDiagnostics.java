@@ -84,6 +84,19 @@ public class FeatureCollectDiagnostics extends SimpleFeature {
 
     @Override
     public void init() {
+        if (!VersionInfo.SENTRY_DSN.isEmpty()) {
+            LoaderInfo loaderInfo = LoaderInfo.current();
+            Sentry.init(options -> {
+                options.setDsn(VersionInfo.SENTRY_DSN);
+                options.setRelease("dungeonsguide@" + VersionInfo.VERSION);
+                options.setEnvironment(loaderInfo != null && loaderInfo.branch() != null ? loaderInfo.branch() : VersionInfo.BRANCH);
+                options.setSendDefaultPii(false);
+                options.setEnableUncaughtExceptionHandler(false);
+                options.setEnableAutoSessionTracking(false);
+                options.setTag("minecraft", FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString());
+                options.setTag("source", loaderInfo != null ? loaderInfo.source() : "mods");
+            });
+        }
         if (!this.<Boolean>getParameter("prompted").getValue()) {
             Scaler scaler = new Scaler();
             scaler.scale.setValue((double) Minecraft.getInstance().getWindow().getGuiScale());
@@ -101,10 +114,9 @@ public class FeatureCollectDiagnostics extends SimpleFeature {
         executorService.execute(() -> FeatureRegistry.COLLECT_ERRORS.sendLogActually(t));
     }
 
-    /** Sentry project dg-mod through api.dungeons.guide/v3/telemetry; off when the build has no SENTRY_DSN. */
     private void sendLogActually(Throwable t) {
         if (!isEnabled()) return;
-        if (VersionInfo.SENTRY_DSN.isEmpty()) return;
+        if (!Sentry.isEnabled()) return;
         if (!ConsentManager.getInstance().hasAccepted(ConsentManager.PRIVACY, ConsentManager.PRIVACY_VERSION)) return;
 
         StringWriter sw = new StringWriter();
@@ -115,18 +127,6 @@ public class FeatureCollectDiagnostics extends SimpleFeature {
         }
         lastSent.put(trace, System.currentTimeMillis());
 
-        if (!Sentry.isEnabled()) {
-            LoaderInfo loaderInfo = LoaderInfo.current();
-            Sentry.init(options -> {
-                options.setDsn(VersionInfo.SENTRY_DSN);
-                options.setRelease("dungeonsguide@" + VersionInfo.VERSION);
-                options.setEnvironment(loaderInfo != null && loaderInfo.branch() != null ? loaderInfo.branch() : VersionInfo.BRANCH);
-                options.setSendDefaultPii(false);
-                options.setEnableUncaughtExceptionHandler(false);
-                options.setTag("minecraft", FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString());
-                options.setTag("source", loaderInfo != null ? loaderInfo.source() : "mods");
-            });
-        }
         Sentry.captureException(t);
     }
 }

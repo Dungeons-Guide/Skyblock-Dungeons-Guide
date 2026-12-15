@@ -33,7 +33,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
-/** The policy versions the player accepted, kept on this computer and sent with every request (v3 has no consent on the server). */
 public class ConsentManager {
     public static final String PRIVACY = "privacy";
     public static final int PRIVACY_VERSION = 1;
@@ -66,7 +65,6 @@ public class ConsentManager {
         return accepted.getOrDefault(document, 0) >= version;
     }
 
-    /** X-DG-Consent: {@code document=version,...}, or null when nothing is accepted. */
     public synchronized String header() {
         if (accepted.isEmpty()) return null;
         return accepted.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).collect(Collectors.joining(","));

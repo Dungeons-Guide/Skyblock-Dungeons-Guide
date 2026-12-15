@@ -21,6 +21,10 @@ package kr.syeyoung.dungeonsguide.mod.realtime;
 import com.google.common.base.Throwables;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.google.protobuf.InvalidProtocolBufferException;
+import io.sentry.BaggageHeader;
+import io.sentry.Sentry;
+import io.sentry.SentryTraceHeader;
+import io.sentry.W3CTraceparentHeader;
 import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
 import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
 import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;
@@ -48,7 +52,6 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** The v3 realtime WebSocket: binary ClientEvent / ServerEvent frames (Dungeons-Guide/protocol realtime.proto). */
 public class RealtimeManager {
     private static final Logger logger = LogManager.getLogger("RealtimeManager");
     public static final String URL = "wss://api.dungeons.guide/v3/ws";
@@ -78,10 +81,15 @@ public class RealtimeManager {
         return current != null && current.isOpen();
     }
 
-    /** Sends [event] with a fresh id, dropped when not connected (the state is sent again on RealtimeConnectedEvent). */
     public void send(ClientEvent.Builder event) {
         WebSocketClient current = connection;
         if (current == null || !current.isOpen()) return;
+        if (Sentry.isEnabled()) {
+            SentryTraceHeader trace = Sentry.getTraceparent();
+            if (trace != null) event.setTraceparent(new W3CTraceparentHeader(trace.getTraceId(), trace.getSpanId(), trace.isSampled()).getValue());
+            BaggageHeader baggage = Sentry.getBaggage();
+            if (baggage != null) event.setBaggage(baggage.getValue());
+        }
         current.send(event.setId(Long.toString(nextId.incrementAndGet())).build().toByteArray());
     }
 
@@ -154,6 +162,13 @@ public class RealtimeManager {
         client.addHeader("User-Agent", "DungeonsGuide/" + VersionInfo.VERSION);
         String consent = ConsentManager.getInstance().header();
         if (consent != null) client.addHeader("X-DG-Consent", consent);
+        if (Sentry.isEnabled()) {
+            SentryTraceHeader trace = Sentry.getTraceparent();
+            W3CTraceparentHeader traceparent = trace == null ? null : new W3CTraceparentHeader(trace.getTraceId(), trace.getSpanId(), trace.isSampled());
+            if (traceparent != null) client.addHeader(traceparent.getName(), traceparent.getValue());
+            BaggageHeader baggage = Sentry.getBaggage();
+            if (baggage != null) client.addHeader(baggage.getName(), baggage.getValue());
+        }
         connection = client;
         client.connect();
     }

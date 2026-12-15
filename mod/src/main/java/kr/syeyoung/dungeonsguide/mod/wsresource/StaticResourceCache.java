@@ -32,11 +32,10 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Small values from the public Dungeons-Guide/resources repo, served at resources.dungeons.guide by file name. */
 public class StaticResourceCache {
     public static final StaticResourceCache INSTANCE = new StaticResourceCache();
     private static final Logger logger = LogManager.getLogger("StaticResourceCache");
-    public static final String URL = "https://resources.dungeons.guide/";
+    public static final String URL = "https://static.dungeons.guide/";
 
     private final Map<String, CompletableFuture<StaticResource>> staticResourceRequest = new ConcurrentHashMap<>();
 

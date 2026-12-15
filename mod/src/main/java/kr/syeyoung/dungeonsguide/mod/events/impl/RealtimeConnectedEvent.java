@@ -20,6 +20,5 @@ package kr.syeyoung.dungeonsguide.mod.events.impl;
 
 import kr.syeyoung.dungeonsguide.mod.events.DGEvent;
 
-/** The realtime socket (re)connected: send what the server should know again (Watch, party Join). */
 public class RealtimeConnectedEvent extends DGEvent {
 }

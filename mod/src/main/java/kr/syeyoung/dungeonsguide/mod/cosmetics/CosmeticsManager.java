@@ -83,7 +83,6 @@ public class CosmeticsManager {
             .setThreadFactory(DungeonsGuide.THREAD_FACTORY)
             .setNameFormat("DG-Cosmetics-%d").build()));
 
-    /** What the player owns and wears: GET /v3/cosmetics/me. Owned cosmetics become the player's perms. */
     public void requestCosmetics() {
         String token = AuthManager.getInstance().getWorkingTokenOrNull();
         if (token == null) return;
@@ -155,7 +154,6 @@ public class CosmeticsManager {
         Minecraft.getInstance().execute(() -> applyWorn(Minecraft.getInstance().getUser().getProfileId(), worn));
     }
 
-    // v3 cosmetic: {"slot", "style" | "input"}; the slot is the old cosmetic type and style / input carry the old data string
     private static CosmeticData toCosmeticData(String feature, JSONObject cosmetic, Object input) {
         CosmeticData cosmeticData = new CosmeticData();
         cosmeticData.setId(UUID.nameUUIDFromBytes(feature.getBytes(StandardCharsets.UTF_8)));
@@ -165,7 +163,6 @@ public class CosmeticsManager {
         return cosmeticData;
     }
 
-    /** Replaces what [player] wears with v3's worn JSON: {"<slot>": {"feature", "cosmetic", "input"}}. */
     private void applyWorn(UUID player, JSONObject worn) {
         activeCosmeticMap.values().removeIf(activeCosmetic -> activeCosmetic.getPlayerUID().equals(player));
         String username = player.equals(Minecraft.getInstance().getUser().getProfileId()) ? Minecraft.getInstance().getUser().getName() : playerNames.get(player);

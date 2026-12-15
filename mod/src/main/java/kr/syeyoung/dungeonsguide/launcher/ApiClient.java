@@ -18,6 +18,10 @@
 
 package kr.syeyoung.dungeonsguide.launcher;
 
+import io.sentry.BaggageHeader;
+import io.sentry.Sentry;
+import io.sentry.SentryTraceHeader;
+import io.sentry.W3CTraceparentHeader;
 import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
 import kr.syeyoung.dungeonsguide.mod.VersionInfo;
 import org.json.JSONObject;
@@ -43,6 +47,13 @@ public class ApiClient {
         if (token != null) connection.setRequestProperty("Authorization", "Bearer " + token);
         String consent = ConsentManager.getInstance().header();
         if (consent != null) connection.setRequestProperty("X-DG-Consent", consent);
+        if (Sentry.isEnabled()) {
+            SentryTraceHeader trace = Sentry.getTraceparent();
+            W3CTraceparentHeader traceparent = trace == null ? null : new W3CTraceparentHeader(trace.getTraceId(), trace.getSpanId(), trace.isSampled());
+            if (traceparent != null) connection.setRequestProperty(traceparent.getName(), traceparent.getValue());
+            BaggageHeader baggage = Sentry.getBaggage();
+            if (baggage != null) connection.setRequestProperty(baggage.getName(), baggage.getValue());
+        }
         connection.setConnectTimeout(3000);
         connection.setReadTimeout(5000);
         return connection;
