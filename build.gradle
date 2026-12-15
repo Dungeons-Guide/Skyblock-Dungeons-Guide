@@ -94,8 +94,6 @@ signing {
     sign standaloneJar
 }
 
-tasks.build.dependsOn tasks.signStandaloneJar
-
 task releaseJars(type: Copy) {
     group = "build"
     dependsOn ":mod:build", ":loader:build", ":mod:signShadowJar", ":loader:signShadowJar", tasks.signStandaloneJar, signBundledMod
