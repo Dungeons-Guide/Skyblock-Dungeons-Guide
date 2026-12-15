@@ -172,9 +172,12 @@ task publishNightly {
             return response.body()
         }
 
-        def created = new groovy.json.JsonSlurper().parseText(send(java.net.http.HttpRequest.newBuilder(URI.create(api + "/branches/alpha/versions"))
-                .header("Content-Type", "application/json")
-                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(groovy.json.JsonOutput.toJson([name: versionName])))))
+        def created = json.parseText(send(java.net.http.HttpRequest.newBuilder(URI.create(api + "/branches/alpha/versions")).GET())).find { it.name == versionName }
+        if (created != null && created.releasedAt != null) throw new GradleException(versionName + " is already released on alpha")
+        if (created == null)
+            created = json.parseText(send(java.net.http.HttpRequest.newBuilder(URI.create(api + "/branches/alpha/versions"))
+                    .header("Content-Type", "application/json")
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(groovy.json.JsonOutput.toJson([name: versionName])))))
         def versionUrl = api + "/versions/" + created.id
 
         def boundary = "dg" + UUID.randomUUID().toString().replace("-", "")
