@@ -46,6 +46,7 @@ public class PlayerManager {
     }
 
     private void sendWatch() {
+        if (!RealtimeManager.getInstance().isConnected()) return;
         RealtimeManager.getInstance().send(ClientEvent.newBuilder().setWatch(Watch.newBuilder()
                 .addAllPlayers(watched.stream().limit(MAX_WATCHED).map(UUID::toString).toList())));
     }

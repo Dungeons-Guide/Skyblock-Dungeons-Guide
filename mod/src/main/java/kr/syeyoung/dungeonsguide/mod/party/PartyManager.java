@@ -449,7 +449,7 @@ public class PartyManager {
         if (partyContext != null) {
             getPartyContext().setPartyExistHypixel(false);
             if (getPartyContext().isSelfSolo()) return;
-            if (getPartyContext().getPartyID() != null)
+            if (getPartyContext().getPartyID() != null && RealtimeManager.getInstance().isConnected())
                 RealtimeManager.getInstance().send(ClientEvent.newBuilder().setParty(PartyCommand.newBuilder().setLeave(PartyCommand.Leave.getDefaultInstance())));
         }
 

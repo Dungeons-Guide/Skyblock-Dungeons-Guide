@@ -42,7 +42,6 @@ import net.minecraft.client.Minecraft;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.java_websocket.client.WebSocketClient;
-import org.java_websocket.exceptions.WebsocketNotConnectedException;
 import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.URI;
@@ -86,18 +85,14 @@ public class RealtimeManager {
 
     public void send(ClientEvent.Builder event) {
         WebSocketClient current = connection;
-        if (current == null || !current.isOpen()) return;
+        if (current == null || !current.isOpen()) throw new IllegalStateException("Realtime not connected");
         if (Sentry.isEnabled()) {
             SentryTraceHeader trace = Sentry.getTraceparent();
             if (trace != null) event.setTraceparent(new W3CTraceparentHeader(trace.getTraceId(), trace.getSpanId(), trace.isSampled()).getValue());
             BaggageHeader baggage = Sentry.getBaggage();
             if (baggage != null) event.setBaggage(baggage.getValue());
         }
-        try {
-            current.send(event.setId(Long.toString(nextId.incrementAndGet())).build().toByteArray());
-        } catch (WebsocketNotConnectedException e) {
-            logger.warn("Realtime socket closed while sending, dropped {}", event.getEventCase());
-        }
+        current.send(event.setId(Long.toString(nextId.incrementAndGet())).build().toByteArray());
     }
 
     @SubscribeEvent
@@ -110,6 +105,7 @@ public class RealtimeManager {
 
     @SubscribeEvent
     public void onConsentChanged(ConsentChangedEvent event) {
+        if (!isConnected()) return;
         send(ClientEvent.newBuilder().setConsent(ConsentUpdate.newBuilder().putAllAccepted(ConsentManager.getInstance().getAccepted())));
     }
 
@@ -193,7 +189,14 @@ public class RealtimeManager {
     }
 
     public void init() {
-        executor.scheduleAtFixedRate(() -> send(ClientEvent.newBuilder().setPing(Ping.getDefaultInstance())), PING_INTERVAL_SECONDS, PING_INTERVAL_SECONDS, TimeUnit.SECONDS);
+        executor.scheduleAtFixedRate(() -> {
+            if (!isConnected()) return;
+            try {
+                send(ClientEvent.newBuilder().setPing(Ping.getDefaultInstance()));
+            } catch (RuntimeException e) {
+                logger.warn("Realtime ping failed with message {}", String.valueOf(Throwables.getRootCause(e)));
+            }
+        }, PING_INTERVAL_SECONDS, PING_INTERVAL_SECONDS, TimeUnit.SECONDS);
         executor.execute(this::connect);
     }
 }
