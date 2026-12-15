@@ -97,6 +97,14 @@ import org.apache.commons.lang3.tuple.Pair;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
+import kr.syeyoung.dungeonsguide.mod.online.api.ApiClient;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.json.JSONException;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -104,43 +112,13 @@ import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
 public class FeatureCollectDungeonRooms extends SimpleFeature {
+    private static final Logger logger = LogManager.getLogger("DungeonsGuide");
+
     public FeatureCollectDungeonRooms() {
-        super("Misc", "Collect Dungeon Data", "Enable to allow sending anything inside dungeon to developers server\n\nThis option is to rebuild dungeon room data to implement better features\n\nDisable to opt out of it","etc.collectdungeon", false);
+        super("Privacy", "Collect Dungeon Data", "Enable to allow sending anything inside dungeon to developers server\n\nThis option is to rebuild dungeon room data to implement better features\n\nDisable to opt out of it","etc.collectdungeon", true);
         addParameter("prompted", new FeatureParameter<Boolean>("prompted", "Was this prompted?", "Did this feature prompt for user apporval yet?", false, TCBoolean.INSTANCE));
     }
 
-
-    public class WidgetUserApproval extends AnnotatedImportOnlyWidget {
-        public WidgetUserApproval() {
-            super(Identifier.parse("dungeonsguide:gui/collect_rooms_approval.gui"));
-        }
-
-        @On(functionName = "approve")
-        public void onApprove() {
-            FeatureCollectDungeonRooms.this.<Boolean>getParameter("prompted").setValue(true);
-            FeatureCollectDungeonRooms.this.setEnabled(true);
-            Minecraft.getInstance().gui.setScreen(null);
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        }
-
-        @On(functionName = "deny")
-        public void onDeny() {
-            FeatureCollectDungeonRooms.this.<Boolean>getParameter("prompted").setValue(true);
-            FeatureCollectDungeonRooms.this.setEnabled(false);
-            Minecraft.getInstance().gui.setScreen(null);
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        }
-    }
-
-    @Override
-    public void init() {
-        if (!this.<Boolean>getParameter("prompted").getValue()) {
-            Scaler scaler = new Scaler();
-            scaler.scale.setValue((double) Minecraft.getInstance().getWindow().getGuiScale());
-            scaler.child.setValue(new FeatureCollectDungeonRooms.WidgetUserApproval());
-            GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(scaler, null, false));
-        }
-    }
 
     private Map<Integer, EntityData> entityDataMap = new HashMap<>();
     private Map<ChunkPos, ChunkData> initialChunkDataMap = new HashMap<>();
@@ -371,6 +349,7 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         if (initialChunkDataMap.containsKey(chunk.getPos())) return;
 
         LevelChunkSection[] sections = chunk.getSections();
+        if (Arrays.stream(sections).allMatch(LevelChunkSection::hasOnlyAir)) return;
         LevelChunkSection[] copies = new LevelChunkSection[sections.length];
         for (int i = 0; i < sections.length; i++) {
             copies[i] = sections[i].copy();
@@ -457,35 +436,58 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
             run.setRot(dungeonRoom.getRoomMatcher().getRotation());
             run.setDungeon(dungeonRoom.getContext().getDungeonName());
             run.setCorrelation(correlationId);
-            run.setMinX(dungeonRoomRoomInfoEntry.getValue().minX);
-            run.setMinZ(dungeonRoomRoomInfoEntry.getValue().minZ);
+            run.setMinX(dungeonRoom.getRoomBounds().getMin().getX());
+            run.setMinZ(dungeonRoom.getRoomBounds().getMin().getZ());
             run.setShape(dungeonRoom.getRoomBounds().getShape());
             run.setColor(dungeonRoom.getColor());
             run.setSecrets(dungeonRoom.getTotalSecrets());
 
             BlockPos min = dungeonRoom.getRoomBounds().getMin();
             BlockPos max = dungeonRoom.getRoomBounds().getMax();
+            boolean allChunksCaptured = true;
+            for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++)
+                for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++)
+                    if (!chunks.containsKey(new ChunkPos(cx, cz))) allChunksCaptured = false;
+            if (!allChunksCaptured) continue;
             finished.add(new FinishedRoom(run, dungeonRoomRoomInfoEntry.getValue(), min, max.getX() - min.getX() + 1, max.getZ() - min.getZ() + 1));
         }
         RegistryAccess registryAccess = event.world.registryAccess();
         writer.execute(() -> {
+            try {
+                JSONObject floors = new JSONObject(ApiClient.get("/v3/rooms/unneeded", null)).getJSONObject("floors");
+                Map<String, Set<String>> fetched = new HashMap<>();
+                for (String floor : floors.keySet()) {
+                    Set<String> uuids = new HashSet<>();
+                    for (Object uuid : floors.getJSONArray(floor)) uuids.add(uuid.toString().toLowerCase(Locale.ROOT));
+                    fetched.put(floor, uuids);
+                }
+                unneeded = fetched;
+            } catch (IOException | JSONException e) {
+                logger.warn("Failed to fetch the unneeded rooms, using the last list", e);
+            }
             for (FinishedRoom room : finished) {
+                if (room.run.getUuid() != null && unneeded.getOrDefault(room.run.getDungeon(), Set.of()).contains(room.run.getUuid().toString())) continue;
                 try {
-                    writeRoom(room, chunks, registryAccess);
-                } catch (Exception e) {
-                    e.printStackTrace();
+                    uploadRoom(room, chunks, registryAccess);
+                } catch (IOException e) {
+                    logger.warn("Failed to upload room {} of {}", room.run.getName(), room.run.getDungeon(), e);
+                } catch (RuntimeException e) {
+                    logger.error("Failed to build room {} of {}", room.run.getName(), room.run.getDungeon(), e);
+                    FeatureCollectDiagnostics.queueSendLogAsync(e);
                 }
             }
         });
     }
 
 
+    private volatile Map<String, Set<String>> unneeded = Map.of();
+
     private static final Executor writer = Executors
             .newSingleThreadExecutor(new ThreadFactoryBuilder()
                     .setThreadFactory(DungeonsGuide.THREAD_FACTORY)
                     .setNameFormat("DG-Room-Collector-%d").build());
 
-    private void writeRoom(FinishedRoom room, Map<ChunkPos, ChunkData> chunks, RegistryAccess registryAccess) throws IOException {
+    private void uploadRoom(FinishedRoom room, Map<ChunkPos, ChunkData> chunks, RegistryAccess registryAccess) throws IOException {
         DynamicOps<JsonElement> ops = registryAccess.createSerializationContext(JsonOps.INSTANCE);
         Gson gson = new GsonBuilder()
                 .disableHtmlEscaping()
@@ -530,9 +532,17 @@ public class FeatureCollectDungeonRooms extends SimpleFeature {
         run.setPlayer(gson.toJsonTree(roomInfo.playerTrajactory));
         run.setSchematic(createSchematic(room, chunks));
 
-        File runs = new File(DungeonsGuide.getDungeonsGuide().getConfigDir(), "runs");
-        runs.mkdirs();
-        run.write(new File(runs, UUID.randomUUID() + ".dgrun"));
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        run.write(bytes);
+        HttpURLConnection connection = ApiClient.open("/v3/rooms/runs", null);
+        connection.setRequestMethod("POST");
+        connection.setRequestProperty("Content-Type", "application/gzip");
+        connection.setDoOutput(true);
+        try (OutputStream out = connection.getOutputStream()) {
+            bytes.writeTo(out);
+        }
+        ApiClient.Response response = ApiClient.read(connection);
+        if (response.code() >= 400) throw new IOException("HTTP " + response.code() + " from " + connection.getURL() + ": " + response.body());
     }
 
     private SpongeSchematic createSchematic(FinishedRoom room, Map<ChunkPos, ChunkData> chunks) {

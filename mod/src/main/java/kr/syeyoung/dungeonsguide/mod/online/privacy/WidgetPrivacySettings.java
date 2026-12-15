@@ -35,13 +35,17 @@ public class WidgetPrivacySettings extends AnnotatedWidget {
     public final BindableAttribute<Boolean> online = new BindableAttribute<>(Boolean.class);
     @Bind(variableName = "diagnostics")
     public final BindableAttribute<Boolean> diagnostics = new BindableAttribute<>(Boolean.class);
+    @Bind(variableName = "dungeonData")
+    public final BindableAttribute<Boolean> dungeonData = new BindableAttribute<>(Boolean.class);
 
     public WidgetPrivacySettings() {
         super(Identifier.parse("dungeonsguide:gui/privacy/privacy_settings.gui"));
         FeatureRegistry.PRIVACY_ONLINE.<Boolean>getParameter("prompted").setValue(true);
         FeatureRegistry.COLLECT_ERRORS.<Boolean>getParameter("prompted").setValue(true);
+        FeatureRegistry.COLLECT_DUNGEON_ROOMS.<Boolean>getParameter("prompted").setValue(true);
         online.setValue(FeatureRegistry.PRIVACY_ONLINE.isEnabled());
         diagnostics.setValue(FeatureRegistry.COLLECT_ERRORS.isEnabled());
+        dungeonData.setValue(FeatureRegistry.COLLECT_DUNGEON_ROOMS.isEnabled());
         online.addOnUpdate((old, neu) -> {
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
             FeatureRegistry.PRIVACY_ONLINE.setEnabled(neu);
@@ -49,6 +53,10 @@ public class WidgetPrivacySettings extends AnnotatedWidget {
         diagnostics.addOnUpdate((old, neu) -> {
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
             FeatureRegistry.COLLECT_ERRORS.setEnabled(neu);
+        });
+        dungeonData.addOnUpdate((old, neu) -> {
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            FeatureRegistry.COLLECT_DUNGEON_ROOMS.setEnabled(neu);
         });
     }
 

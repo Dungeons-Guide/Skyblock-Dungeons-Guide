@@ -42,6 +42,18 @@
             </size>
         </row>
         <size width="0" height="10"/>
+        <row crossAlign="CENTER">
+            <flexible>
+                <col crossAlign="START">
+                    <Text text="Collect Dungeon Data" color="#FFFFFFFF" size="8"/>
+                    <Text text="Enable to allow sending anything inside dungeon to developers server&#10;&#10;This option is to rebuild dungeon room data to implement better features&#10;&#10;Disable to opt out of it" color="#FFAAAAAA" size="8"/>
+                </col>
+            </flexible>
+            <size width="40" height="14">
+                <SimpleToggleButton width="40" height="14" bind:enabled="dungeonData"/>
+            </size>
+        </row>
+        <size width="0" height="10"/>
         <row mainAlign="CENTER">
             <size width="120" height="20">
                 <RoundButton text="View Privacy Policy" on:click="policy"/>

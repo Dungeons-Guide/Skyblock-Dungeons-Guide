@@ -335,7 +335,7 @@ public class DungeonsGuide implements ClientModInitializer {
         } else {
             ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
                 if (!(screen instanceof TitleScreen)) return;
-                if (FeatureRegistry.PRIVACY_ONLINE.<Boolean>getParameter("prompted").getValue() && FeatureRegistry.COLLECT_ERRORS.<Boolean>getParameter("prompted").getValue()) return;
+                if (FeatureRegistry.PRIVACY_ONLINE.<Boolean>getParameter("prompted").getValue() && FeatureRegistry.COLLECT_ERRORS.<Boolean>getParameter("prompted").getValue() && FeatureRegistry.COLLECT_DUNGEON_ROOMS.<Boolean>getParameter("prompted").getValue()) return;
                 client.execute(() -> client.gui.setScreen(new GuiScreenAdapter(new GlobalHUDScale(new WidgetPrivacyPage()), screen, true, true)));
             });
         }

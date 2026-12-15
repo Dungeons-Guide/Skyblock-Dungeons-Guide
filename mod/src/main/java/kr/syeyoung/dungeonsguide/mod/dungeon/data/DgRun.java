@@ -38,6 +38,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -128,6 +129,12 @@ public class DgRun {
     }
 
     public void write(File file) throws IOException {
+        try (OutputStream out = new FileOutputStream(file)) {
+            write(out);
+        }
+    }
+
+    public void write(OutputStream out) throws IOException {
         JsonObject json = new JsonObject();
         if (uuid != null) json.addProperty("uuid", uuid.toString());
         if (name != null) json.addProperty("name", name);
@@ -148,7 +155,7 @@ public class DgRun {
         json.addProperty("schematic", Base64.getEncoder().encodeToString(schematic.write()));
 
         Gson gson = new GsonBuilder().disableHtmlEscaping().create();
-        try (JsonWriter jsonWriter = new JsonWriter(new OutputStreamWriter(new GZIPOutputStream(new FileOutputStream(file)), StandardCharsets.UTF_8))) {
+        try (JsonWriter jsonWriter = new JsonWriter(new OutputStreamWriter(new GZIPOutputStream(out), StandardCharsets.UTF_8))) {
             gson.toJson(json, jsonWriter);
         }
     }
