@@ -5,6 +5,7 @@
   "name": "Dungeons Guide Loader",
   "description": "Loads Dungeons Guide",
   "license": "AGPL-3.0-or-later",
+  "icon": "darklogo.png",
   "environment": "client",
   "entrypoints": {
     "preLaunch": [

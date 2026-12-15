@@ -23,6 +23,49 @@
                     <Text text="You can access Dungeons Guide Menu by typing §e/dg" color="#FFFFFFFF" size="8"/>
                     <size height="8"/>
                     <Text text="You can trigger this wizard again at §e/dg -> Setup Wizard" color="#FFCCCCCC" size="8"/>
+                    <size height="16"/>
+                    <size height="19">
+                    <row>
+                        <size width="50">
+                            <align hAlign="START" vAlign="CENTER">
+                                <Text text="GUI Scale" color="#FFFFFFFF" size="8"/>
+                            </align>
+                        </size>
+                        <size width="10"/>
+                        <size width="80" height="19">
+                            <Stencil>
+                                <row>
+                                    <aspectRatio width="1" height="1">
+                                        <ColorButton on:click="scaleDown" hPadding="1"
+                                                     backgroundColor="#FF1C376E"          textColor="#FFFFFFFF"
+                                                     hoveredBackgroundColor="#FF1C5692"   hoveredTextColor="#FFFFFFFF"
+                                                     disabledBackgroundColor="0"  disabledTextColor="0"
+                                                     pressedBackgroundColor="#FF1D5F9C"   pressedTextColor="#FFFFFFFF"
+                                                     text="&lt;"
+                                        />
+                                    </aspectRatio>
+                                    <flexible>
+                                        <bgcolor backgroundColor="#FF000000">
+                                            <align hAlign="CENTER" vAlign="CENTER">
+                                                <Text bind:text="guiScale" color="#FFFFFFFF"/>
+                                            </align>
+                                        </bgcolor>
+                                    </flexible>
+                                    <aspectRatio width="1" height="1">
+                                        <ColorButton on:click="scaleUp" hPadding="1"
+                                                     backgroundColor="#FF1C376E"          textColor="#FFFFFFFF"
+                                                     hoveredBackgroundColor="#FF1C5692"   hoveredTextColor="#FFFFFFFF"
+                                                     disabledBackgroundColor="0"  disabledTextColor="0"
+                                                     pressedBackgroundColor="#FF1D5F9C"   pressedTextColor="#FFFFFFFF"
+                                                     text="&gt;"
+                                        />
+                                    </aspectRatio>
+                                </row>
+                                <CircularRect slot="stencil"/>
+                            </Stencil>
+                        </size>
+                    </row>
+                    </size>
 
                     <Variable bind:target="prevPage" value=""/>
                     <Variable bind:target="nextPage" value="pages/privacy.gui"/>

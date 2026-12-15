@@ -4,7 +4,7 @@ import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
 import kr.syeyoung.dungeonsguide.mod.gui.DomElement;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.gui.Widget;
-import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
+import kr.syeyoung.dungeonsguide.mod.gui.elements.Scaler;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.Navigator;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
@@ -33,8 +33,11 @@ public class OnboardingPage extends AnnotatedImportOnlyWidget {
     @Bind(variableName = "controller")
     public final BindableAttribute<OnboardingPage> self = new BindableAttribute<>(OnboardingPage.class, this);
 
-    public OnboardingPage(String name) {
+    public final BindableAttribute<Double> scale = new BindableAttribute<>(Double.class, 1.0);
+
+    public OnboardingPage(String name, double scale) {
         super(Identifier.parse("dungeonsguide:gui/onboarding/"+name));
+        this.scale.setValue(scale);
 
         requiredGroup.addOnUpdate((old, neu) -> check());
     }
@@ -105,7 +108,11 @@ public class OnboardingPage extends AnnotatedImportOnlyWidget {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         if (prevPage.getValue() == null) return;
         Screen parent = getDomElement().getContext().getValue(GuiScreenAdapter.class, "screenAdapter").getParent();
-        Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(new GlobalHUDScale(new OnboardingPage(prevPage.getValue())), parent, false));
+        OnboardingPage page = prevPage.getValue().equals("pages/front.gui") ? new OnboardingWelcomePage(scale.getValue()) : new OnboardingPage(prevPage.getValue(), scale.getValue());
+        Scaler scaler = new Scaler();
+        scaler.child.setValue(page);
+        page.scale.exportTo(scaler.scale);
+        Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(scaler, parent, false));
     }
 
     @On(functionName = "next")
@@ -131,6 +138,10 @@ public class OnboardingPage extends AnnotatedImportOnlyWidget {
             Minecraft.getInstance().gui.setScreen(parent);
             return;
         }
-        Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(new GlobalHUDScale(new OnboardingPage(nextPage.getValue())), parent, false));
+        OnboardingPage page = nextPage.getValue().equals("pages/front.gui") ? new OnboardingWelcomePage(scale.getValue()) : new OnboardingPage(nextPage.getValue(), scale.getValue());
+        Scaler scaler = new Scaler();
+        scaler.child.setValue(page);
+        page.scale.exportTo(scaler.scale);
+        Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(scaler, parent, false));
     }
 }

@@ -85,15 +85,18 @@ public abstract class AnnotatedImportOnlyWidget extends Widget implements Import
 
     protected static Map<String, MethodHandle> getInvocationTargets(Class clazz, Object inst) {
         Map<String, MethodHandle> invocationTargets = new HashMap<>();
-        for (Method declaredMethod : clazz.getDeclaredMethods()) {
-            if (declaredMethod.getAnnotation(On.class) != null) {
-                On on = declaredMethod.getAnnotation(On.class);
+        for (Class<?> current = clazz; current != null; current = current.getSuperclass()) {
+            for (Method declaredMethod : current.getDeclaredMethods()) {
+                if (declaredMethod.getAnnotation(On.class) != null) {
+                    On on = declaredMethod.getAnnotation(On.class);
+                    if (invocationTargets.containsKey(on.functionName())) continue;
 
-                try {
-                    MethodHandle handle = MethodHandles.publicLookup().unreflect(declaredMethod);
-                    invocationTargets.put(on.functionName(), handle);
-                } catch (IllegalAccessException e) {
-                    throw new RuntimeException(e);
+                    try {
+                        MethodHandle handle = MethodHandles.publicLookup().unreflect(declaredMethod);
+                        invocationTargets.put(on.functionName(), handle);
+                    } catch (IllegalAccessException e) {
+                        throw new RuntimeException(e);
+                    }
                 }
             }
         }

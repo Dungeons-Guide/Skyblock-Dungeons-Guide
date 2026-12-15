@@ -48,7 +48,7 @@ import kr.syeyoung.dungeonsguide.mod.commands.CommandReparty;
 import kr.syeyoung.dungeonsguide.mod.commands.CommandDgDebugRoomProcess;
 import kr.syeyoung.dungeonsguide.mod.config.Config;
 import kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3.ConfigGuiScreenAdapter;
-import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingPage;
+import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingWelcomePage;
 import kr.syeyoung.dungeonsguide.mod.cosmetics.CosmeticsManager;
 import kr.syeyoung.dungeonsguide.mod.discord.DiscordIntegrationManager;
 import kr.syeyoung.dungeonsguide.mod.dungeon.DungeonFacade;
@@ -66,6 +66,7 @@ import kr.syeyoung.dungeonsguide.mod.features.impl.etc.tooltip.WidgetNotificatio
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.gui.PassthroughManager;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
+import kr.syeyoung.dungeonsguide.mod.gui.elements.Scaler;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.DomElementRegistry;
 import kr.syeyoung.dungeonsguide.mod.overlay.OverlayManager;
 import kr.syeyoung.dungeonsguide.mod.party.PartyManager;
@@ -322,7 +323,11 @@ public class DungeonsGuide implements ClientModInitializer {
         VersionInfo.checkAndOpen();
 
         if (firstTimeUsingDG) {
-            GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(new GlobalHUDScale(new OnboardingPage("pages/front.gui")), null, false));
+            OnboardingWelcomePage onboarding = new OnboardingWelcomePage();
+            Scaler scaler = new Scaler();
+            scaler.child.setValue(onboarding);
+            onboarding.scale.exportTo(scaler.scale);
+            GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(scaler, null, false));
         } else {
             ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
                 if (!(screen instanceof TitleScreen)) return;

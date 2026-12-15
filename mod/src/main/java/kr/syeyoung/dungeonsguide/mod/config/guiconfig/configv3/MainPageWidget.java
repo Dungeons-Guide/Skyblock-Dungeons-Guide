@@ -21,13 +21,14 @@ package kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3;
 import net.minecraft.util.Util;
 import kr.syeyoung.dungeonsguide.mod.online.update.LoaderInfo;
 import kr.syeyoung.dungeonsguide.mod.config.guiconfig.location2.HUDLocationConfig;
-import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingPage;
+import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingWelcomePage;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.impl.dungeon.map.MapConfiguration;
 import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.gui.Widget;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
+import kr.syeyoung.dungeonsguide.mod.gui.elements.Scaler;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.Modal;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.ModalConfirm;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.PopupMgr;
@@ -136,8 +137,11 @@ public class MainPageWidget extends AnnotatedImportOnlyWidget {
         PopupMgr.getPopupMgr(getDomElement()).openPopup(new Modal(300, 200, "Are you sure?", modalMessage, true), (a) -> {
             if (a == null) return;
             if (a == Boolean.TRUE) {
-                Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(new GlobalHUDScale(new OnboardingPage("pages/front.gui")),
-                        GuiScreenAdapter.getAdapter(getDomElement()), true));
+                OnboardingWelcomePage onboarding = new OnboardingWelcomePage();
+                Scaler scaler = new Scaler();
+                scaler.child.setValue(onboarding);
+                onboarding.scale.exportTo(scaler.scale);
+                Minecraft.getInstance().gui.setScreen(new GuiScreenAdapter(scaler, GuiScreenAdapter.getAdapter(getDomElement()), true));
             }
         });
     }

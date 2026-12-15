@@ -12,6 +12,8 @@ if ((project.findProperty("dgBranch") ?: "release") == "nightly")
     version += "+" + providers.exec { commandLine "git", "rev-parse", "--short=9", "HEAD" }.standardOutput.asText.get().trim()
 group = "kr.syeyoung.dungeonsguide"
 
+def fabricApiVersion = "0.161.1+26.2"
+
 base {
     archivesName = "dungeonsguide"
 }
@@ -48,7 +50,7 @@ configurations {
 dependencies {
     minecraft "com.mojang:minecraft:26.2"
     implementation "net.fabricmc:fabric-loader:0.19.5"
-    implementation "net.fabricmc.fabric-api:fabric-api:0.161.1+26.2"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
 
     implementation "org.jetbrains:annotations-java5:19.0.0"
 
@@ -117,8 +119,9 @@ sourceSets.main.output.dir genOutputDir, builtBy: generateVersionInfo
 
 processResources {
     inputs.property "version", project.version
+    inputs.property "fabricApiVersion", fabricApiVersion
     filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        expand "version": project.version, "fabricApiVersion": fabricApiVersion
     }
 }
 

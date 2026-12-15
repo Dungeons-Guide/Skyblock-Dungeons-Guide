@@ -34,7 +34,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingCard;
-import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingPage;
+import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingWelcomePage;
 import kr.syeyoung.dungeonsguide.mod.dungeon.data.*;
 import com.google.gson.*;
 import com.google.gson.stream.JsonWriter;
@@ -58,6 +58,7 @@ import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.richtext.TextHUDFeature;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
+import kr.syeyoung.dungeonsguide.mod.gui.elements.Scaler;
 import kr.syeyoung.dungeonsguide.mod.gui.view.TestView;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard.Score;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.scoreboard.ScoreboardManager;
@@ -365,7 +366,11 @@ public class CommandDgDebug {
     @DGCommand("dgdebug process2")
     public void process2() throws IOException {
 
-        GuiScreenAdapter adapter = new GuiScreenAdapter(new GlobalHUDScale(new OnboardingPage("pages/front.gui")), null, false);
+        OnboardingWelcomePage onboarding = new OnboardingWelcomePage();
+        Scaler scaler = new Scaler();
+        scaler.child.setValue(onboarding);
+        onboarding.scale.exportTo(scaler.scale);
+        GuiScreenAdapter adapter = new GuiScreenAdapter(scaler, null, false);
         new Thread(DungeonsGuide.THREAD_GROUP, () -> {
             Minecraft.getInstance().execute(() -> {
                 Minecraft.getInstance().gui.setScreen(adapter);
