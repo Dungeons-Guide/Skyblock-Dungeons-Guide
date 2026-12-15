@@ -7,7 +7,7 @@ plugins {
 }
 
 version =  "5.0.0-beta1.0"
-if (project.findProperty("dg.nightly") == "true")
+if ((project.findProperty("dgBranch") ?: "release") == "nightly")
     version += "+" + providers.exec { commandLine "git", "rev-parse", "--short=9", "HEAD" }.standardOutput.asText.get().trim()
 group = "kr.syeyoung.dungeonsguide"
 

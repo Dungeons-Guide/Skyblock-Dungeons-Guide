@@ -36,14 +36,15 @@ dependencies {
     modOnlyDev(project(path: ":mod", configuration: "unmappedMod"))
 }
 
-def bundledManifest = layout.buildDirectory.file("bundle/manifest.json")
-def modSignature = layout.buildDirectory.file("bundle/mod-signature.json")
+def bundledManifest = providers.provider { file(configurations.modOnly.files[0].path + ".manifest.json") }
+def modSignature = providers.provider { file(configurations.modOnly.files[0].path + ".sig.json") }
+def bundledBranch = project.findProperty("dgBranch") ?: "release"
 
 task signBundledMod {
     group = "build"
     dependsOn ":mod:build"
     inputs.files configurations.modOnly
-    inputs.property "dgBranch", project.findProperty("dgBranch") ?: "release"
+    inputs.property "dgBranch", bundledBranch
     outputs.files bundledManifest, modSignature
     doLast {
         def dgPki = project.findProperty("dgPki") ?: System.getenv("DG_PKI")
@@ -53,24 +54,24 @@ task signBundledMod {
         def output = process.inputStream.text
         if (process.waitFor() != 0) throw new GradleException("dg-pki sign-json failed for " + modJar)
         def manifest = [
-                branch   : project.findProperty("dgBranch") ?: "release",
+                branch   : bundledBranch,
                 sha256   : modJar.bytes.digest("SHA-256"),
                 signature: new groovy.json.JsonSlurper().parseText(output.trim())
         ]
-        File manifestFile = bundledManifest.get().asFile
-        manifestFile.parentFile.mkdirs()
-        manifestFile.text = groovy.json.JsonOutput.toJson(manifest)
-        modSignature.get().asFile.text = output.trim()
+        bundledManifest.get().text = groovy.json.JsonOutput.toJson(manifest)
+        modSignature.get().text = output.trim()
     }
 }
 
 task standaloneJar(type: Zip) {
     group = "build"
 
+    archiveBaseName = "dungeonsguide"
+    archiveVersion = providers.provider { project(":mod").version.toString() }
     archiveClassifier = "standalone"
+    archiveExtension = "jar"
     dependsOn ":mod:build", ":loader:build"
     from(zipTree(configurations.loaderOnly.files[0]))
-    archiveFileName = configurations.modOnly.files.name.get(0).replace("-mod.jar", "-standalone.jar")
     from(configurations.modOnly.files) {
         into "META-INF/dungeonsguide"
         rename ".+\\.jar", "dungeonsguide.jar"
@@ -79,6 +80,7 @@ task standaloneJar(type: Zip) {
         dependsOn signBundledMod
         from(bundledManifest) {
             into "META-INF/dungeonsguide"
+            rename { "manifest.json" }
         }
     }
     doLast {
@@ -102,9 +104,7 @@ task releaseJars(type: Copy) {
     from(tasks.standaloneJar.archiveFile.map { it.asFile.path + ".asc" })
     from(configurations.modOnly)
     from(configurations.modOnly.elements.map { it.collect { file(it.asFile.path + ".asc") } })
-    from(modSignature) {
-        rename { configurations.modOnly.files[0].name + ".sig.json" }
-    }
+    from(modSignature)
     from(configurations.loaderOnly)
     from(configurations.loaderOnly.elements.map { it.collect { file(it.asFile.path + ".asc") } })
     doFirst {
@@ -114,9 +114,9 @@ task releaseJars(type: Copy) {
 
 task publishNightly {
     group = "publishing"
-    dependsOn signBundledMod
+    dependsOn signBundledMod, tasks.signStandaloneJar
     doLast {
-        if (project.findProperty("dg.nightly") != "true") throw new GradleException("publishNightly needs -Pdg.nightly=true, so the mod is built as <version>+<commit hash>")
+        if (bundledBranch != "nightly") throw new GradleException("publishNightly needs -PdgBranch=nightly, so the mod is built as <version>+<commit hash>")
         def dirty = providers.exec { commandLine "git", "status", "--porcelain" }.standardOutput.asText.get().readLines().findAll { !it.endsWith(".DS_Store") }
         if (!dirty.isEmpty()) throw new GradleException("publishNightly needs a clean working tree:\n" + dirty.join("\n"))
         def changelogPath = project.findProperty("changelog")
@@ -126,7 +126,7 @@ task publishNightly {
 
         File modJar = configurations.modOnly.files[0]
         def versionName = project(":mod").version.toString()
-        def signature = new groovy.json.JsonSlurper().parse(modSignature.get().asFile)
+        def signature = new groovy.json.JsonSlurper().parse(modSignature.get())
         def loaderVersion = (file("loader/src/main/java/kr/syeyoung/dungeonsguide/loader/LoaderMeta.java").text =~ /LOADER_VERSION = (\d+);/)[0][1] as int
         def minecraft = (file("mod/build.gradle").text =~ /minecraft "com\.mojang:minecraft:([^"]+)"/)[0][1]
         def api = "https://api.dungeons.guide/v3/admin/updates"
@@ -172,10 +172,10 @@ task publishNightly {
             return response.body()
         }
 
-        def created = json.parseText(send(java.net.http.HttpRequest.newBuilder(URI.create(api + "/branches/alpha/versions")).GET())).find { it.name == versionName }
-        if (created != null && created.releasedAt != null) throw new GradleException(versionName + " is already released on alpha")
+        def created = json.parseText(send(java.net.http.HttpRequest.newBuilder(URI.create(api + "/branches/nightly/versions")).GET())).find { it.name == versionName }
+        if (created != null && created.releasedAt != null) throw new GradleException(versionName + " is already released on nightly")
         if (created == null)
-            created = json.parseText(send(java.net.http.HttpRequest.newBuilder(URI.create(api + "/branches/alpha/versions"))
+            created = json.parseText(send(java.net.http.HttpRequest.newBuilder(URI.create(api + "/branches/nightly/versions"))
                     .header("Content-Type", "application/json")
                     .POST(java.net.http.HttpRequest.BodyPublishers.ofString(groovy.json.JsonOutput.toJson([name: versionName])))))
         def versionUrl = api + "/versions/" + created.id
@@ -199,7 +199,8 @@ task publishNightly {
         send(java.net.http.HttpRequest.newBuilder(URI.create(versionUrl + "/manifest"))
                 .header("Content-Type", "application/json")
                 .PUT(java.net.http.HttpRequest.BodyPublishers.ofString(groovy.json.JsonOutput.toJson(manifest))))
-        println("Uploaded " + versionName + " to alpha as unreleased version " + created.id + "; release it in the panel")
+        println("Uploaded " + versionName + " to nightly as unreleased version " + created.id + "; release it in the panel")
+        println("Standalone: " + tasks.standaloneJar.archiveFile.get().asFile)
     }
 }
 
