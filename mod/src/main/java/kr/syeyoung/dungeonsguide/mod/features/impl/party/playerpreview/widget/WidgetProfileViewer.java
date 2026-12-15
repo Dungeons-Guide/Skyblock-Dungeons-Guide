@@ -26,7 +26,7 @@ import kr.syeyoung.dungeonsguide.mod.gui.elements.popups.PopupMgr;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Bind;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
-import kr.syeyoung.dungeonsguide.mod.player.PlayerManager;
+import kr.syeyoung.dungeonsguide.mod.online.player.PlayerManager;
 import net.minecraft.resources.Identifier;
 
 public class WidgetProfileViewer extends AnnotatedWidget {

@@ -27,12 +27,12 @@ import kr.syeyoung.dungeonsguide.mod.gui.primitive.ConstraintBox;
 import kr.syeyoung.dungeonsguide.mod.gui.primitive.Size;
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.Renderer;
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
-import kr.syeyoung.dungeonsguide.mod.shader.ShaderManager;
-import kr.syeyoung.dungeonsguide.mod.shader.ShaderProgram;
+import kr.syeyoung.dungeonsguide.mod.render.shader.ShaderManager;
+import kr.syeyoung.dungeonsguide.mod.render.shader.ShaderProgram;
 
 import java.util.Collections;
 import java.util.List;
-import kr.syeyoung.dungeonsguide.mod.shader.RoundRectUniforms;
+import kr.syeyoung.dungeonsguide.mod.render.shader.RoundRectUniforms;
 
 public class AlphaBar extends Widget implements Renderer, Layouter {
     public final BindableAttribute<AColor> color = new BindableAttribute<>(AColor.class);

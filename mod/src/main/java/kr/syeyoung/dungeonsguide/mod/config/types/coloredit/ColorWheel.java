@@ -27,14 +27,14 @@ import kr.syeyoung.dungeonsguide.mod.gui.primitive.ConstraintBox;
 import kr.syeyoung.dungeonsguide.mod.gui.primitive.Size;
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.Renderer;
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
-import kr.syeyoung.dungeonsguide.mod.shader.ShaderManager;
-import kr.syeyoung.dungeonsguide.mod.shader.ShaderProgram;
+import kr.syeyoung.dungeonsguide.mod.render.shader.ShaderManager;
+import kr.syeyoung.dungeonsguide.mod.render.shader.ShaderProgram;
 
 import java.awt.*;
 import java.util.Collections;
 import java.util.List;
-import kr.syeyoung.dungeonsguide.mod.shader.ChromaCircleUniforms;
-import kr.syeyoung.dungeonsguide.mod.shader.DonutUniforms;
+import kr.syeyoung.dungeonsguide.mod.render.shader.ChromaCircleUniforms;
+import kr.syeyoung.dungeonsguide.mod.render.shader.DonutUniforms;
 
 public class ColorWheel extends Widget implements Renderer, Layouter {
     public final BindableAttribute<AColor> color = new BindableAttribute<>(AColor.class);

@@ -19,14 +19,14 @@
 package kr.syeyoung.dungeonsguide.mod.cosmetics;
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
-import kr.syeyoung.dungeonsguide.launcher.ApiClient;
-import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
-import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
-import kr.syeyoung.dungeonsguide.launcher.gui.screen.WidgetConsentOnline;
+import kr.syeyoung.dungeonsguide.mod.online.api.ApiClient;
+import kr.syeyoung.dungeonsguide.mod.online.auth.AuthManager;
+import kr.syeyoung.dungeonsguide.mod.online.privacy.ConsentManager;
+import kr.syeyoung.dungeonsguide.mod.online.privacy.WidgetConsentOnline;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiDisplayer;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
-import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.AuthChangedEvent;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 
 import kr.syeyoung.dungeonsguide.mod.cosmetics.chatdetectors.*;
@@ -39,7 +39,7 @@ import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabList;
 import kr.syeyoung.dungeonsguide.mod.parallelUniverse.tab.TabListEntry;
-import kr.syeyoung.dungeonsguide.mod.player.PlayerManager;
+import kr.syeyoung.dungeonsguide.mod.online.player.PlayerManager;
 import kr.syeyoung.dungeonsguide.mod.utils.string.TextUtils;
 import lombok.Getter;
 import lombok.Setter;

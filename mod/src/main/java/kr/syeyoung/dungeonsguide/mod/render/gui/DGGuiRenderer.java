@@ -37,7 +37,7 @@ import kr.syeyoung.dungeonsguide.mod.render.gui.state.DGRenderState;
 import kr.syeyoung.dungeonsguide.mod.render.gui.state.ItemState;
 import kr.syeyoung.dungeonsguide.mod.render.gui.state.PictureInPictureState;
 import kr.syeyoung.dungeonsguide.mod.render.gui.state.ShaderShapeState;
-import kr.syeyoung.dungeonsguide.mod.shader.ShaderUniforms;
+import kr.syeyoung.dungeonsguide.mod.render.shader.ShaderUniforms;
 import kr.syeyoung.dungeonsguide.mod.render.gui.state.StencilState;
 import lombok.AllArgsConstructor;
 import net.minecraft.client.Minecraft;

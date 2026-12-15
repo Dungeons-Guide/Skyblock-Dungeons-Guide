@@ -18,8 +18,9 @@
 
 package kr.syeyoung.dungeonsguide.mod;
 
+import kr.syeyoung.dungeonsguide.mod.online.update.VersionInfo;
 import kr.syeyoung.dungeonsguide.mod.events.FabricEventBridge;
-import kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3.WidgetPrivacyPage;
+import kr.syeyoung.dungeonsguide.mod.online.privacy.WidgetPrivacyPage;
 import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonRoomChunkGenerator;
 import kr.syeyoung.dungeonsguide.mod.render.world.renderer.BlockHighlightFeatureRenderer;
 import kr.syeyoung.dungeonsguide.mod.render.world.EntityHighlightLayer;
@@ -31,7 +32,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegist
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
+import kr.syeyoung.dungeonsguide.mod.online.auth.AuthManager;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiDisplayer;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessor;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatTransmitter;
@@ -68,12 +69,12 @@ import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.DomElementRegistry;
 import kr.syeyoung.dungeonsguide.mod.overlay.OverlayManager;
 import kr.syeyoung.dungeonsguide.mod.party.PartyManager;
-import kr.syeyoung.dungeonsguide.mod.player.PlayerManager;
-import kr.syeyoung.dungeonsguide.mod.realtime.RealtimeManager;
+import kr.syeyoung.dungeonsguide.mod.online.player.PlayerManager;
+import kr.syeyoung.dungeonsguide.mod.online.realtime.RealtimeManager;
 import kr.syeyoung.dungeonsguide.mod.utils.BlockCache;
 import kr.syeyoung.dungeonsguide.mod.utils.TimeScoreUtil;
 import kr.syeyoung.dungeonsguide.mod.utils.cursor.GLCursors;
-import kr.syeyoung.dungeonsguide.mod.wsresource.StaticResourceCache;
+import kr.syeyoung.dungeonsguide.mod.online.staticresource.StaticResourceCache;
 import lombok.Getter;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;

@@ -18,7 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.gui.xml;
 
-import kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3.WidgetPrivacySettings;
+import kr.syeyoung.dungeonsguide.mod.online.privacy.WidgetPrivacySettings;
 import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingCard;
 import kr.syeyoung.dungeonsguide.mod.gui.Widget;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.*;

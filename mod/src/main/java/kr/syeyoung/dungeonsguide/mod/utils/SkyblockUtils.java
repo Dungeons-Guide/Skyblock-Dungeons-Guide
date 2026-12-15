@@ -20,7 +20,7 @@ package kr.syeyoung.dungeonsguide.mod.utils;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import kr.syeyoung.dungeonsguide.mod.VersionInfo;
+import kr.syeyoung.dungeonsguide.mod.online.update.VersionInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;

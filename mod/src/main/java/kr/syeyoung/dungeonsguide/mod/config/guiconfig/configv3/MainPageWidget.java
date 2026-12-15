@@ -19,7 +19,7 @@
 package kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3;
 
 import net.minecraft.util.Util;
-import kr.syeyoung.dungeonsguide.launcher.LoaderInfo;
+import kr.syeyoung.dungeonsguide.mod.online.update.LoaderInfo;
 import kr.syeyoung.dungeonsguide.mod.config.guiconfig.location2.HUDLocationConfig;
 import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingPage;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;

@@ -21,10 +21,10 @@ package kr.syeyoung.dungeonsguide.mod.features.impl.etc;
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import io.sentry.Sentry;
-import kr.syeyoung.dungeonsguide.launcher.LoaderInfo;
-import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
+import kr.syeyoung.dungeonsguide.mod.online.update.LoaderInfo;
+import kr.syeyoung.dungeonsguide.mod.online.privacy.ConsentManager;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
-import kr.syeyoung.dungeonsguide.mod.VersionInfo;
+import kr.syeyoung.dungeonsguide.mod.online.update.VersionInfo;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.config.types.TCBoolean;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;

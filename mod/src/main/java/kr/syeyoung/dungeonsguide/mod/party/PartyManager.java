@@ -28,7 +28,7 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.HypixelJoinedEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RealtimeConnectedEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RealtimeMessageEvent;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
-import kr.syeyoung.dungeonsguide.mod.realtime.RealtimeManager;
+import kr.syeyoung.dungeonsguide.mod.online.realtime.RealtimeManager;
 import kr.syeyoung.dungeonsguide.proto.ClientEvent;
 import kr.syeyoung.dungeonsguide.proto.PartyCommand;
 import kr.syeyoung.dungeonsguide.proto.ServerEvent;

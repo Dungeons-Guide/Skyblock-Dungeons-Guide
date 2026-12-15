@@ -11,15 +11,15 @@ import kr.syeyoung.dungeonsguide.mod.gui.renderer.Renderer;
 import kr.syeyoung.dungeonsguide.mod.gui.renderer.RenderingContext;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedExportOnlyWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.Export;
-import kr.syeyoung.dungeonsguide.mod.shader.ShaderManager;
-import kr.syeyoung.dungeonsguide.mod.shader.ShaderProgram;
+import kr.syeyoung.dungeonsguide.mod.render.shader.ShaderManager;
+import kr.syeyoung.dungeonsguide.mod.render.shader.ShaderProgram;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 import java.util.Collections;
 import java.util.List;
-import kr.syeyoung.dungeonsguide.mod.shader.EtherwarpPreviewUniforms;
-import kr.syeyoung.dungeonsguide.mod.shader.DonutUniforms;
+import kr.syeyoung.dungeonsguide.mod.render.shader.EtherwarpPreviewUniforms;
+import kr.syeyoung.dungeonsguide.mod.render.shader.DonutUniforms;
 import net.minecraft.client.gui.Font;
 
 public class WidgetEtherwarpPreview extends AnnotatedExportOnlyWidget implements Renderer, Layouter {
