@@ -68,8 +68,6 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
             return;
         }
 
-        AuthManager.getInstance().init();
-
         ChainLoader loader = new ChainLoader(extractDir);
         try {
             IDGSource source = null;
@@ -86,15 +84,36 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
                     } else if ("remote".equals(loaderName) || "auto".equals(loaderName)) {
                         String branch = System.getProperty("branch", config.getRemoteBranch());
                         String version = System.getProperty("version", config.getRemoteVersion());
-                        UpdateRetrieverUtil.VersionInfo versionInfo;
+                        SplashWindow signingIn = null;
                         try {
-                            versionInfo = UpdateRetrieverUtil.getIds(branch, version, state);
+                            signingIn = new SplashWindow("Signing in…", null);
                         } catch (IOException e) {
-                            throw new NoVersionFoundException(branch, version, "IO err", e);
-                        } catch (RuntimeException e) {
-                            throw new DungeonsGuideLoadingException("remote:" + branch + "/" + version, e);
+                            logger.warn("Failed to show the splash", e);
                         }
-                        if (versionInfo.branch().canDownload()) {
+                        UpdateRetrieverUtil.VersionInfo versionInfo;
+                        boolean shift = false;
+                        try {
+                            AuthManager.getInstance().init();
+                            try {
+                                versionInfo = UpdateRetrieverUtil.getIds(branch, version, state);
+                            } catch (IOException e) {
+                                throw new NoVersionFoundException(branch, version, "IO err", e);
+                            } catch (RuntimeException e) {
+                                throw new DungeonsGuideLoadingException("remote:" + branch + "/" + version, e);
+                            }
+                            if (signingIn != null) {
+                                try {
+                                    shift = signingIn.waitForChoose(0, 10000);
+                                } catch (IOException e) {
+                                    logger.warn("Failed to read the splash", e);
+                                }
+                            }
+                        } finally {
+                            if (signingIn != null) signingIn.close();
+                        }
+                        if (shift) {
+                            choose = true;
+                        } else if (versionInfo.branch().canDownload()) {
                             source = new RemoteSource(versionInfo.branch(), versionInfo.update(), extractDir, state);
                         } else {
                             logger.info("No download access to {}, opening the chooser", versionInfo.branch().key());
@@ -111,12 +130,20 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
 
             if (!choose && (config.isSplash() || source instanceof JarSource jarSource && jarSource.getWarning() != null)) {
                 try (SplashWindow splash = new SplashWindow("Loading Dungeons Guide " + source.sourceName() + ":" + source.version(), source instanceof JarSource jarSource ? jarSource.getWarning() : null)) {
-                    choose = splash.waitForChoose(10000);
+                    choose = splash.waitForChoose(2000, 10000);
                 } catch (IOException e) {
                     logger.warn("Failed to show the splash", e);
                 }
             }
 
+            if (choose && !AuthManager.getInstance().isInitialized()) {
+                try (SplashWindow signingIn = new SplashWindow("Signing in…", null)) {
+                    AuthManager.getInstance().init();
+                } catch (IOException e) {
+                    logger.warn("Failed to show the splash", e);
+                }
+                AuthManager.getInstance().init();
+            }
             if (choose) {
                 try (ChooserWindow chooser = new ChooserWindow()) {
                     source = chooser.choose(extractDir, config, state);

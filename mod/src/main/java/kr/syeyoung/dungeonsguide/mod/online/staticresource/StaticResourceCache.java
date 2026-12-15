@@ -51,7 +51,7 @@ public class StaticResourceCache {
                 HttpURLConnection connection = (HttpURLConnection) URI.create(URL + key).toURL().openConnection();
                 connection.setRequestProperty("User-Agent", "DungeonsGuide/" + VersionInfo.VERSION);
                 connection.setConnectTimeout(3000);
-                connection.setReadTimeout(5000);
+                connection.setReadTimeout(15000);
                 try (InputStream in = connection.getInputStream()) {
                     staticResource.setValue(new String(in.readAllBytes(), StandardCharsets.UTF_8));
                     staticResource.setExists(true);

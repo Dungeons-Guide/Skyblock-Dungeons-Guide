@@ -93,7 +93,7 @@ public class UpdateRetrieverUtil {
         HttpURLConnection download = (HttpURLConnection) URI.create(location).toURL().openConnection();
         download.setRequestProperty("User-Agent", "DungeonsGuideLoader/" + LoaderMeta.LOADER_VERSION);
         download.setConnectTimeout(3000);
-        download.setReadTimeout(10000);
+        download.setReadTimeout(15000);
         if (download.getResponseCode() >= 400) {
             ApiClient.Response response = ApiClient.read(download);
             throw new IOException("HTTP " + response.code() + " from " + download.getURL() + ": " + response.body());

@@ -38,7 +38,7 @@ public class ApiClient {
         connection.setRequestProperty("User-Agent", "DungeonsGuideLoader/" + LoaderMeta.LOADER_VERSION);
         if (token != null) connection.setRequestProperty("Authorization", "Bearer " + token);
         connection.setConnectTimeout(3000);
-        connection.setReadTimeout(5000);
+        connection.setReadTimeout(15000);
         return connection;
     }
 

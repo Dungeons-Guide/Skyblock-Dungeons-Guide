@@ -21,6 +21,7 @@ package kr.syeyoung.dungeonsguide.loader.source;
 import kr.syeyoung.dungeonsguide.loader.branch.BranchPayload;
 import kr.syeyoung.dungeonsguide.loader.branch.BranchState;
 import kr.syeyoung.dungeonsguide.loader.branch.Update;
+import kr.syeyoung.dungeonsguide.loader.branch.UpdateBranch;
 import kr.syeyoung.dungeonsguide.loader.branch.UpdateRetrieverUtil;
 import kr.syeyoung.dungeonsguide.loader.exceptions.DungeonsGuideLoadingException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.InvalidSignatureException;
@@ -48,6 +49,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Collections;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Properties;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -115,7 +117,9 @@ public class JarSource implements IDGSource {
         branch = manifest.optString("branch", null);
         if (branch == null) return;
         try {
-            BranchPayload.verifyAll(UpdateRetrieverUtil.getUpdateBranches().stream().filter(a -> a.key().equals(branch)).toList(), state);
+            List<UpdateBranch> bundledBranch = UpdateRetrieverUtil.getUpdateBranches().stream().filter(a -> a.key().equals(branch)).toList();
+            if (bundledBranch.isEmpty()) logger.warn("{} is not publicly visible, using its stored mandatory version", branch);
+            BranchPayload.verifyAll(bundledBranch, state);
         } catch (IOException | RuntimeException e) {
             logger.warn("Failed to refresh the mandatory version of {}, using the stored one", branch, e);
         }

@@ -55,7 +55,7 @@ public class ApiClient {
             if (baggage != null) connection.setRequestProperty(baggage.getName(), baggage.getValue());
         }
         connection.setConnectTimeout(3000);
-        connection.setReadTimeout(5000);
+        connection.setReadTimeout(15000);
         return connection;
     }
 

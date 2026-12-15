@@ -68,8 +68,8 @@ public class WidgetPrivacyPolicy extends AnnotatedImportOnlyWidget {
             try {
                 HttpURLConnection urlConnection = (HttpURLConnection) URI.create(POLICY).toURL().openConnection();
                 urlConnection.setRequestProperty("User-Agent", "DungeonsGuide/" + VersionInfo.VERSION);
-                urlConnection.setConnectTimeout(1000);
-                urlConnection.setReadTimeout(3000);
+                urlConnection.setConnectTimeout(3000);
+                urlConnection.setReadTimeout(15000);
 
                 try (W3CBackedParser parser = new W3CBackedParser(urlConnection.getInputStream())) {
                     ParserElement element = parser.getRootNode();

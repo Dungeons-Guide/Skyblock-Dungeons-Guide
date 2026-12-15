@@ -161,7 +161,7 @@ public class SignatureValidator {
             try {
                 HttpURLConnection connection = (HttpURLConnection) URI.create(url + name).toURL().openConnection();
                 connection.setConnectTimeout(3000);
-                connection.setReadTimeout(5000);
+                connection.setReadTimeout(15000);
                 try (InputStream in = connection.getInputStream()) {
                     return in.readAllBytes();
                 }

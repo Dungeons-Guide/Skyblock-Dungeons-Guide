@@ -24,8 +24,11 @@ import kr.syeyoung.dungeonsguide.loader.auth.source.IAuthSource;
 import kr.syeyoung.dungeonsguide.loader.auth.token.*;
 import kr.syeyoung.dungeonsguide.loader.exceptions.auth.AuthFailedException;
 import kr.syeyoung.dungeonsguide.loader.exceptions.auth.AuthenticationUnavailableException;
+import lombok.Getter;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+
+import java.net.SocketTimeoutException;
 
 public class AuthManager {
     Logger logger = LogManager.getLogger("AuthManger");
@@ -39,6 +42,7 @@ public class AuthManager {
 
     private final AuthSourceProvider authSourceProvider = new AuthSourceProvider();
     private volatile AuthToken currentToken = new NullToken();
+    @Getter
     private boolean initialized;
 
     public AuthToken getToken() {
@@ -64,15 +68,23 @@ public class AuthManager {
     }
 
     public void init() {
-        if (initialized) throw new IllegalStateException("Can not init AuthManager twice");
+        if (initialized) return;
         initialized = true;
 
         try {
             IAuthSource source = authSourceProvider.provide();
             logger.info("Authenticating {} from {}", source.username(), source.sourceName());
-            DgAuthUtil.Challenge challenge = DgAuthUtil.requestAuth(source.profileId(), source.username());
-            DgAuthUtil.Session session = DgAuthUtil.checkSessionAuthenticityAndReturnEncapsulation(challenge, source.authenticationService(), source.profileId(), source.accessToken());
-            currentToken = DgAuthUtil.verifyAuth(challenge, session);
+            for (int attempt = 1; ; attempt++) {
+                try {
+                    DgAuthUtil.Challenge challenge = DgAuthUtil.requestAuth(source.profileId(), source.username());
+                    DgAuthUtil.Session session = DgAuthUtil.checkSessionAuthenticityAndReturnEncapsulation(challenge, source.authenticationService(), source.profileId(), source.accessToken());
+                    currentToken = DgAuthUtil.verifyAuth(challenge, session);
+                    break;
+                } catch (SocketTimeoutException e) {
+                    if (attempt == 2) throw e;
+                    logger.warn("Auth timed out, trying once more");
+                }
+            }
         } catch (Exception e) {
             currentToken = new FailedAuthToken(e);
             logger.error("Auth failed with message {}", String.valueOf(Throwables.getRootCause(e)), e);

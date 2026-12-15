@@ -40,6 +40,7 @@ import java.util.function.Consumer;
 public class SplashWindow implements AutoCloseable {
     private sealed interface ToWindow extends Serializable {}
     private record Show(String text, String warning) implements ToWindow {}
+    private record Ask(long showMillis) implements ToWindow {}
 
     private sealed interface ToGame extends Serializable {}
     private record Choose(boolean choose) implements ToGame {}
@@ -51,7 +52,8 @@ public class SplashWindow implements AutoCloseable {
         jvm.send(new Show(text, warning));
     }
 
-    public boolean waitForChoose(long timeoutMillis) throws IOException {
+    public boolean waitForChoose(long showMillis, long timeoutMillis) throws IOException {
+        jvm.send(new Ask(showMillis));
         CompletableFuture<Object> answer = CompletableFuture.supplyAsync(() -> {
             try {
                 return jvm.read();
@@ -97,10 +99,10 @@ public class SplashWindow implements AutoCloseable {
         EventQueue.invokeAndWait(created);
         View view = created.get();
 
-        Thread.sleep(2000);
-        if (answered.compareAndSet(false, true)) send.accept(new Choose(false));
-
         try {
+            Ask ask = (Ask) in.readObject();
+            Thread.sleep(ask.showMillis());
+            if (answered.compareAndSet(false, true)) send.accept(new Choose(false));
             in.readObject();
         } catch (EOFException ignored) {
         }
