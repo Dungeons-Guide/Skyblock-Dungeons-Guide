@@ -36,6 +36,7 @@ import java.util.stream.Collectors;
 public class FeatureDetectFreeze extends SimpleFeature {
     public FeatureDetectFreeze() {
         super("Misc", "Freeze Detector", "Detect freezes, and when mc freezes for more than 3s, copy threadump and show you a popup", "misc.freezedetect", false);
+        t.setDaemon(true);
         t.start();
     }
 

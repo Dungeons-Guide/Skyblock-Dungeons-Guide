@@ -91,7 +91,9 @@ public class WidgetModalExportSettings extends AnnotatedImportOnlyWidget {
 
         PopupMgr.getPopupMgr(getDomElement()).closePopup(null);
 
-        new Thread(DungeonsGuide.THREAD_GROUP, this::export).start();
+        Thread thread = new Thread(DungeonsGuide.THREAD_GROUP, this::export);
+        thread.setDaemon(true);
+        thread.start();
     }
 
 

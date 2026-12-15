@@ -67,7 +67,7 @@ public class AuthManager {
     }
 
     private final AuthSourceProvider authSourceProvider = new AuthSourceProvider();
-    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(new ThreadFactoryBuilder().setNameFormat("DgAuth Pool").build());
+    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(new ThreadFactoryBuilder().setNameFormat("DgAuth Pool").setDaemon(true).build());
     private volatile AuthToken currentToken = new NullToken();
     private ScheduledFuture<?> scheduledReAuth;
     private long retryDelay = INITIAL_RETRY_DELAY;

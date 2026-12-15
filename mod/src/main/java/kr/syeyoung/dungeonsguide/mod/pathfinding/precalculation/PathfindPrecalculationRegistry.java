@@ -31,7 +31,7 @@ public class PathfindPrecalculationRegistry {
 
         loadAll(dir);
 
-        new Thread(DungeonsGuide.THREAD_GROUP, () -> {
+        Thread thread = new Thread(DungeonsGuide.THREAD_GROUP, () -> {
             try {
                 FileSystem fs = FileSystems.getDefault();
                 WatchService ws = fs.newWatchService();
@@ -94,7 +94,9 @@ public class PathfindPrecalculationRegistry {
                 e.printStackTrace();
                 throw new RuntimeException(e);
             }
-        }).start();
+        });
+        thread.setDaemon(true);
+        thread.start();
     }
 
     public void register(PathfindPrecalculation precalculation) {

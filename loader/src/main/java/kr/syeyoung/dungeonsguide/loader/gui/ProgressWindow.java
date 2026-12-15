@@ -88,7 +88,7 @@ public class ProgressWindow implements AutoCloseable {
                         });
                         view.bars.add(row);
                     }
-                    view.frame.setSize(640, 40 + update.bars().size() * 120);
+                    view.frame.setSize(640, 80 + update.bars().size() * 120);
                     view.frame.setLocationRelativeTo(null);
                     view.bars.revalidate();
                     view.bars.repaint();
@@ -119,9 +119,19 @@ public class ProgressWindow implements AutoCloseable {
             frame.setResizable(false);
             JPanel root = (JPanel) frame.getContentPane();
             root.setBackground(BACKGROUND);
+            root.setLayout(new BorderLayout(20, 0));
+            JLabel logo = new JLabel(new ImageIcon(icon.getScaledInstance(64, 64, Image.SCALE_SMOOTH)));
+            logo.setVerticalAlignment(SwingConstants.TOP);
+            root.add(new Padding(new Insets(20, 20, 0, 0), logo), BorderLayout.WEST);
+            JPanel content = new JPanel(new BorderLayout(0, 15));
+            content.setOpaque(false);
+            JLabel title = new JLabel("Dungeons Guide");
+            title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+            content.add(title, BorderLayout.NORTH);
             bars = new JPanel(new GridLayout(0, 1, 0, 20));
             bars.setOpaque(false);
-            root.add(new Padding(new Insets(20, 20, 20, 20), bars));
+            content.add(bars, BorderLayout.CENTER);
+            root.add(new Padding(new Insets(20, 0, 20, 20), content), BorderLayout.CENTER);
         }
     }
 }

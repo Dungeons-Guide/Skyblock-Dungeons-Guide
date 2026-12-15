@@ -77,7 +77,9 @@ public class WidgetPrecalcList extends AnnotatedImportOnlyWidget {
     public void importFile() {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 
-        new Thread(DungeonsGuide.THREAD_GROUP, this::_importFile).start();
+        Thread thread = new Thread(DungeonsGuide.THREAD_GROUP, this::_importFile);
+        thread.setDaemon(true);
+        thread.start();
     }
 
     @On(functionName = "docs")

@@ -337,7 +337,7 @@ public class CommandDgDebug {
         }
 
 
-        (new Thread(DungeonsGuide.THREAD_GROUP, () -> {
+        Thread thread = new Thread(DungeonsGuide.THREAD_GROUP, () -> {
             try {
                 ChatTransmitter.addToQueue("§r§aDungeon starts in 15 seconds.§r", false);
                 Thread.sleep(6000);
@@ -354,7 +354,9 @@ public class CommandDgDebug {
                 ChatTransmitter.addToQueue("§r§aDungeon starts in 1 seconds.§r", false);
             } catch (InterruptedException ignored) {
             }
-        })).start();
+        });
+        thread.setDaemon(true);
+        thread.start();
     }
 
     @DGCommand("dgdebug saverooms")
@@ -371,11 +373,13 @@ public class CommandDgDebug {
         scaler.child.setValue(onboarding);
         scaler.scale.exportTo(onboarding.scale);
         GuiScreenAdapter adapter = new GuiScreenAdapter(scaler, null, false);
-        new Thread(DungeonsGuide.THREAD_GROUP, () -> {
+        Thread thread = new Thread(DungeonsGuide.THREAD_GROUP, () -> {
             Minecraft.getInstance().execute(() -> {
                 Minecraft.getInstance().gui.setScreen(adapter);
             });
-        }).start();
+        });
+        thread.setDaemon(true);
+        thread.start();
         String features = "advanced.coords,dungeon.map2,secret.actionview,bossfight.health,bossfight.spiritbear,bossfight.spiritbowdisplay,bossfight.terracota,bossfight.phasedisplay,party.list,party.readylist,secret.fairysoulwarn,dungen.watcherwarn,dungeon.lowhealthwarn,dungeon.stats.score,dungeon.stats.tombs,dungeon.stats.totaltombs,dungeon.stats.secretsroom,dungeon.stats.secrets,dungeon.stats.igtime,dungeon.stats.realtime,dungeon.stats.milestone,dungeon.stats.deaths,dungeon.roomname,etc.abilitycd2,qol.cooldown";
         StringBuilder sb = new StringBuilder();
         Gson gson = new Gson();
@@ -660,11 +664,13 @@ public class CommandDgDebug {
     @DGCommand("dgdebug testgui")
     public void testGuiCommand() {
         GuiScreenAdapter adapter = new GuiScreenAdapter(new TestView());
-        new Thread(DungeonsGuide.THREAD_GROUP, () -> {
+        Thread thread = new Thread(DungeonsGuide.THREAD_GROUP, () -> {
             Minecraft.getInstance().execute(() -> {
                 Minecraft.getInstance().gui.setScreen(adapter);
             });
-        }).start();
+        });
+        thread.setDaemon(true);
+        thread.start();
     }
 
     @DGCommand("dgdebug processroomcollection")

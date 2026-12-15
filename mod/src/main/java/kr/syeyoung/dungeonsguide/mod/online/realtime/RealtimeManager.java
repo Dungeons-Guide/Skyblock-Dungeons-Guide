@@ -159,6 +159,7 @@ public class RealtimeManager {
             @Override
             public void onClose(int code, String reason, boolean remote) {
                 logger.info("Realtime closed: {} {}", code, reason);
+                if (executor.isShutdown()) return;
                 executor.execute(() -> {
                     if (connection != this) return;
                     connection = null;
@@ -192,6 +193,13 @@ public class RealtimeManager {
         logger.info("Reconnecting realtime in {} ms", delayMillis);
         scheduledConnect = executor.schedule(this::connect, delayMillis, TimeUnit.MILLISECONDS);
         retryDelay = Math.min(retryDelay * 2, MAX_RETRY_DELAY_SECONDS);
+    }
+
+    public void cleanup() {
+        executor.shutdownNow();
+        WebSocketClient current = connection;
+        connection = null;
+        if (current != null) current.close();
     }
 
     public void init() {

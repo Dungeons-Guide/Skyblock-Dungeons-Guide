@@ -59,6 +59,7 @@ public class DiscordIntegrationManager implements IPCListener {
 
     private DiscordIntegrationManager(){
         ipcClient = new IPCClient(816298079732498473L, DungeonsGuide.THREAD_FACTORY);
+        t.setDaemon(true);
         t.start();
     }
     @Getter

@@ -29,15 +29,16 @@ import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.FeatureCollectDiagnostics;
 
 import java.io.*;
-import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public class Config {
     public static JsonObject configuration;
 
     public static File f;
 
-    private static final Executor configSaver = Executors.newSingleThreadExecutor(new ThreadFactoryBuilder()
+    private static final ExecutorService configSaver = Executors.newSingleThreadExecutor(new ThreadFactoryBuilder()
             .setThreadFactory(DungeonsGuide.THREAD_FACTORY)
             .setNameFormat("DG-ConfigSaver-%d").build());
 
@@ -54,6 +55,15 @@ public class Config {
         }
 
         saveConfig();
+    }
+
+    public static void cleanup() {
+        configSaver.shutdown();
+        try {
+            configSaver.awaitTermination(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     public static void scheduleConfigSave() {

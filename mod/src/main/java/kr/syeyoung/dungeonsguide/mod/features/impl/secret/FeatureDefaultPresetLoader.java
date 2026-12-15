@@ -63,7 +63,7 @@ public class FeatureDefaultPresetLoader extends SimpleFeature {
         WidgetNotificationProgress progressForTopRight = new WidgetNotificationProgress(calcuuid, "Default Pathfind Preset Download Progress");
         FeatureRegistry.NOTIFICATIONS.getRootWidget().updateNotification(calcuuid, progressForTopRight); // should be thread safe. shouuuuld be.
 
-        new Thread(DungeonsGuide.THREAD_GROUP, () -> {
+        Thread thread = new Thread(DungeonsGuide.THREAD_GROUP, () -> {
             try {
                 File[] downloadTarget = new File[url.length];
 
@@ -255,7 +255,9 @@ public class FeatureDefaultPresetLoader extends SimpleFeature {
                 FeatureRegistry.NOTIFICATIONS.getRootWidget().removeNotification(calcuuid);
                 loading.set(false);
             }
-        }).start();
+        });
+        thread.setDaemon(true);
+        thread.start();
     }
 
     @Override

@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.online.privacy;
 
+import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.online.update.VersionInfo;
 import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
 import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
@@ -45,7 +46,7 @@ public class WidgetPrivacyPolicy extends AnnotatedImportOnlyWidget {
     public static final String POLICY = "https://static.dungeons.guide/privacyPolicy.gui";
 
     private static final Logger logger = LogManager.getLogger("WidgetPrivacyPolicy");
-    public static final ExecutorService executor = Executors.newSingleThreadExecutor();
+    public static final ExecutorService executor = Executors.newSingleThreadExecutor(DungeonsGuide.THREAD_FACTORY);
     @Bind(variableName = "policy")
     public final BindableAttribute<Widget> policy = new BindableAttribute<>(Widget.class);
     @Bind(variableName = "policyVisibility")
