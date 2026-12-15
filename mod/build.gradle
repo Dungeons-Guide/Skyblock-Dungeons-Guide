@@ -172,6 +172,10 @@ tasks.register("buildNatives", Copy) {
     }
 }
 
+jar {
+    archiveClassifier = "mod"
+}
+
 signing {
     required(project.findProperty("dg.dosign") == "true")
     useGpgCmd()

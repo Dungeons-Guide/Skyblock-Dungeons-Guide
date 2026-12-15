@@ -70,7 +70,7 @@ task standaloneJar(type: Zip) {
     archiveClassifier = "standalone"
     dependsOn ":mod:build", ":loader:build"
     from(zipTree(configurations.loaderOnly.files[0]))
-    archiveFileName = configurations.modOnly.files.name.get(0).replace(".jar", "") + "-standalone.jar"
+    archiveFileName = configurations.modOnly.files.name.get(0).replace("-mod.jar", "-standalone.jar")
     from(configurations.modOnly.files) {
         into "META-INF/dungeonsguide"
         rename ".+\\.jar", "dungeonsguide.jar"
