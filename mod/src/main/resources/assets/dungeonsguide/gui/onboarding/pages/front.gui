@@ -25,7 +25,7 @@
                     <Text text="You can trigger this wizard again at §e/dg -> Setup Wizard" color="#FFCCCCCC" size="8"/>
 
                     <Variable bind:target="prevPage" value=""/>
-                    <Variable bind:target="nextPage" value="pages/pathfinding.gui"/>
+                    <Variable bind:target="nextPage" value="pages/privacy.gui"/>
                     <Variable bind:target="requiredGroup" value=""/>
                 </col>
             </padding>

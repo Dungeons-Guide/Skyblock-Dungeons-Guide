@@ -21,6 +21,11 @@ package kr.syeyoung.dungeonsguide.mod.cosmetics;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import kr.syeyoung.dungeonsguide.launcher.ApiClient;
 import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
+import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
+import kr.syeyoung.dungeonsguide.launcher.gui.screen.WidgetConsentOnline;
+import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
+import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
+import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
 import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 
@@ -148,6 +153,9 @@ public class CosmeticsManager {
     private void onWornResponse(ApiClient.Response response) {
         if (response.code() >= 400) {
             logger.error("Cosmetics request failed: HTTP {} {}", response.code(), response.body());
+            JSONObject error = new JSONObject(response.body());
+            if (error.optString("error").equals("consent_required") && error.optString("document").equals(ConsentManager.ONLINE))
+                Minecraft.getInstance().execute(() -> GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(new GlobalHUDScale(new WidgetConsentOnline()))));
             return;
         }
         JSONObject worn = new JSONObject(response.body());

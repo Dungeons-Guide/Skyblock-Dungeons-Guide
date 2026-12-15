@@ -20,22 +20,17 @@ package kr.syeyoung.dungeonsguide.launcher.consent;
 
 import kr.syeyoung.dungeonsguide.launcher.events.ConsentChangedEvent;
 import kr.syeyoung.dungeonsguide.launcher2.FabricEventBridge;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import org.json.JSONObject;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 public class ConsentManager {
-    public static final String PRIVACY = "privacy";
-    public static final int PRIVACY_VERSION = 1;
+    public static final String ONLINE = "online";
+    public static final int ONLINE_VERSION = 1;
+    public static final String DIAGNOSTICS = "diagnostics";
+    public static final int DIAGNOSTICS_VERSION = 1;
 
     private static ConsentManager INSTANCE;
     public static ConsentManager getInstance() {
@@ -43,22 +38,11 @@ public class ConsentManager {
         return INSTANCE;
     }
 
-    private final Path file = FabricLoader.getInstance().getConfigDir().resolve("dungeonsguide").resolve("consent.json");
+    // accepted version per document, 0 when turned off; set by the features that own each choice
     private final Map<String, Integer> accepted = new TreeMap<>();
 
-    private ConsentManager() {
-        if (!Files.exists(file)) return;
-        try {
-            JSONObject json = new JSONObject(Files.readString(file, StandardCharsets.UTF_8));
-            for (String document : json.keySet())
-                accepted.put(document, json.getInt(document));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
     public synchronized Map<String, Integer> getAccepted() {
-        return Map.copyOf(accepted);
+        return accepted.entrySet().stream().filter(e -> e.getValue() > 0).collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     public synchronized boolean hasAccepted(String document, int version) {
@@ -66,19 +50,14 @@ public class ConsentManager {
     }
 
     public synchronized String header() {
-        if (accepted.isEmpty()) return null;
-        return accepted.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).collect(Collectors.joining(","));
+        String header = getAccepted().entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).collect(Collectors.joining(","));
+        return header.isEmpty() ? null : header;
     }
 
-    public void accept(String document, int version) {
+    public void set(String document, int version) {
         synchronized (this) {
-            accepted.put(document, version);
-            try {
-                Files.createDirectories(file.getParent());
-                Files.writeString(file, new JSONObject(accepted).toString(), StandardCharsets.UTF_8);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
+            Integer previous = accepted.put(document, version);
+            if (previous != null && previous == version) return;
         }
         Minecraft.getInstance().execute(() -> FabricEventBridge.fire(new ConsentChangedEvent()));
     }

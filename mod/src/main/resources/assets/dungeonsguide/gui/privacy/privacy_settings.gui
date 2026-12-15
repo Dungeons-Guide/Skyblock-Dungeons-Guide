@@ -1,0 +1,51 @@
+<!--
+  ~ Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
+  ~ Copyright (C) 2026  cyoung06 (syeyoung)
+  ~
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as published
+  ~ by the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<ConstrainedBox maxWidth="400">
+    <col crossAlign="STRETCH">
+        <row crossAlign="CENTER">
+            <flexible>
+                <col crossAlign="START">
+                    <Text text="Online features" color="#FFFFFFFF" size="8"/>
+                    <Text text="Show that you use Dungeons Guide, join Dungeons Guide parties, and show your cosmetics to others" color="#FFAAAAAA" size="8"/>
+                </col>
+            </flexible>
+            <size width="40" height="14">
+                <SimpleToggleButton width="40" height="14" bind:enabled="online"/>
+            </size>
+        </row>
+        <size width="0" height="10"/>
+        <row crossAlign="CENTER">
+            <flexible>
+                <col crossAlign="START">
+                    <Text text="Error reports" color="#FFFFFFFF" size="8"/>
+                    <Text text="Send reports to Dungeons Guide when something goes wrong" color="#FFAAAAAA" size="8"/>
+                </col>
+            </flexible>
+            <size width="40" height="14">
+                <SimpleToggleButton width="40" height="14" bind:enabled="diagnostics"/>
+            </size>
+        </row>
+        <size width="0" height="10"/>
+        <row mainAlign="CENTER">
+            <size width="120" height="20">
+                <RoundButton text="View Privacy Policy" on:click="policy"/>
+            </size>
+        </row>
+    </col>
+</ConstrainedBox>

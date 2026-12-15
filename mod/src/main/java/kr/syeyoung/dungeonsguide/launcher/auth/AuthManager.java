@@ -30,9 +30,16 @@ import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;
 import kr.syeyoung.dungeonsguide.launcher.exceptions.auth.AuthFailedException;
 import kr.syeyoung.dungeonsguide.launcher.exceptions.auth.AuthenticationUnavailableException;
 import kr.syeyoung.dungeonsguide.launcher2.FabricEventBridge;
+import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
+import kr.syeyoung.dungeonsguide.launcher2.gui.screen.WidgetError;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.AccountChangedEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ClientTickEvent;
+import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
+import kr.syeyoung.dungeonsguide.mod.features.impl.etc.tooltip.Notification;
+import kr.syeyoung.dungeonsguide.mod.features.impl.etc.tooltip.WidgetNotification;
+import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
+import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import org.apache.logging.log4j.LogManager;
@@ -40,6 +47,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -65,6 +73,9 @@ public class AuthManager {
     private long retryDelay = INITIAL_RETRY_DELAY;
 
     private User lastUser;
+
+    private static final UUID authenticationFailure = UUID.randomUUID();
+    private volatile boolean shouldAuthNotif = true;
 
     public AuthToken getToken() {
         return currentToken;
@@ -119,12 +130,26 @@ public class AuthManager {
         retryDelay = INITIAL_RETRY_DELAY;
         scheduleReAuth(Duration.between(Instant.now(), token.getExpiryInstant().minus(REFRESH_MARGIN)).toMillis());
 
-        Minecraft.getInstance().execute(() -> FabricEventBridge.fire(new AuthChangedEvent(token)));
+        Minecraft.getInstance().execute(() -> {
+            FeatureRegistry.NOTIFICATIONS.getRootWidget().removeNotification(authenticationFailure);
+            FabricEventBridge.fire(new AuthChangedEvent(token));
+        });
     }
 
     private void onAuthFailure(String action, Exception e) {
         currentToken = new FailedAuthToken(e);
-        // TODO: auth notifications are deferred until the loader auth design
+        if (shouldAuthNotif) {
+            Minecraft.getInstance().execute(() -> FeatureRegistry.NOTIFICATIONS.getRootWidget().updateNotification(authenticationFailure, new WidgetNotification(authenticationFailure, Notification.builder()
+                    .title("Auth Error")
+                    .description("Authentication Error Occurred\n" + e.getMessage())
+                    .titleColor(0xFFFF0000)
+                    .onClick(() -> {
+                        shouldAuthNotif = false;
+                        FeatureRegistry.NOTIFICATIONS.getRootWidget().removeNotification(authenticationFailure);
+                        GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(new GlobalHUDScale(new WidgetError(e))));
+                    })
+                    .build())));
+        }
         logger.error("{} failed with message {}, trying again in {} ms", action, String.valueOf(Throwables.getRootCause(e)), retryDelay);
         scheduleReAuth(retryDelay);
         retryDelay = Math.min(retryDelay * 2, MAX_RETRY_DELAY);

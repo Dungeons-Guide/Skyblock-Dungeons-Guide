@@ -20,24 +20,16 @@ package kr.syeyoung.dungeonsguide.mod.features.impl.etc;
 
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
-import com.google.gson.JsonObject;
 import io.sentry.Sentry;
 import kr.syeyoung.dungeonsguide.launcher.LoaderInfo;
 import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
-import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.VersionInfo;
+import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.config.types.TCBoolean;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
-import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
-import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
-import kr.syeyoung.dungeonsguide.mod.gui.elements.Scaler;
-import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
-import kr.syeyoung.dungeonsguide.mod.gui.xml.annotations.On;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -45,41 +37,18 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
 
 public class FeatureCollectDiagnostics extends SimpleFeature {
     private final Map<String, Long> lastSent = new HashMap<>();
     public FeatureCollectDiagnostics() {
-        super("Misc", "Collect Error Logs", "Enable to allow sending mod errors to developers server\n\nThis option sends Stacktraces to developers server\n\nDisable to opt out of it", "misc.diagnostics_logcollection", false);
-        addParameter("prompted", new FeatureParameter<Boolean>("prompted", "Was this prompted?", "Did this feature prompt for user apporval yet?", false, TCBoolean.INSTANCE));
-    }
-
-    public class WidgetUserApproval extends AnnotatedImportOnlyWidget {
-        public WidgetUserApproval() {
-            super(Identifier.parse("dungeonsguide:gui/collect_diagnostic_approval.gui"));
-        }
-
-        @On(functionName = "approve")
-        public void onApprove() {
-            FeatureCollectDiagnostics.this.<Boolean>getParameter("prompted").setValue(true);
-            FeatureCollectDiagnostics.this.setEnabled(true);
-            Minecraft.getInstance().gui.setScreen(null);
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        }
-
-        @On(functionName = "deny")
-        public void onDeny() {
-            FeatureCollectDiagnostics.this.<Boolean>getParameter("prompted").setValue(true);
-            FeatureCollectDiagnostics.this.setEnabled(false);
-            Minecraft.getInstance().gui.setScreen(null);
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        }
+        super("Privacy", "Error reports", "Send reports to Dungeons Guide when something goes wrong", "misc.diagnostics_logcollection", true);
+        addParameter("prompted", new FeatureParameter<Boolean>("prompted", "Was this prompted?", "Did the first launch privacy screen show this yet?", false, TCBoolean.INSTANCE));
     }
 
     @Override
-    public void loadConfig(JsonObject jsonObject) {
-        super.loadConfig(jsonObject);
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        ConsentManager.getInstance().set(ConsentManager.DIAGNOSTICS, enabled ? ConsentManager.DIAGNOSTICS_VERSION : 0);
     }
 
     @Override
@@ -91,17 +60,12 @@ public class FeatureCollectDiagnostics extends SimpleFeature {
                 options.setRelease("dungeonsguide@" + VersionInfo.VERSION);
                 options.setEnvironment(loaderInfo != null && loaderInfo.branch() != null ? loaderInfo.branch() : VersionInfo.BRANCH);
                 options.setSendDefaultPii(false);
+                options.setAttachServerName(false);
                 options.setEnableUncaughtExceptionHandler(false);
                 options.setEnableAutoSessionTracking(false);
                 options.setTag("minecraft", FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString());
                 options.setTag("source", loaderInfo != null ? loaderInfo.source() : "mods");
             });
-        }
-        if (!this.<Boolean>getParameter("prompted").getValue()) {
-            Scaler scaler = new Scaler();
-            scaler.scale.setValue((double) Minecraft.getInstance().getWindow().getGuiScale());
-            scaler.child.setValue(new WidgetUserApproval());
-            GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(scaler, null, false));
         }
     }
 
@@ -117,7 +81,6 @@ public class FeatureCollectDiagnostics extends SimpleFeature {
     private void sendLogActually(Throwable t) {
         if (!isEnabled()) return;
         if (!Sentry.isEnabled()) return;
-        if (!ConsentManager.getInstance().hasAccepted(ConsentManager.PRIVACY, ConsentManager.PRIVACY_VERSION)) return;
 
         StringWriter sw = new StringWriter();
         t.printStackTrace(new PrintWriter(sw));

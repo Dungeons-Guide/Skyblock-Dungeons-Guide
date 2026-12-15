@@ -52,7 +52,7 @@ public class WidgetPrivacyPolicy extends AnnotatedImportOnlyWidget {
     public final BindableAttribute<Integer> version = new BindableAttribute<>(Integer.class, 0);
 
     public WidgetPrivacyPolicy() {
-        super(Identifier.parse("dungeonsguide:gui/privacyPolicy/privacyPolicy.gui"));
+        super(Identifier.parse("dungeonsguide:gui/privacy/privacy_policy.gui"));
         reload0();
     }
 

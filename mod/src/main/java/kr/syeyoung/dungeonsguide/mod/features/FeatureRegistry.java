@@ -155,13 +155,13 @@ public class FeatureRegistry {
     static {
 
         categoryDescription.put("Misc", "Misc features");
+        categoryDescription.put("Privacy", "Online features and error reports");
         categoryDescription.put("Misc.HUD", "HUDs that didn't fit other categories w/ Ability cooldown & DG Cooldown counter");
         categoryDescription.put("Misc.Chat Utils", "Cool Chat Utils that you should use other mods for");
         categoryDescription.put("Player & Mob", "Boxing specific mobs and player render related features");
         categoryDescription.put("Dungeon HUD", "Use information and warnings to display on screen in dungeons");
         categoryDescription.put("Dungeon HUD.In Dungeon HUD", "Useful information to view in dungeons");
         categoryDescription.put("Dungeon HUD.Alerts", "Alert HUDs w/ Fairy soul, watcher spawn alert");
-        categoryDescription.put("Communication", "Communication between DG users and DG server");
         categoryDescription.put("Dungeon Party", "Party and Party finder related settings w/ Custom Party Finder & In Chat Profile Viewer & Reparty");
         categoryDescription.put("Dungeon Party.Reparty", "Reparty settings");
         categoryDescription.put("Debug", "Developer Settings");
@@ -260,7 +260,7 @@ public class FeatureRegistry {
     public static final FeatureNotifications NOTIFICATIONS = register(new FeatureNotifications());
 
     // Data Communication
-    public static final SimpleFeature DUNGEON_INTERMODCOMM = register(new SimpleFeature("Communication", "Communicate With Other's Dungeons Guide", "Sends total secret in the room to others\nSo that they can use the data to calculate total secret in dungeon run\n\nThis automates player chatting action, (chatting data) Thus it might be against hypixel's rules.\nBut mods like auto-gg which also automate player action and is kinda allowed mod exist so I'm leaving this feature.\nThis option is use-at-your-risk and you'll be responsible for ban if you somehow get banned because of this feature\n(Although it is not likely to happen)\nDefaults to off", "dungeon.intermodcomm", false));
+    public static final SimpleFeature DUNGEON_INTERMODCOMM = register(new SimpleFeature("Misc", "Communicate With Other's Dungeons Guide", "Sends total secret in the room to others\nSo that they can use the data to calculate total secret in dungeon run\n\nThis automates player chatting action, (chatting data) Thus it might be against hypixel's rules.\nBut mods like auto-gg which also automate player action and is kinda allowed mod exist so I'm leaving this feature.\nThis option is use-at-your-risk and you'll be responsible for ban if you somehow get banned because of this feature\n(Although it is not likely to happen)\nDefaults to off", "dungeon.intermodcomm", false));
 
 
     // Dungeon HUD
@@ -300,6 +300,7 @@ public class FeatureRegistry {
     // Misc
 
     public static final FeatureCollectDiagnostics COLLECT_ERRORS = register(new FeatureCollectDiagnostics());
+    public static final FeaturePrivacyOnline PRIVACY_ONLINE = register(new FeaturePrivacyOnline());
     public static final FeatureCollectDungeonRooms COLLECT_DUNGEON_ROOMS = register(new FeatureCollectDungeonRooms());
 
     // HUD

@@ -21,7 +21,7 @@
         <ConstrainedBox maxHeight="450">
             <col crossAlign="CENTER">
                 <size width="0" height="10"/>
-                <Text text="Please accept Dungeons Guide privacy policy to use server based features of Dungeons Guide" color="#FFFFFFFF"/>
+                <Text text="Dungeons Guide Privacy Policy" color="#FFFFFFFF"/>
                 <size width="0" height="10"/>
                 <flexible>
                     <align hAlign="CENTER">
@@ -60,11 +60,7 @@
                 <size width="0" height="15"/>
                 <row mainAlign="CENTER">
                     <size width="50" height="20">
-                    <RoundButton text="Accept" on:click="accept"/>
-                    </size>
-                    <size width="5" height="0"/>
-                    <size width="50" height="20">
-                    <RoundButton text="Deny" on:click="deny"/>
+                    <RoundButton text="Close" on:click="close"/>
                     </size>
                 </row>
                 <size width="0" height="10"/>

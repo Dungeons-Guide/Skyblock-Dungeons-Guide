@@ -18,9 +18,9 @@
 
 package kr.syeyoung.dungeonsguide.launcher.gui.screen;
 
-import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
 import kr.syeyoung.dungeonsguide.mod.VersionInfo;
 import kr.syeyoung.dungeonsguide.mod.gui.BindableAttribute;
+import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
 import kr.syeyoung.dungeonsguide.mod.gui.Widget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.AnnotatedImportOnlyWidget;
 import kr.syeyoung.dungeonsguide.mod.gui.xml.DomElementRegistry;
@@ -52,26 +52,15 @@ public class WidgetPrivacyPolicy extends AnnotatedImportOnlyWidget {
     @Bind(variableName = "policyVisibility")
     public final BindableAttribute<String> policyVisibility = new BindableAttribute<>(String.class, "loading");
 
-    @Bind(variableName = "policyVersion")
-    public final BindableAttribute<Integer> version = new BindableAttribute<>(Integer.class, 0);
-
     public WidgetPrivacyPolicy() {
-        super(Identifier.parse("dungeonsguide:gui/privacyPolicy/privacyPolicy.gui"));
+        super(Identifier.parse("dungeonsguide:gui/privacy/privacy_policy.gui"));
         reload0();
     }
 
-    @On(functionName = "accept")
-    public void accept() {
+    @On(functionName = "close")
+    public void close() {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        if (version.getValue() > 0) ConsentManager.getInstance().accept(ConsentManager.PRIVACY, version.getValue());
-        else logger.warn("Privacy policy accepted before its document loaded, not recorded");
-        Minecraft.getInstance().gui.setScreen(null);
-    }
-
-    @On(functionName = "deny")
-    public void deny() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        Minecraft.getInstance().gui.setScreen(null);
+        Minecraft.getInstance().gui.setScreen(getDomElement().getContext().getValue(GuiScreenAdapter.class, "screenAdapter").getParent());
     }
 
     public void reload0() {

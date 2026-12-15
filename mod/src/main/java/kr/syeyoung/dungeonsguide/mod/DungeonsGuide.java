@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod;
 
+import kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3.WidgetPrivacyPage;
 import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonRoomChunkGenerator;
 import kr.syeyoung.dungeonsguide.mod.render.world.renderer.BlockHighlightFeatureRenderer;
 import kr.syeyoung.dungeonsguide.mod.render.world.EntityHighlightLayer;
@@ -30,9 +31,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
-import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
-import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;
-import kr.syeyoung.dungeonsguide.launcher.gui.screen.WidgetPrivacyPolicy;
 import kr.syeyoung.dungeonsguide.launcher2.Main;
 import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
 import kr.syeyoung.dungeonsguide.mod.chat.ChatProcessor;
@@ -60,6 +58,7 @@ import kr.syeyoung.dungeonsguide.mod.events.listener.DungeonListener;
 import kr.syeyoung.dungeonsguide.mod.events.listener.PacketListener;
 import kr.syeyoung.dungeonsguide.mod.features.AbstractFeature;
 import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonServerLaunchUtils;
+import kr.syeyoung.dungeonsguide.mod.events.impl.AccountChangedEvent;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureRegistry;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.tooltip.Notification;
 import kr.syeyoung.dungeonsguide.mod.features.impl.etc.tooltip.WidgetNotificationAutoClose;
@@ -76,7 +75,9 @@ import kr.syeyoung.dungeonsguide.mod.utils.TimeScoreUtil;
 import kr.syeyoung.dungeonsguide.mod.utils.cursor.GLCursors;
 import kr.syeyoung.dungeonsguide.mod.wsresource.StaticResourceCache;
 import lombok.Getter;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -308,6 +309,12 @@ public class DungeonsGuide {
 
         if (firstTimeUsingDG) {
             GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(new GlobalHUDScale(new OnboardingPage("pages/front.gui")), null, false));
+        } else {
+            ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+                if (!(screen instanceof TitleScreen)) return;
+                if (FeatureRegistry.PRIVACY_ONLINE.<Boolean>getParameter("prompted").getValue() && FeatureRegistry.COLLECT_ERRORS.<Boolean>getParameter("prompted").getValue()) return;
+                client.execute(() -> client.gui.setScreen(new GuiScreenAdapter(new GlobalHUDScale(new WidgetPrivacyPage()), screen, true, true)));
+            });
         }
     }
 
@@ -325,17 +332,15 @@ public class DungeonsGuide {
 
 
     @SubscribeEvent
-    public void onAuthChange(AuthChangedEvent changedEvent) {
+    public void onAccountChange(AccountChangedEvent changedEvent) {
         UUID uid = UUID.randomUUID();
         FeatureRegistry.NOTIFICATIONS.getRootWidget().updateNotification(uid, new WidgetNotificationAutoClose(uid, Notification.builder()
                 .title("User Changed!")
                 .description("Reloading Dungeons Guide for new player...")
                 .titleColor(0xFFFFFF00)
                 .build(), 10000));
-
-        if (!ConsentManager.getInstance().hasAccepted(ConsentManager.PRIVACY, ConsentManager.PRIVACY_VERSION))
-            GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(new GlobalHUDScale(new WidgetPrivacyPolicy())));
     }
+
 
     public Class<? extends Screen> getModConfigGUI() {
         return ConfigGuiScreenAdapter.class;

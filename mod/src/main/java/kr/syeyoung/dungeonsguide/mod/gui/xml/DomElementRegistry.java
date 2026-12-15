@@ -18,6 +18,7 @@
 
 package kr.syeyoung.dungeonsguide.mod.gui.xml;
 
+import kr.syeyoung.dungeonsguide.mod.config.guiconfig.configv3.WidgetPrivacySettings;
 import kr.syeyoung.dungeonsguide.mod.config.onboarding.OnboardingCard;
 import kr.syeyoung.dungeonsguide.mod.gui.Widget;
 import kr.syeyoung.dungeonsguide.mod.gui.elements.*;
@@ -124,6 +125,7 @@ public class DomElementRegistry {
         register("ItemStack", new ExportedWidgetConverter(ItemStackRender::new));
         register("Passthrough", new ExportedWidgetConverter(Passthrough::new));
         register("Include", new DelegatingWidgetConverter(null));
+        register("PrivacySettings", new ExportedWidgetConverter(WidgetPrivacySettings::new)); // ugh.  don't like this.
         register("Variable", new ExportedWidgetConverter(Variable::new));
 
         register("OnboardingCard", new ExportedWidgetConverter(OnboardingCard::new)); // ugh.  don't like this.

@@ -29,11 +29,15 @@ import kr.syeyoung.dungeonsguide.launcher.auth.AuthManager;
 import kr.syeyoung.dungeonsguide.launcher.consent.ConsentManager;
 import kr.syeyoung.dungeonsguide.launcher.events.AuthChangedEvent;
 import kr.syeyoung.dungeonsguide.launcher.events.ConsentChangedEvent;
+import kr.syeyoung.dungeonsguide.launcher.gui.screen.WidgetConsentOnline;
+import kr.syeyoung.dungeonsguide.launcher2.gui.screen.GuiDisplayer;
 import kr.syeyoung.dungeonsguide.mod.DungeonsGuide;
 import kr.syeyoung.dungeonsguide.mod.VersionInfo;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.SubscribeEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RealtimeConnectedEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RealtimeMessageEvent;
+import kr.syeyoung.dungeonsguide.mod.gui.GuiScreenAdapter;
+import kr.syeyoung.dungeonsguide.mod.gui.elements.GlobalHUDScale;
 import kr.syeyoung.dungeonsguide.proto.ClientEvent;
 import kr.syeyoung.dungeonsguide.proto.ConsentUpdate;
 import kr.syeyoung.dungeonsguide.proto.Ping;
@@ -147,6 +151,8 @@ public class RealtimeManager {
                 }
                 if (event.hasAck() && !event.getAck().getOk())
                     logger.warn("Realtime request {} failed: {} {}", event.getAck().getId(), event.getAck().getError().getCode(), event.getAck().getError().getMessage());
+                if (event.hasAck() && event.getAck().getError().getCode().equals("consent_required") && event.getAck().getError().getDocument().equals(ConsentManager.ONLINE))
+                    Minecraft.getInstance().execute(() -> GuiDisplayer.INSTANCE.displayGui(new GuiScreenAdapter(new GlobalHUDScale(new WidgetConsentOnline()))));
                 Minecraft.getInstance().execute(() -> DungeonsGuide.getDungeonsGuide().getEventBus().fireEvent(new RealtimeMessageEvent(event)));
             }
 

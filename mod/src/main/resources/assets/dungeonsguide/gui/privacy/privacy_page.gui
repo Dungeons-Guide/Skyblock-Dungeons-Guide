@@ -1,0 +1,54 @@
+<!--
+  ~ Dungeons Guide - The most intelligent Hypixel Skyblock Dungeons Mod
+  ~ Copyright (C) 2026  cyoung06 (syeyoung)
+  ~
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as published
+  ~ by the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<bgcolor backgroundColor="#C0101010">
+    <align>
+        <size width="420" height="230">
+            <Stencil>
+                <col>
+                    <size height="15">
+                        <bgcolor backgroundColor="#FF434343">
+                            <padding left="5">
+                                <align vAlign="CENTER" hAlign="START">
+                                    <Text text="Privacy" color="#FFFFFFFF"/>
+                                </align>
+                            </padding>
+                        </bgcolor>
+                    </size>
+                    <line color="#FF02EE67"/>
+                    <flexible>
+                        <bgcolor backgroundColor="#FF2B2B2B">
+                            <padding left="10" right="10" top="10" bottom="10">
+                                <col crossAlign="CENTER">
+                                    <Text text="Online features and error reports are on. You can turn them off here, or later at /dg -> Privacy" color="#FFFFFF00" size="8" align="CENTER"/>
+                                    <size width="0" height="15"/>
+                                    <PrivacySettings/>
+                                    <size width="0" height="15"/>
+                                    <size width="80" height="20">
+                                        <RoundButton text="Done" on:click="done"/>
+                                    </size>
+                                </col>
+                            </padding>
+                        </bgcolor>
+                    </flexible>
+                </col>
+                <RoundRect radius="3" slot="stencil"/>
+            </Stencil>
+        </size>
+    </align>
+</bgcolor>

@@ -64,7 +64,7 @@
                             </slot>
                         </OnboardingCard>
                     </WrapGrid>
-                    <Variable bind:target="prevPage" value="pages/front.gui"/>
+                    <Variable bind:target="prevPage" value="pages/privacy.gui"/>
                     <Variable bind:target="nextPage" value="pages/etcpathfinding.gui"/>
                     <Variable bind:target="requiredGroup" value="pathfinding"/>
                 </col>
