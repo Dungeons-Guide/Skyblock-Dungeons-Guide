@@ -6,7 +6,9 @@ plugins {
     id "com.google.protobuf" version "0.10.1"
 }
 
-version =  "4.0.0-beta13.2"
+version =  "5.0.0-beta1.0"
+if (project.findProperty("dg.nightly") == "true")
+    version += "+" + providers.exec { commandLine "git", "rev-parse", "--short=9", "HEAD" }.standardOutput.asText.get().trim()
 group = "kr.syeyoung.dungeonsguide"
 
 base {

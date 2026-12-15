@@ -25,6 +25,7 @@ import kr.syeyoung.dungeonsguide.mod.events.impl.WorldUnloadEvent;
 import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonIntegratedServer;
 import kr.syeyoung.dungeonsguide.mod.fakeserver.DungeonRoomChunkGenerator;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.server.Services;
@@ -45,6 +46,13 @@ import java.util.Optional;
 public class MinecraftMixin {
     @Inject(method = "updateLevelInEngines(Lnet/minecraft/client/multiplayer/ClientLevel;Z)V", at = @At("HEAD"))
     private void dungeonsguide$onLevelChange(ClientLevel level, boolean stopSound, CallbackInfo ci) {
+        ClientLevel previous = ((Minecraft) (Object) this).level;
+        if (previous != null)
+            FabricEventBridge.fire(new WorldUnloadEvent(previous));
+    }
+
+    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At("HEAD"))
+    private void dungeonsguide$onDisconnect(Screen screen, boolean keepResourcePacks, boolean stopSound, CallbackInfo ci) {
         ClientLevel previous = ((Minecraft) (Object) this).level;
         if (previous != null)
             FabricEventBridge.fire(new WorldUnloadEvent(previous));

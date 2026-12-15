@@ -42,7 +42,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class WidgetPrivacyPolicy extends AnnotatedImportOnlyWidget {
-    // TODO: v3 privacy policy document location is pending (syeyoung); v2's privacyPolicy.gui is gone with v2
     public static final String POLICY = "https://static.dungeons.guide/privacyPolicy.gui";
 
     private static final Logger logger = LogManager.getLogger("WidgetPrivacyPolicy");

@@ -151,7 +151,6 @@ public class ErrorWindow implements AutoCloseable {
             continueButton.setPreferredSize(new Dimension(200, 40));
             column.add(continueButton, constraints);
 
-            // TODO: dg4.0 showed a "Successfully Copied!" notification
             RoundButton copyLog = new RoundButton("Copy Log", () -> Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(stacktrace), null));
             ConstrainedBox content = new ConstrainedBox(Integer.MAX_VALUE, 900, column);
             JPanel layers = new JPanel(null) {

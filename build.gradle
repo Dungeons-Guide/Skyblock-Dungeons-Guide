@@ -37,14 +37,17 @@ dependencies {
 }
 
 def bundledManifest = layout.buildDirectory.file("bundle/manifest.json")
+def modSignature = layout.buildDirectory.file("bundle/mod-signature.json")
 
 task signBundledMod {
     group = "build"
     dependsOn ":mod:build"
-    outputs.file bundledManifest
+    inputs.files configurations.modOnly
+    inputs.property "dgBranch", project.findProperty("dgBranch") ?: "release"
+    outputs.files bundledManifest, modSignature
     doLast {
         def dgPki = project.findProperty("dgPki") ?: System.getenv("DG_PKI")
-        if (dgPki == null) throw new GradleException("Signing the bundled mod needs dg-pki: set the dgPki property or DG_PKI")
+        if (dgPki == null) throw new GradleException("Signing the bundled mod needs dg-pki (https://github.com/Dungeons-Guide/pki-tools): set the dgPki property or DG_PKI to its dg-pki script, or build with -Pdg.dosign=false")
         File modJar = configurations.modOnly.files[0]
         def process = new ProcessBuilder(dgPki.toString(), "sign-json", modJar.absolutePath).redirectError(ProcessBuilder.Redirect.INHERIT).start()
         def output = process.inputStream.text
@@ -57,6 +60,7 @@ task signBundledMod {
         File manifestFile = bundledManifest.get().asFile
         manifestFile.parentFile.mkdirs()
         manifestFile.text = groovy.json.JsonOutput.toJson(manifest)
+        modSignature.get().asFile.text = output.trim()
     }
 }
 
@@ -90,9 +94,118 @@ signing {
 
 tasks.build.dependsOn tasks.signStandaloneJar
 
+task releaseJars(type: Copy) {
+    group = "build"
+    dependsOn ":mod:build", ":loader:build", ":mod:signJar", ":loader:signJar", tasks.signStandaloneJar, signBundledMod
+    into layout.buildDirectory.dir("release")
+    from(tasks.standaloneJar)
+    from(tasks.standaloneJar.archiveFile.map { it.asFile.path + ".asc" })
+    from(configurations.modOnly)
+    from(configurations.modOnly.elements.map { it.collect { file(it.asFile.path + ".asc") } })
+    from(modSignature) {
+        rename { configurations.modOnly.files[0].name + ".sig.json" }
+    }
+    from(configurations.loaderOnly)
+    from(configurations.loaderOnly.elements.map { it.collect { file(it.asFile.path + ".asc") } })
+    doFirst {
+        if (project.findProperty("dg.dosign") != "true") throw new GradleException("releaseJars needs -Pdg.dosign=true")
+    }
+}
+
+task publishNightly {
+    group = "publishing"
+    dependsOn signBundledMod
+    doLast {
+        if (project.findProperty("dg.nightly") != "true") throw new GradleException("publishNightly needs -Pdg.nightly=true, so the mod is built as <version>+<commit hash>")
+        def dirty = providers.exec { commandLine "git", "status", "--porcelain" }.standardOutput.asText.get().readLines().findAll { !it.endsWith(".DS_Store") }
+        if (!dirty.isEmpty()) throw new GradleException("publishNightly needs a clean working tree:\n" + dirty.join("\n"))
+        def changelogPath = project.findProperty("changelog")
+        if (changelogPath == null) throw new GradleException("publishNightly needs -Pchangelog=<markdown file>")
+        def changelog = file(changelogPath).text.trim()
+        if (changelog.isEmpty()) throw new GradleException("The changelog " + changelogPath + " is empty")
+
+        File modJar = configurations.modOnly.files[0]
+        def versionName = project(":mod").version.toString()
+        def signature = new groovy.json.JsonSlurper().parse(modSignature.get().asFile)
+        def loaderVersion = (file("loader/src/main/java/kr/syeyoung/dungeonsguide/loader/LoaderMeta.java").text =~ /LOADER_VERSION = (\d+);/)[0][1] as int
+        def minecraft = (file("mod/build.gradle").text =~ /minecraft "com\.mojang:minecraft:([^"]+)"/)[0][1]
+        def api = "https://api.dungeons.guide/v3/admin/updates"
+        def client = java.net.http.HttpClient.newBuilder().followRedirects(java.net.http.HttpClient.Redirect.NEVER).build()
+        def json = new groovy.json.JsonSlurper()
+        def postJson = { String url, Map body ->
+            client.send(java.net.http.HttpRequest.newBuilder(URI.create(url)).header("Content-Type", "application/json")
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(groovy.json.JsonOutput.toJson(body))).build(), java.net.http.HttpResponse.BodyHandlers.ofString())
+        }
+
+        def tokenFile = new File(System.getProperty("user.home"), ".dg/publish-token")
+        def login = {
+            def start = postJson("https://api.dungeons.guide/v3/staff/auth/device", [label: "publishNightly on " + InetAddress.localHost.hostName, permissions: ["updates.manage"]])
+            if (start.statusCode() != 200) throw new GradleException("Device login failed: HTTP " + start.statusCode() + " " + start.body())
+            def device = json.parseText(start.body())
+            println("Approve publishNightly in the panel: " + device.verificationUriComplete + " (code " + device.userCode + ")")
+            new ProcessBuilder("open", device.verificationUriComplete).start()
+            while (true) {
+                Thread.sleep(device.interval * 1000L)
+                def poll = postJson("https://api.dungeons.guide/v3/staff/auth/device/token", [deviceCode: device.deviceCode])
+                if (poll.statusCode() == 200) {
+                    def dir = tokenFile.parentFile.toPath()
+                    java.nio.file.Files.createDirectories(dir)
+                    java.nio.file.Files.setPosixFilePermissions(dir, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"))
+                    tokenFile.text = json.parseText(poll.body()).token
+                    java.nio.file.Files.setPosixFilePermissions(tokenFile.toPath(), java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"))
+                    return tokenFile.text
+                }
+                def error = json.parseText(poll.body()).error
+                if (error == "authorization_pending") continue
+                throw new GradleException("Device login " + (error == "access_denied" ? "was denied" : error == "expired_token" ? "expired; run again" : "failed: " + poll.body()))
+            }
+        }
+        def token = tokenFile.exists() ? tokenFile.text.trim() : login()
+        def send = { java.net.http.HttpRequest.Builder request ->
+            def response = client.send(request.copy().header("Authorization", "Bearer " + token).build(), java.net.http.HttpResponse.BodyHandlers.ofString())
+            if (response.statusCode() == 401) {
+                tokenFile.delete()
+                token = login()
+                response = client.send(request.copy().header("Authorization", "Bearer " + token).build(), java.net.http.HttpResponse.BodyHandlers.ofString())
+            }
+            if (response.statusCode() >= 400) throw new GradleException("HTTP " + response.statusCode() + " from " + response.uri() + ": " + response.body())
+            return response.body()
+        }
+
+        def created = new groovy.json.JsonSlurper().parseText(send(java.net.http.HttpRequest.newBuilder(URI.create(api + "/branches/alpha/versions"))
+                .header("Content-Type", "application/json")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(groovy.json.JsonOutput.toJson([name: versionName])))))
+        def versionUrl = api + "/versions/" + created.id
+
+        def boundary = "dg" + UUID.randomUUID().toString().replace("-", "")
+        def multipart = new ByteArrayOutputStream()
+        def field = { String name, String value ->
+            multipart.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n").getBytes("UTF-8"))
+        }
+        field("policy", signature.policy)
+        field("signature", signature.signature)
+        field("certificateChain", signature.certificateChain)
+        multipart.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + modJar.name + "\"\r\nContent-Type: application/java-archive\r\n\r\n").getBytes("UTF-8"))
+        multipart.write(modJar.bytes)
+        multipart.write(("\r\n--" + boundary + "--\r\n").getBytes("UTF-8"))
+        send(java.net.http.HttpRequest.newBuilder(URI.create(versionUrl + "/assets"))
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(multipart.toByteArray())))
+
+        def manifest = [loaderVersion: loaderVersion, changelog: changelog, jars: [[platform: "fabric", minecraft: [minecraft], jar: modJar.name]]]
+        send(java.net.http.HttpRequest.newBuilder(URI.create(versionUrl + "/manifest"))
+                .header("Content-Type", "application/json")
+                .PUT(java.net.http.HttpRequest.BodyPublishers.ofString(groovy.json.JsonOutput.toJson(manifest))))
+        println("Uploaded " + versionName + " to alpha as unreleased version " + created.id + "; release it in the panel")
+    }
+}
+
 import org.jetbrains.gradle.ext.*
 idea.project.settings {
     runConfigurations {
+        "Build Release Jars"(Gradle) {
+            taskNames = ["releaseJars -Pdg.dosign=true"]
+        }
         "Build Standalone Jars With Signing"(Gradle) {
             taskNames = ["build -Pdg.dosign=true"]
         }

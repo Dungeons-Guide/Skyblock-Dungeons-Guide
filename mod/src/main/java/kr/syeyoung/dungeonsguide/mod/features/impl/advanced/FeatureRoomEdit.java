@@ -31,11 +31,13 @@ import kr.syeyoung.dungeonsguide.mod.config.types.TCKeybind;
 import kr.syeyoung.dungeonsguide.mod.dungeon.DungeonContext;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoom;
 import kr.syeyoung.dungeonsguide.mod.dungeon.roomfinder.DungeonRoomInfoRegistry;
+import kr.syeyoung.dungeonsguide.mod.dungeon.roomedit.EditingContext;
 import kr.syeyoung.dungeonsguide.mod.events.annotations.DGEventHandler;
 import kr.syeyoung.dungeonsguide.mod.events.impl.BlockUpdateEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.ChunkLoadEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.KeyBindPressedEvent;
 import kr.syeyoung.dungeonsguide.mod.events.impl.RenderWorldEvent;
+import kr.syeyoung.dungeonsguide.mod.events.impl.WorldUnloadEvent;
 import kr.syeyoung.dungeonsguide.mod.render.world.CompiledBlockMesh;
 import kr.syeyoung.dungeonsguide.mod.render.world.state.BlockGhostRenderState;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
@@ -352,17 +354,14 @@ public class FeatureRoomEdit  extends SimpleFeature {
         }
     }
 
-    // TODO: ends the editing session when leaving the fake world. WorldUnloadEvent doesn't fire on disconnect: Minecraft.disconnect clears level before updateLevelInEngines
-//    @DGEventHandler
-//    public void onWorldUnload(WorldEvent.Unload e) {
-//        if (flag) {
-//            EditingContext.endEditingSession();
-//            DungeonsGuide.getDungeonsGuide().getDungeonFacade().setContext(null);
-//            DungeonsGuide.getDungeonsGuide().getSkyblockStatus().setForceIsOnDungeon2(false);
-//            blockUpdates = null;
-//            flag = false;
-//        }
-//    }
+    @DGEventHandler
+    public void onWorldUnload(WorldUnloadEvent e) {
+        if (!DungeonServerLaunchUtils.isDungeonIntegratedServerRunning()) return;
+        EditingContext.endEditingSession();
+        DungeonsGuide.getDungeonsGuide().getDungeonFacade().setContext(null);
+        DungeonsGuide.getDungeonsGuide().getSkyblockStatus().setForceIsOnDungeon2(false);
+        blockUpdates = null;
+    }
 
     public class RoomSwitch extends AnnotatedImportOnlyWidget {
         @Bind(variableName = "uuid")
