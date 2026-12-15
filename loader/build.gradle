@@ -6,7 +6,7 @@ plugins {
     id "com.gradleup.shadow"
 }
 
-version = "5.2.0"
+version = "5.2.1"
 group = "kr.syeyoung.dungeonsguide"
 
 base {
