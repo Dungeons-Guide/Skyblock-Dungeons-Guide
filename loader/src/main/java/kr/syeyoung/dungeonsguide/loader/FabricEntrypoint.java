@@ -36,6 +36,7 @@ import kr.syeyoung.dungeonsguide.loader.source.RemoteSource;
 import io.sentry.Sentry;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 import net.fabricmc.loader.impl.FormattedException;
 import net.fabricmc.loader.impl.launch.FabricLauncherBase;
@@ -46,6 +47,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
 
 public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializer {
@@ -94,6 +97,20 @@ public class FabricEntrypoint implements PreLaunchEntrypoint, ClientModInitializ
                 options.setEnableUncaughtExceptionHandler(false);
                 options.setEnableAutoSessionTracking(false);
                 options.setTag("minecraft", LoaderMeta.MINECRAFT);
+                Map<String, String> mods = new HashMap<>();
+                for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
+                    String id = mod.getMetadata().getId();
+                    String version = mod.getMetadata().getVersion().getFriendlyString();
+                    mods.put(id, version);
+                    if (mod.getContainingMod().isEmpty() && !"builtin".equals(mod.getMetadata().getType())) {
+                        String key = "mod." + id;
+                        options.setTag(key.length() > 32 ? key.substring(0, 32) : key, version.length() > 200 ? version.substring(0, 200) : version);
+                    }
+                }
+                options.setBeforeSend((event, hint) -> {
+                    mods.forEach(event::setModule);
+                    return event;
+                });
             });
         }
 

@@ -32,6 +32,7 @@ import kr.syeyoung.dungeonsguide.mod.config.types.TCBoolean;
 import kr.syeyoung.dungeonsguide.mod.features.FeatureParameter;
 import kr.syeyoung.dungeonsguide.mod.features.SimpleFeature;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -76,6 +77,20 @@ public class FeatureCollectDiagnostics extends SimpleFeature {
                 options.setEnableAutoSessionTracking(false);
                 options.setTag("minecraft", FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString());
                 options.setTag("source", loaderInfo != null ? loaderInfo.source() : "mods");
+                Map<String, String> mods = new HashMap<>();
+                for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
+                    String id = mod.getMetadata().getId();
+                    String version = mod.getMetadata().getVersion().getFriendlyString();
+                    mods.put(id, version);
+                    if (mod.getContainingMod().isEmpty() && !"builtin".equals(mod.getMetadata().getType())) {
+                        String key = "mod." + id;
+                        options.setTag(key.length() > 32 ? key.substring(0, 32) : key, version.length() > 200 ? version.substring(0, 200) : version);
+                    }
+                }
+                options.setBeforeSend((event, hint) -> {
+                    mods.forEach(event::setModule);
+                    return event;
+                });
             });
         }
     }
